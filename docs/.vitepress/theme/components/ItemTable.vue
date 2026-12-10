@@ -1,62 +1,120 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { useRouter } from "vitepress";
 import { items } from "../../data/items";
+import { equipment, shops } from "../../data/client-catalog.json";
+import { usePageQuery } from "../query-state";
 
 const keyword = ref("");
+const tab = ref<"notes" | "equipment">("notes");
 const limit = ref(50);
-onMounted(() => {
-  keyword.value = new URLSearchParams(window.location.search).get("q") ?? "";
+const terms = computed(() => normalize(keyword.value).split(/\s+/).filter(Boolean));
+const number = new Intl.NumberFormat("zh-CN");
+const qualityNames: Record<string, string> = { poison: "毒", freeze: "冰", sleep: "睡", chaos: "乱" };
+const stockedIds = new Set(shops.flatMap((shop) => shop.items));
+
+function normalize(value: string) {
+  return value.normalize("NFKC").replaceAll("※", "").toLowerCase().trim();
+}
+
+function matches(fields: (string | number | undefined)[]) {
+  return terms.value.every((term) => fields.some((field) =>
+    typeof field === "number" ? String(field) === term : normalize(field ?? "").includes(term)));
+}
+
+const notes = computed(() => items.filter((item) => matches([item.name, item.note, item.inventer, item.id])));
+const stats = computed(() => equipment.filter((item) => matches([item.name, item.id])));
+const total = computed(() => tab.value === "notes" ? notes.value.length : stats.value.length);
+watch([keyword, tab], () => { limit.value = 50; });
+
+usePageQuery(useRouter(), [keyword, tab], {
+  keys: ["q", "tab"],
+  read(params) {
+    keyword.value = params.get("q") ?? "";
+    const requested = params.get("tab");
+    tab.value = requested === "notes" || requested === "equipment" ? requested
+      : terms.value.length && !notes.value.length && stats.value.length ? "equipment" : "notes";
+  },
+  write: () => ({ q: keyword.value.trim(), tab: keyword.value.trim() || tab.value === "equipment" ? tab.value : null }),
 });
 
-const filtered = computed(() => {
-  const k = keyword.value.trim();
-  if (!k) return items;
-  return items.filter((i) => [i.name, i.note, i.inventer, String(i.id)].some((value) => value?.includes(k)));
-});
-
-const visible = computed(() => filtered.value.slice(0, limit.value));
-const withInventer = items.filter((i) => i.inventer && i.inventer !== "无").length;
-const withNote = items.filter((i) => i.note && i.note.length > 4).length;
+function describeResistance(value: Record<string, number>) {
+  return Object.entries(value).map(([key, amount]) => `${qualityNames[key]} ${amount}`).join(" · ") || "—";
+}
 </script>
 
 <template>
-  <div class="dash-cards">
-    <div class="dash-card"><b>{{ items.length }}</b><span>物品条目</span></div>
-    <div class="dash-card"><b>{{ withInventer }}</b><span>含出处 NPC</span></div>
-    <div class="dash-card"><b>{{ withNote }}</b><span>含描述</span></div>
+  <div class="item-lookup field-ui">
+    <div class="item-lookup-tools">
+      <div class="pc-tabs" role="group" aria-label="物品资料类型">
+        <button type="button" class="pc-tab" :class="{ active: tab === 'notes' }" :aria-pressed="tab === 'notes'" @click="tab = 'notes'">
+          物品说明 <span>{{ items.length }}</span>
+        </button>
+        <button type="button" class="pc-tab" :class="{ active: tab === 'equipment' }" :aria-pressed="tab === 'equipment'" @click="tab = 'equipment'">
+          客户端数值 <span>{{ equipment.length }}</span>
+        </button>
+      </div>
+      <input v-model="keyword" class="item-search" type="search" aria-label="搜索物品"
+        :placeholder="tab === 'notes' ? '如 风火令、银花婆婆' : '如 乌云剑、300'" />
+    </div>
+    <p class="item-count" role="status">找到 {{ total }} 条，当前显示 {{ Math.min(limit, total) }} 条。</p>
+
+    <div v-if="tab === 'notes' && notes.length" class="lookup-scroll" role="region" aria-label="物品说明结果" tabindex="0">
+      <table>
+        <thead><tr><th>条目</th><th>名称</th><th>记录 NPC</th><th>描述</th></tr></thead>
+        <tbody>
+          <tr v-for="i in notes.slice(0, limit)" :key="i.id">
+            <td>{{ i.id }}</td>
+            <th scope="row">{{ i.name || "未记录名称" }}</th>
+            <td>{{ i.inventer || "—" }}</td>
+            <td>{{ i.note }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-if="tab === 'equipment' && stats.length" class="lookup-scroll" role="region" aria-label="客户端数值结果" tabindex="0">
+      <table class="item-stats">
+        <thead>
+          <tr><th>物品 ID</th><th>名称</th><th>需求等级</th><th>标价</th><th>攻</th><th>防</th><th>敏</th><th>生命</th><th>内力</th><th>抗性</th></tr>
+        </thead>
+        <tbody>
+          <tr v-for="i in stats.slice(0, limit)" :key="i.id">
+            <td>{{ i.id }}</td>
+            <th scope="row">
+              {{ i.name }}
+              <a v-if="stockedIds.has(i.id)" class="item-stock" :href="`/items/shops?q=${i.id}`">查货架</a>
+            </th>
+            <td>{{ i.level }}</td>
+            <td>{{ number.format(i.cost) }}</td>
+            <td>{{ i.attack }}</td>
+            <td>{{ i.defence }}</td>
+            <td>{{ i.dexterity }}</td>
+            <td>{{ i.life }}</td>
+            <td>{{ i.power }}</td>
+            <td>{{ describeResistance(i.qualities as Record<string, number>) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div v-if="!total" class="item-empty">
+      <p>当前分类没有匹配的物品。</p>
+      <button v-if="tab === 'notes' && stats.length" type="button" class="pc-tab" @click="tab = 'equipment'">查看客户端数值中的 {{ stats.length }} 条</button>
+      <button v-else-if="tab === 'equipment' && notes.length" type="button" class="pc-tab" @click="tab = 'notes'">查看物品说明中的 {{ notes.length }} 条</button>
+    </div>
+    <p v-if="total > limit" class="item-lookup-more">
+      <button type="button" class="pc-tab" @click="limit += 100">显示更多（还剩 {{ total - limit }} 条）</button>
+    </p>
   </div>
-  <input
-    v-model="keyword"
-    class="item-search"
-    type="search"
-    aria-label="搜索物品"
-    placeholder="搜索物品名称 / 描述 / 出处 NPC"
-  />
-  <p class="item-count">
-    命中 {{ filtered.length }} 条 / 共收录 {{ items.length }} 条，当前显示 {{ visible.length }} 条
-  </p>
-  <div class="lookup-scroll" role="region" aria-label="物品查询结果" tabindex="0">
-  <table>
-    <thead>
-      <tr>
-        <th style="width: 48px">ID</th>
-        <th style="width: 140px">名称</th>
-        <th style="width: 140px">出处</th>
-        <th>描述</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr v-for="i in visible" :key="i.id">
-        <td>{{ i.id }}</td>
-        <td>{{ i.name || "未记录名称" }}</td>
-        <td>{{ i.inventer || "—" }}</td>
-        <td>{{ i.note }}</td>
-      </tr>
-    </tbody>
-  </table>
-  </div>
-  <p v-if="filtered.length > limit" class="item-count">
-    <a @click.prevent="limit += 100" href="#">显示更多（还剩 {{ filtered.length - limit }} 条）</a>
-  </p>
-  <p v-else class="item-count">{{ filtered.length ? "已显示全部结果" : "未找到相关物品" }}</p>
 </template>
+
+<style scoped>
+.item-lookup-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.item-stock { display: block; width: fit-content; font-size: 12px; }
+.item-lookup-tools input { flex: 1 1 200px; margin: 0; }
+.item-lookup-tools button span { margin-inline-start: 3px; font-variant-numeric: tabular-nums; }
+.item-stats { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item-empty { border: 1px solid var(--field-line); border-radius: 12px; padding: 10px 18px 16px; background: var(--field-paper); }
+.item-lookup-more { text-align: center; }
+</style>

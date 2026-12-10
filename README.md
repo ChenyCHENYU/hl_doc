@@ -8,10 +8,11 @@
 pnpm install
 pnpm dev        # http://localhost:8877
 pnpm build      # 构建校验
+pnpm verify     # 构建、测试并核对站内路径、锚点和图鉴编号，需要 Python 3
 pnpm preview
 ```
 
-首页可按宠物、地图、任务、物品和天关关数查资料。`/quests/fire` 提供任务清单，勾选进度只保存在当前浏览器。`/maps/` 区分地图坐标、历史防御参考与玩家实测。火任务的逐步摘要维护在 `docs/.vitepress/data/fire-checklist.ts`，原攻略仍由提取脚本生成。
+首页、导航栏快捷搜索与 `/search/` 共用查找口径，覆盖宠物、NPC、地图、天关、道具与攻略正文。`/quests/fire` 可为多个角色分别保存清单，并用文本导出或导入备份。`/maps/` 区分地图坐标、历史防御参考与玩家实测。火任务的逐步摘要维护在 `docs/.vitepress/data/fire-checklist.ts`，原攻略仍由提取脚本生成。
 
 ## 数据管线
 
@@ -19,6 +20,8 @@ pnpm preview
 | --- | --- | --- |
 | 物品条目 | 游戏客户端 `ini/ItemNote.ini`（GBK） | `pnpm extract:items` 重建 `docs/.vitepress/data/items.ts` |
 | 帮助目录 | 客户端 `help/guide.js` | 手工维护 `docs/.vitepress/data/helpToc.ts` |
+| 客户端装备、货架、地图与 NPC | 本地客户端公开配置及资料码表 | `python3 scripts/extract-client-catalog.py` 重建 `client-catalog.json` |
+| 历史天关 | 2016 实测工作簿的 XLSX 副本 | `python3 scripts/extract-tower-archive.py <xlsx 副本路径>` 重建 `tower-2016.json` |
 | 宠物规则 | 客户端 `help/help06/10.htm` | 手工维护 `docs/.vitepress/data/pets.ts` |
 | 宠物图片 | `EXCEL文件/宠物图鉴.xlsx` 内嵌 310 图 | `python3 scripts/extract-pet-images.py` 重建 `assets/hl/pets/` + `data/pet-images.json` |
 
@@ -46,18 +49,14 @@ OSS_AK_ID=.. OSS_AK_SECRET=.. node scripts/upload-oss.mjs --source assets/hl/pet
 
 - 不放挂机脚本、辅助工具、私服相关内容（相关工程在 huanling-assistant，独立维护）
 - 版权素材（宠物图、地图图）后续统一走 OSS 图床 + manifest 映射，不引用官方站热链
-- 撤除政策与来源声明见 `docs/about.md`
+- 撤除政策与来源声明见 `docs/about/index.md`
 
 ## 目录结构
 
-```
-docs/
-├── index.md                  # 首页（home 布局 + 组件区块）
-├── guide/  pets/  items/     # 内容栏目
-├── about.md                  # 版权与联系
-└── .vitepress/
-    ├── config.ts
-    ├── data/                 # 单一数据源（items 生成 / pets、helpToc 手工）
-    └── theme/                # 默认主题扩展 + 自定义组件与样式
-scripts/extract-items.mjs     # GBK ini → items.ts 提取脚本
-```
+- `docs/quests/` 和 `docs/advanced/` 放任务及养成指南，历史攻略保留独立入口。
+- `docs/pets/`、`docs/items/`、`docs/maps/`、`docs/monsters/` 放图鉴和查表工具。
+- `docs/guide/`、`docs/resources/`、`docs/museum/` 放客户端帮助、玩家原文和史料。
+- `docs/community/` 和 `docs/market/` 放留言、作者档案及寄售。
+- `docs/.vitepress/data/site-catalog.ts` 维护全站栏目入口。生成数据、结构化索引及手工数据均在 `docs/.vitepress/data/`，模板和样式在 `docs/.vitepress/theme/`。
+
+页面与源资料核对见[页面清单](PAGE-INVENTORY.md)。生产评论、QQ 通知和图床配置见[部署说明](DEPLOY.md)。

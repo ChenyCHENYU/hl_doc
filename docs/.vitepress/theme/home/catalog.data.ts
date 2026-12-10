@@ -18,7 +18,7 @@ function petPreview(pet: EvoPet) {
     id: pet.id,
     name: pet.name,
     element: pet.element,
-    image: pet.image?.ossKey || null,
+    image: pet.image,
     evolveIllegal: pet.evolveIllegal,
   };
 }

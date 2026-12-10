@@ -5,13 +5,19 @@
   {id, name, sheet, element, type, evolveIllegal, evolveNormal, source, note,
    image: {file, ossKey, url} | null,
    price: {original, discount, special} | null}
+
+使用 --check 仅检查原工作簿与稳定 ID，不覆盖生成物。
+新增身份先核对出处，再通过 pet_identity.py register --element ... --name ... 登记；
+相近名称不自动视为同一只宠物。ID 是站点 URL 标识，并非游戏内部编号。
 """
 
+import argparse
 import json
 import re
 import zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from pet_identity import load_registry, resolve_id, validate_codex
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_PET = Path("/Users/cheny/play/EXCEL文件/宠物图鉴.xlsx")
@@ -20,6 +26,9 @@ IMG_MAP = ROOT / "docs" / ".vitepress" / "data" / "pet-images.json"
 OUT = ROOT / "docs" / ".vitepress" / "data" / "pet-codex.json"
 
 M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--check', action='store_true', help='Validate inputs and IDs without writing generated files')
+args = parser.parse_args()
 
 
 def col_of(ref):
@@ -106,11 +115,10 @@ for r, cells in rows.items():
     price_rows.append(p)
 
 PRICE_OUT = ROOT / "docs" / ".vitepress" / "data" / "pet-prices.json"
-PRICE_OUT.write_text(json.dumps(price_rows, ensure_ascii=False, indent=1), "utf-8")
 
 pet_sheets = load_sheet(SRC_PET, set(ELEMENTS))
+pet_ids = load_registry()
 entries = []
-seq = 0
 for sheet, rows in pet_sheets.items():
     element = ELEMENTS[sheet]
     header = rows.get(1, {})
@@ -138,10 +146,9 @@ for sheet, rows in pet_sheets.items():
             continue
         img = img_by_key.get((sheet, r)) or img_by_key.get((sheet, name))
         price = prices.get(name)
-        seq += 1
         entries.append(
             {
-                "id": seq,
+                "id": resolve_id(pet_ids, element, name),
                 "name": name,
                 "sheet": sheet,
                 "element": element,
@@ -155,8 +162,13 @@ for sheet, rows in pet_sheets.items():
             }
         )
 
-OUT.write_text(json.dumps(entries, ensure_ascii=False, indent=1), "utf-8")
+validate_codex(entries, pet_ids)
+if not args.check:
+    PRICE_OUT.write_text(json.dumps(price_rows, ensure_ascii=False, indent=1), "utf-8")
+    OUT.write_text(json.dumps(entries, ensure_ascii=False, indent=1), "utf-8")
 with_img = sum(1 for e in entries if e["image"])
 with_price = sum(1 for e in entries if e["price"])
 print(f"pets: {len(entries)} entries, with image {with_img}, with price {with_price}")
 print(f"elements:", {v: sum(1 for e in entries if e['element'] == v) for v in set(ELEMENTS.values())})
+if args.check:
+    print('check: source identities registered; no generated files written')

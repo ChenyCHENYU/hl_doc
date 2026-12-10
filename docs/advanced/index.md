@@ -1,32 +1,40 @@
 ---
 title: 养成进阶
+description: 满属性理论与实操、五行锻造、幻化成长、玩法图表和进阶技巧。
+aside: false
 ---
+
+<script setup>
+import SectionDirectory from "../.vitepress/theme/components/SectionDirectory.vue";
+import PetGrowthCalculator from "../.vitepress/theme/components/PetGrowthCalculator.vue";
+
+const sections = [
+  {
+    key: "build", title: "满属性打造",
+    description: "先了解代数和成长规则，再按宠型对照案例。",
+    entries: [
+      { title: "理论基础 · 剑雨", link: "/advanced/manxing-jianyu", description: "宠物代数、幻化副宠、三围比例和成长控制" },
+      { title: "云狐实操 · 恨天提供素材", link: "/advanced/manxing-yunhu", description: "1550 后减属性、幻化固定三围，附原文配图位置" },
+      { title: "AD 攻防宠实操", link: "/advanced/manxing-ad", description: "38/31/31 三围、内带制作与减属性阈值" },
+    ],
+  },
+  {
+    key: "tools", title: "配方和速查",
+    entries: [
+      { title: "成长手工对照", link: "#pet-growth-calculator", description: "按剑雨历史公式手工输入三围，计算平均成长与自选对照差值" },
+      { title: "玩法图表", link: "/advanced/charts", description: "五行相生相克、锻造位置和宠物进化图" },
+      { title: "进化幻化公式", link: "/quests/formula", description: "成长计算、进化幻化与装备规则" },
+      { title: "小技巧", link: "/advanced/tips", description: "游戏名称竖排等操作技巧" },
+      { title: "自创武功", link: "/guide/wugong", description: "创招条件、招式系数和提升方法" },
+    ],
+  },
+];
+</script>
 
 # 养成进阶
 
-面向进阶玩家的深度养成资料：满属性宠物打造、锻造五行、玩法图表与小技巧。
+<SectionDirectory :sections="sections" />
 
-<div class="adv-grid">
-  <a href="/advanced/manxing-jianyu" class="adv-card">
-    <span class="adv-icon">理</span>
-    <div><b>满属性理论基础 · 剑雨</b><p>三围比例、幻化固定、锻造调平的核心公式与思路。</p></div>
-  </a>
-  <a href="/advanced/manxing-yunhu" class="adv-card">
-    <span class="adv-icon">狐</span>
-    <div><b>满属性实操 · 云狐</b><p>1550 后锻造减属性、幻化固定三围全流程（含 20 张配图位）。</p></div>
-  </a>
-  <a href="/advanced/manxing-ad" class="adv-card">
-    <span class="adv-icon">炼</span>
-    <div><b>满属性实操 · AD 攻防宠</b><p>攻防宠三围 38-31-31 路线、内带制作与减属性阈值（含 21 张配图位）。</p></div>
-  </a>
-  <a href="/advanced/charts" class="adv-card">
-    <span class="adv-icon">图</span>
-    <div><b>玩法图表</b><p>锻造相生相克五行位置图、宠物进化次序及形态方法。</p></div>
-  </a>
-  <a href="/advanced/tips" class="adv-card">
-    <span class="adv-icon">技</span>
-    <div><b>小技巧合集</b><p>名字竖排等游戏内实用小技巧，持续补充。</p></div>
-  </a>
-</div>
+## 成长手工对照 {#pet-growth-calculator}
 
-> 满属性系列文稿来自玩家整理（云狐篇感谢玩家「恨天」提供素材），原文配图将随 OSS 图床上线逐步接入。
+<PetGrowthCalculator />

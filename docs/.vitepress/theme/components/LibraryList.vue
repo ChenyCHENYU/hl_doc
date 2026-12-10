@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { useRouter } from "vitepress";
 import library from "../../data/library.json";
+import { normalizeLookup, usePageQuery } from "../query-state";
 
 interface LibEntry {
   slug: string;
@@ -17,12 +19,22 @@ const pageSize = 24;
 const limit = ref(pageSize);
 watch([activeCat, keyword], () => { limit.value = pageSize; });
 
+usePageQuery(useRouter(), [activeCat, keyword], {
+  keys: ["cat", "q"],
+  read(params) {
+    const requested = params.get("cat") ?? "全部";
+    activeCat.value = cats.includes(requested) ? requested : "全部";
+    keyword.value = params.get("q") ?? "";
+  },
+  write: () => ({ cat: activeCat.value === "全部" ? null : activeCat.value, q: keyword.value.trim() }),
+});
+
 const filtered = computed(() => {
-  const k = keyword.value.trim();
+  const k = normalizeLookup(keyword.value);
   return entries.filter((e) => {
     if (activeCat.value !== "全部" && e.cat !== activeCat.value) return false;
     if (!k) return true;
-    return `${e.title} ${e.cat}`.includes(k);
+    return normalizeLookup(`${e.title} ${e.cat}`).includes(k);
   });
 });
 const visible = computed(() => filtered.value.slice(0, limit.value));
@@ -53,13 +65,15 @@ const CAT_ICON: Record<string, string> = {
 </script>
 
 <template>
-  <div class="pc-wrap">
+  <div class="pc-wrap field-ui">
     <div class="pc-toolbar">
-      <div class="pc-tabs">
+      <div class="pc-tabs" role="group" aria-label="文库分类">
         <button
           v-for="c in cats"
           :key="c"
           class="pc-tab"
+          type="button"
+          :aria-pressed="activeCat === c"
           :class="{ active: activeCat === c }"
           @click="activeCat = c"
         >
@@ -73,7 +87,7 @@ const CAT_ICON: Record<string, string> = {
 
     <div class="lib-grid">
       <a v-for="e in visible" :key="e.slug" :href="`/guide/library/${e.slug}`" class="lib-card" :style="{ borderLeftColor: CAT_COLOR[e.cat] ?? 'var(--vp-c-divider)' }">
-        <span class="lib-icon" :style="{ color: CAT_COLOR[e.cat], borderColor: (CAT_COLOR[e.cat] ?? '#b8860b') + '55', background: (CAT_COLOR[e.cat] ?? '#b8860b') + '14' }">{{ CAT_ICON[e.cat] ?? "汇" }}</span>
+        <span class="lib-icon" aria-hidden="true" :style="{ borderColor: (CAT_COLOR[e.cat] ?? '#b8860b') + '55', background: (CAT_COLOR[e.cat] ?? '#b8860b') + '14' }">{{ CAT_ICON[e.cat] ?? "汇" }}</span>
         <div class="lib-body">
           <div class="lib-title">{{ e.title }}</div>
           <div class="lib-meta">
@@ -81,7 +95,7 @@ const CAT_ICON: Record<string, string> = {
             <span>{{ e.paras }} 段</span>
           </div>
         </div>
-        <svg class="lib-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="lib-arrow" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14M12 5l7 7-7 7" />
         </svg>
       </a>
@@ -98,13 +112,13 @@ const CAT_ICON: Record<string, string> = {
 .lib-more:hover { border-color: var(--field-accent); }
 .lib-tab-count {
   font-size: 12px;
-  opacity: 0.65;
+  color: var(--field-muted);
   margin-left: 4px;
 }
 
 .lib-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
   gap: 10px;
   margin: 12px 0 24px;
 }
@@ -113,6 +127,7 @@ const CAT_ICON: Record<string, string> = {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
   border: 1px solid var(--vp-c-divider);
   border-left: 3px solid var(--vp-c-divider);
   border-radius: 12px;
@@ -162,17 +177,17 @@ const CAT_ICON: Record<string, string> = {
   font-size: 14px;
   font-weight: 600;
   color: var(--vp-c-text-1);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .lib-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 4px;
   font-size: 12px;
-  color: var(--vp-c-text-3);
+  color: var(--field-muted);
 }
 
 .lib-cat {
@@ -187,8 +202,13 @@ const CAT_ICON: Record<string, string> = {
   transition: opacity 0.15s, transform 0.15s;
 }
 
-.lib-card:hover .lib-arrow {
+.lib-card:is(:hover, :focus-visible) .lib-arrow {
   opacity: 1;
   transform: translateX(0);
+}
+@media (max-width: 420px) {
+  .lib-card { gap: 9px; padding: 11px 10px; }
+  .lib-icon { width: 32px; height: 32px; }
+  .pc-search { font-size: 16px; }
 }
 </style>

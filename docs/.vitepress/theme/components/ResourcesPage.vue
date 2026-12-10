@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from "vue";
 import { assetUrl } from "../assets";
 import catalog from "../../data/resource-catalog.json";
 import gallery from "../../data/gallery.json";
+import { galleryAnchor, resourceAnchor } from "../../data/resource-anchors";
 
 interface CatalogEntry {
   name: string;
@@ -22,30 +23,39 @@ const items = gallery as GalleryItem[];
 const STATUS_TABS = ["全部", "已上线", "仅编目", "史料收录", "不收录"];
 const activeStatus = ref("全部");
 const keyword = ref("");
-const lightbox = ref<GalleryItem | null>(null);
+const activeImage = ref(-1);
+const lightbox = computed(() => items[activeImage.value]);
 const galleryDialog = ref<HTMLDialogElement | null>(null);
 const galleryError = ref(false);
+const missingImages = ref(new Set<string>());
 let galleryTrigger: HTMLElement | null = null;
 
-async function openImage(item: GalleryItem, event: MouseEvent) {
+async function openImage(index: number, event: MouseEvent) {
   galleryTrigger = event.currentTarget as HTMLElement;
   galleryError.value = false;
-  lightbox.value = item;
+  activeImage.value = index;
   await nextTick();
   galleryDialog.value?.showModal();
 }
 function afterClose() {
-  lightbox.value = null;
+  activeImage.value = -1;
   galleryTrigger?.focus({ preventScroll: true });
   galleryTrigger = null;
 }
 
+function moveImage(offset: number) {
+  const next = activeImage.value + offset;
+  if (next < 0 || next >= items.length) return;
+  galleryError.value = false;
+  activeImage.value = next;
+}
+
 const filtered = computed(() => {
-  const k = keyword.value.trim();
+  const k = keyword.value.trim().normalize("NFKC").toLowerCase();
   return entries.filter((e) => {
     if (activeStatus.value !== "全部" && e.status !== activeStatus.value) return false;
     if (!k) return true;
-    return e.name.includes(k) || e.note.includes(k) || e.type.includes(k);
+    return [e.name, e.note, e.type].some(value => value.normalize("NFKC").toLowerCase().includes(k));
   });
 });
 
@@ -57,26 +67,21 @@ function src(item: GalleryItem): string {
   return assetUrl(item.file);
 }
 
-function onImgError(e: Event) {
-  const el = e.target as HTMLElement;
-  const wrap = el.closest(".gal-item");
-  if (wrap) wrap.classList.add("img-failed");
-  el.remove();
-}
 </script>
 
 <template>
   <div class="pc-wrap field-ui">
-    <div class="hero-stats res-stats">
-      <div class="stat-item"><span class="stat-num">{{ entries.length }}</span><span class="stat-lbl">编目条目</span></div>
-      <div class="stat-item"><span class="stat-num">{{ onlineCount }}</span><span class="stat-lbl">已上线</span></div>
-      <div class="stat-item"><span class="stat-num">{{ catalogOnlyCount }}</span><span class="stat-lbl">仅编目</span></div>
-      <div class="stat-item"><span class="stat-num">{{ excludedCount }}</span><span class="stat-lbl">不收录</span></div>
-      <div class="stat-item"><span class="stat-num">{{ items.length }}</span><span class="stat-lbl">画廊图片</span></div>
-    </div>
+    <dl class="res-stats">
+      <div><dt>编目条目</dt><dd>{{ entries.length }}</dd></div>
+      <div><dt>已上线</dt><dd>{{ onlineCount }}</dd></div>
+      <div><dt>仅编目</dt><dd>{{ catalogOnlyCount }}</dd></div>
+      <div><dt>不收录</dt><dd>{{ excludedCount }}</dd></div>
+      <div><dt>画廊图片</dt><dd>{{ items.length }}</dd></div>
+    </dl>
     <nav class="res-jump" aria-label="资源库入口">
       <a href="#resource-index">查看资料编目</a>
       <a href="#resource-gallery">查看壁纸画廊</a>
+      <a href="/guide/archive-index">资料源索引</a>
       <a href="/guide/catalog">全部栏目</a>
     </nav>
 
@@ -108,7 +113,7 @@ function onImgError(e: Event) {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="e in filtered" :key="e.name">
+        <tr v-for="e in filtered" :id="resourceAnchor(e.name)" :key="e.name">
           <td class="pp-name">{{ e.name }}</td>
           <td class="pp-sys">{{ e.type }}</td>
           <td>
@@ -124,30 +129,43 @@ function onImgError(e: Event) {
     <h2 id="resource-gallery" class="gal-title">幻灵画廊 · 高清壁纸</h2>
     <p class="item-count">来自《▲幻灵游侠优化资源▲》壁纸包，点击看大图；正式环境经 OSS 分发。</p>
     <div class="gal-grid">
-      <figure v-for="g in items" :key="g.file" class="gal-item">
-        <button class="gal-frame" type="button" :aria-label="`查看大图：${g.title}`" aria-haspopup="dialog" @click="openImage(g, $event)">
-          <img :src="src(g)" alt="" loading="lazy" @error="onImgError" />
+      <figure v-for="(g, index) in items" :id="galleryAnchor(g.file)" :key="g.file" class="gal-item">
+        <button class="gal-frame" type="button" :aria-label="`查看大图：${g.title}`" aria-haspopup="dialog" @click="openImage(index, $event)">
+          <img v-if="!missingImages.has(g.file)" :src="src(g)" alt="" loading="lazy" decoding="async" @error="missingImages.add(g.file)" />
+          <span v-else class="gal-unavailable">暂缺原图</span>
         </button>
         <figcaption>{{ g.title }}</figcaption>
       </figure>
     </div>
 
-    <dialog ref="galleryDialog" class="gallery-dialog" aria-labelledby="gallery-title" @close="afterClose" @click.self="galleryDialog?.close()">
+    <dialog ref="galleryDialog" class="gallery-dialog" aria-labelledby="gallery-title" @close="afterClose" @click.self="galleryDialog?.close()" @keydown.left.prevent="moveImage(-1)" @keydown.right.prevent="moveImage(1)">
       <div v-if="lightbox" class="gallery-dialog-inner">
         <header><h2 id="gallery-title">{{ lightbox.title }}</h2><button autofocus type="button" @click="galleryDialog?.close()">关闭</button></header>
-        <img v-if="!galleryError" :src="src(lightbox)" :alt="lightbox.title" @error="galleryError = true" />
+        <img v-if="!galleryError" :key="lightbox.file" :src="src(lightbox)" :alt="lightbox.title" @error="galleryError = true" />
         <p v-else>这张图暂时无法加载。</p>
+        <footer class="gallery-pagination">
+          <button type="button" :disabled="activeImage === 0" @click="moveImage(-1)">上一张</button>
+          <span aria-live="polite">{{ activeImage + 1 }} / {{ items.length }}</span>
+          <button type="button" :disabled="activeImage === items.length - 1" @click="moveImage(1)">下一张</button>
+        </footer>
       </div>
     </dialog>
   </div>
 </template>
 
 <style scoped>
+.lookup-scroll tr[id], .gal-item[id] { scroll-margin-top: calc(var(--vp-nav-height, 64px) + 16px); }
+.lookup-scroll tr:target { background: var(--field-tint); }
+.gal-item:target { outline: 2px solid var(--field-accent); outline-offset: 3px; }
 .res-stats {
   margin: 0 0 22px;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
+  gap: 9px;
 }
+.res-stats > div { border: 1px solid var(--field-line); border-radius: 8px; background: var(--field-bg); padding: 8px 11px; }
+.res-stats dt { color: var(--field-muted); font-size: 12px; }
+.res-stats dd { margin: 0; color: var(--field-ink); font-size: 20px; font-weight: 720; }
 .res-jump { display: flex; flex-wrap: wrap; gap: 8px 15px; }
 
 .res-tag {
@@ -187,7 +205,7 @@ function onImgError(e: Event) {
 
 .gal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
   gap: 14px;
   margin: 16px 0 28px;
 }
@@ -223,8 +241,7 @@ function onImgError(e: Event) {
   object-fit: cover;
 }
 
-.gal-item.img-failed .gal-frame::after {
-  content: "图片待 OSS 上线";
+.gal-unavailable {
   font-size: 12px;
   color: var(--vp-c-text-3);
 }
@@ -245,6 +262,11 @@ figcaption {
 .gallery-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .gallery-dialog header h2 { font-size: 17px; border: 0; margin: 0; padding: 0; }
 .gallery-dialog header button { min-height: 36px; padding: 0 10px; border-radius: 6px; background: var(--field-tint); }
-.gallery-dialog img { display: block; margin: auto; max-height: 75dvh; width: auto; object-fit: contain; }
+.gallery-dialog img { display: block; margin: auto; max-height: 67dvh; width: auto; object-fit: contain; }
+.gallery-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 9px; }
+.gallery-pagination button { border: 1px solid var(--field-line); border-radius: 7px; min-height: 36px; padding-inline: 9px; }
+.gallery-pagination button:disabled { opacity: .45; }
+.gallery-pagination span { font-size: 13px; color: var(--field-muted); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .gal-frame { transition: none; } }
 :global(html:has(.gallery-dialog[open])) { overflow: hidden; }
 </style>

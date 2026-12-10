@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vitepress dev docs --port 8877",
     "build": "vitepress build docs",
+    "verify": "pnpm build && node --test && python3 -m unittest discover -s tests -p 'test_*.py' && node scripts/check-pet-relationships.mjs && python3 scripts/check-built-site.py",
     "preview": "vitepress preview docs --port 8877",
     "extract:items": "node scripts/extract-items.mjs"
   },

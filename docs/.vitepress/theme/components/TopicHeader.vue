@@ -1,15 +1,21 @@
 <script setup lang="ts">
-defineProps<{ cat: string; src: string }>();
+import { computed } from "vue";
+import { topicNavigation } from "../topic-navigation";
+
+const props = defineProps<{ cat: string; src: string }>();
+const topic = computed(() => topicNavigation(props.cat));
 </script>
 
 <template>
   <div class="th-wrap">
-    <div class="th-crumb">
-      <a href="/guide/">宝典指南</a>
-      <span class="th-sep">/</span>
-      <a :href="`/guide/#${cat}`">{{ cat }}</a>
-    </div>
-    <span class="th-src">{{ src }} · 游戏内宝典原文整理</span>
+    <nav class="th-crumb" aria-label="资料分类">
+      <a :href="topic.parent.href">{{ topic.parent.label }}</a>
+      <template v-if="topic.link">
+        <span class="th-sep" aria-hidden="true">/</span>
+        <a :href="topic.link.href">{{ topic.link.label }}</a>
+      </template>
+    </nav>
+    <span class="th-src">{{ topic.source }} · {{ src }}</span>
   </div>
 </template>
 
@@ -29,6 +35,7 @@ defineProps<{ cat: string; src: string }>();
 
 .th-crumb {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   font-size: 13.5px;
@@ -44,13 +51,12 @@ defineProps<{ cat: string; src: string }>();
   text-decoration: underline;
 }
 
-.th-sep {
-  color: var(--vp-c-text-3);
-}
+.th-crumb a:focus-visible { outline: 2px solid var(--field-accent); outline-offset: 3px; }
+.th-sep { color: var(--field-muted); }
 
 .th-src {
   font-size: 12px;
-  color: var(--vp-c-text-3);
-  font-family: var(--vp-font-family-mono);
+  color: var(--field-muted);
+  overflow-wrap: anywhere;
 }
 </style>

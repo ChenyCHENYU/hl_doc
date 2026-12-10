@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { useData } from "vitepress";
+import { computed } from "vue";
+import { useData, withBase } from "vitepress";
 import codex from "../../data/pet-codex.json";
 import stats2026 from "../../data/pet-stats-2026.json";
 import library from "../../data/library.json";
 import { formatPetPriceYuan, readPetPrice } from "../../data/pet-price-format";
-import { evoImgUrl, EVO_ELEMENTS } from "../evolution";
+import { EVO_ELEMENTS, getPetEvolution, type EvoPet } from "../evolution";
+import { findPetStat, petStatSources, trustedRadarValues, type PetStat } from "../pet-stats";
+import PetArt from "./PetArt.vue";
 
 const props = defineProps<{ id?: string | number; inDialog?: boolean }>();
 const emit = defineEmits<{ select: [id: number] }>();
@@ -23,43 +25,21 @@ const discount = computed(() => {
     : price.value?.discount || "—";
 });
 
-const lineage = computed(() => {
-  if (!pet.value) return [];
-  if (!pet.value?.evolveNormal && !isTarget(pet.value)) return [pet.value];
-  const chain = [];
-  let root = pet.value;
-  const names = new Set<string>();
-  const byName = new Map((codex as any[]).map((p) => [p.name, p]));
-  while (true) {
-    const prev = (codex as any[]).find(
-      (p) => (p.evolveNormal === root.name || p.evolveIllegal === root.name) && !names.has(p.name)
-    );
-    if (!prev || names.has(prev.name)) break;
-    root = prev;
-    names.add(prev.name);
-  }
-  let cur: any = root;
-  const seen = new Set<string>();
-  while (cur && !seen.has(cur.name)) {
-    chain.push(cur);
-    seen.add(cur.name);
-    cur = cur.evolveNormal ? byName.get(cur.evolveNormal) : null;
-  }
-  return chain;
-});
-
-function isTarget(p: any): boolean {
-  return (codex as any[]).some((q) => q.evolveNormal === p?.name || q.evolveIllegal === p?.name);
+const evolution = computed(() => pet.value ? getPetEvolution(codex as EvoPet[], pet.value.id) : null);
+const statMatch = computed(() => pet.value ? findPetStat(stats2026 as PetStat[], pet.value)
+  : { record: null, status: "missing", note: "" });
+const stat = computed(() => statMatch.value.record);
+const statSource = computed(() => petStatSources(stat.value));
+const statReviewed = computed(() => stat.value?.verification?.status === "source_parsed");
+function recordedType(value?: string) {
+  const type = value?.trim() ?? "";
+  return /^[?？]+$/.test(type) ? "" : type;
 }
-
-const statMap = new Map<string, any>((stats2026 as any[]).map((s) => [s.name, s]));
-const stat = computed(() => (pet.value?.name ? statMap.get(pet.value.name) : null));
-
-const dist = computed<number[]>(() => {
-  if (!stat.value) return [];
-  const m = (stat.value.dist as string).match(/(\d+)%/g);
-  return m ? m.map((x) => parseInt(x)) : [];
-});
+const oldType = computed(() => recordedType(pet.value?.type));
+const newType = computed(() => recordedType(stat.value?.type));
+const typeDiffers = computed(() => newType.value && oldType.value !== newType.value);
+const element = computed(() => EL[pet.value?.element ?? ""]);
+const elementHref = computed(() => withBase(`/pets/?${new URLSearchParams({ element: pet.value?.element ?? "" })}`));
 
 const related = computed(() => {
   if (!pet.value) return [];
@@ -67,16 +47,6 @@ const related = computed(() => {
     .filter((e) => e.title.includes(pet.value.name) || (pet.value.evolveNormal && e.title.includes(pet.value.evolveNormal)))
     .slice(0, 4);
 });
-
-function tierLabel(i: number, len: number): string {
-  if (i === len - 1) return "终级";
-  return `${["一", "二", "三", "四"][i] ?? i + 1}级`;
-}
-
-const failedImages = ref(new Set<number>());
-function displayImage(p: (typeof codex)[number]) {
-  return failedImages.value.has(p.id) ? null : evoImgUrl(p);
-}
 
 function selectChainPet(event: MouseEvent, id: number) {
   if (!props.inDialog || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -90,46 +60,19 @@ function pt(i: number, n: number, r: number): [number, number] {
   const a = (Math.PI * 2 * i) / n - Math.PI / 2;
   return [CENTER + Math.cos(a) * r, CENTER + Math.sin(a) * r];
 }
-const poly = computed(() =>
-  dist.value.map((v, i) => pt(i, dist.value.length, (v / 100) * R).join(",")).join(" ")
-);
-const gridPoly = computed(() =>
-  dist.value.map((_, i) => pt(i, dist.value.length, R).join(",")).join(" ")
-);
-
 // ── 五维雷达：攻 / 防 / 敏 / 血 / 成长（按 2026 全表每轴最大值归一）──
 const AXES = ["攻", "防", "敏", "血", "成"];
-function parseAttrs(s: any): number[] {
-  const fields = [s.atk, s.def, s.agi, s.hp];
-  if (fields.some((value) => value == null || value === "")) return [];
-  const values = fields.map(Number);
-  return values.every(Number.isFinite) ? values : [];
-}
-function parseGrowth(s: any): number | null {
-  if (s.growth3 == null || s.growth3 === "") return null;
-  const growth = Number(s.growth3);
-  return Number.isFinite(growth) ? growth : null;
-}
 const radarMax = (() => {
   const mx = [0, 0, 0, 0, 0];
-  for (const s of stats2026 as any[]) {
-    const a = parseAttrs(s);
-    const growth = parseGrowth(s);
-    if (a.length < 4 || growth == null) continue;
-    const vals = [...a, growth];
+  for (const s of stats2026 as PetStat[]) {
+    const vals = trustedRadarValues(s);
     vals.forEach((v, i) => {
       if (Number.isFinite(v) && v > mx[i]) mx[i] = v;
     });
   }
   return mx;
 })();
-const radarVals = computed<number[]>(() => {
-  if (!stat.value) return [];
-  const a = parseAttrs(stat.value);
-  const growth = parseGrowth(stat.value);
-  if (a.length < 4 || growth == null) return [];
-  return [...a, growth];
-});
+const radarVals = computed(() => trustedRadarValues(stat.value));
 const radarPoly = computed(() =>
   radarVals.value
     .map((v, i) => pt(i, 5, Math.min(1, v / (radarMax[i] || 1)) * R).join(","))
@@ -146,47 +89,49 @@ const radarLabels = computed(() =>
 
 <template>
   <div v-if="pet" class="pd" :class="{ 'pd--dialog': inDialog }">
-    <div v-if="!inDialog" class="pd-crumb">
-      <a href="/pets/">宠物图鉴</a><span>/</span>
-      <a href="/pets/">{{ EL[pet.element]?.label }}系</a><span>/</span>
-      <b>{{ pet.name }}</b>
-    </div>
+    <nav v-if="!inDialog" class="pd-crumb" aria-label="宠物图鉴分类">
+      <a :href="withBase('/pets/')">宠物图鉴</a><span aria-hidden="true">/</span>
+      <template v-if="element"><a :href="elementHref">{{ element.label }}系</a><span aria-hidden="true">/</span></template>
+      <b aria-current="page">{{ pet.name }}</b>
+    </nav>
 
     <div class="pd-head">
-      <div class="pd-img" :style="{ '--el': EL[pet.element]?.color || 'var(--field-accent)' }">
-        <img v-if="displayImage(pet)" :key="pet.id" :src="displayImage(pet)!" :alt="pet.name" @error="failedImages.add(pet.id)" />
-        <span v-else class="pd-glyph" aria-hidden="true">{{ EL[pet.element]?.label || '宠' }}</span>
-      </div>
+      <PetArt class="pd-img" size="portrait" :image="pet.image" :color="EL[pet.element]?.color" :glyph="EL[pet.element]?.label" :alt="pet.name" />
       <div class="pd-main">
         <h1 v-if="!inDialog" class="pd-name">{{ pet.name }}</h1>
         <div class="pd-badges">
           <span v-if="!inDialog" class="pd-badge">{{ pet.sheet }}</span>
-          <span class="pd-badge type">{{ pet.type && !/^？+$/.test(pet.type) ? pet.type : "未知" }}</span>
+          <span class="pd-badge type">
+            {{ typeDiffers ? oldType ? `旧图鉴 · ${oldType}` : "旧图鉴未记载类型" : oldType || "类型待核" }}
+          </span>
         </div>
 
         <div v-if="stat" class="pd-2026">
-          <div class="pd-2026-title">2026 标准属性</div>
+          <div class="pd-2026-title">2026 原稿属性 <span>{{ statReviewed ? "原稿数值" : "资料待核" }}</span></div>
           <div class="pd-2026-body">
-            <svg v-if="radarVals.length === 5" class="pd-radar" viewBox="0 0 132 132">
+            <svg v-if="radarVals.length === 5" class="pd-radar" viewBox="0 0 132 132" role="img" aria-label="攻防敏血及三围成长相对对照">
+              <title>各轴按已核对原稿最大值归一，仅用于相对对照</title>
               <polygon :points="radarGrid" class="pd-radar-grid" />
               <polygon :points="radarPoly" class="pd-radar-fill" />
               <circle cx="66" cy="66" r="50" class="pd-radar-ring" />
               <text v-for="l in radarLabels" :key="l.ax" :x="l.x" :y="l.y" class="pd-radar-label">{{ l.ax }}</text>
             </svg>
-            <svg v-else-if="dist.length >= 3" class="pd-radar" viewBox="0 0 132 132">
-              <polygon :points="gridPoly" class="pd-radar-grid" />
-              <polygon :points="poly" class="pd-radar-fill" />
-              <circle cx="66" cy="66" r="50" class="pd-radar-ring" />
-            </svg>
             <div class="pd-2026-rows">
-              <div v-if="stat.hp"><b>一级属性</b><span>攻 {{ stat.atk }} / 防 {{ stat.def }} / 敏 {{ stat.agi }} / 血 {{ stat.hp }}</span></div>
-              <div v-else><b>一级属性</b><span>原始表格待复核</span></div>
-              <div v-if="stat.hp"><b>生长率</b><span>三围 {{ stat.growth3 }} · 生命 {{ stat.growthHp }}</span></div>
-              <div><b>分配比例</b><span>{{ stat.dist }}</span></div>
-              <div><b>分类</b><span>{{ stat.group }} · {{ stat.type }}</span></div>
+              <div><b>一级属性</b><span>攻 {{ stat.atk ?? "—" }} / 防 {{ stat.def ?? "—" }} / 敏 {{ stat.agi ?? "—" }} / 血 {{ stat.hp ?? "—" }}</span></div>
+              <div><b>生长率</b><span>三围 {{ stat.growth3 ?? "—" }} · 生命 {{ stat.growthHp ?? "—" }}</span></div>
+              <div><b>分配比例</b><span>{{ stat.dist || "原稿未记载" }}</span></div>
+              <div><b>原稿分类</b><span>{{ [stat.group, newType].filter(Boolean).join(" · ") || "未记载" }}</span></div>
             </div>
           </div>
+          <p v-if="radarVals.length !== 5" class="pd-stat-note">数值有缺项或待核内容，暂不绘制对照图。</p>
+          <p v-if="statSource" class="pd-source">来源：{{ statSource }}。原稿资料，未作游戏内实测。</p>
         </div>
+        <p v-if="statMatch.note" class="pd-stat-note">
+          {{ statMatch.note }}
+          <template v-if="pet.id === 6 && stat?.name === '兰萌萌'">
+            <a href="/guide/library/bd-002">怪物参数表</a> · <a href="/guide/library/bd-003">玩家练级路线</a>
+          </template>
+        </p>
 
         <div v-if="price" class="pd-price">
           <div class="pd-price-stones">
@@ -205,19 +150,29 @@ const radarLabels = computed(() =>
 
     <div class="pd-sec">
       <component :is="inDialog ? 'h3' : 'h2'">进化系谱</component>
-      <div class="pd-chain">
-        <template v-for="(p, i) in lineage" :key="p.id">
+      <div v-for="lineage in evolution?.normal" :key="lineage.id" class="pd-chain">
+        <template v-for="(p, i) in lineage.chain" :key="p.id">
           <a :href="`/pets/${p.id}`" class="pd-chain-node" :class="{ me: p.id === pet.id, 'vp-raw': inDialog }" :aria-current="p.id === pet.id ? 'true' : undefined" @click="selectChainPet($event, p.id)">
-            <img v-if="displayImage(p)" :src="displayImage(p)!" alt="" loading="lazy" @error="failedImages.add(p.id)" />
-            <span v-else class="pd-chain-glyph">{{ EL[p.element]?.label || '宠' }}</span>
+            <PetArt size="thumbnail" :image="p.image" :color="EL[p.element]?.color" :glyph="EL[p.element]?.label" />
             <i>{{ p.name }}</i>
-            <em>{{ tierLabel(i, lineage.length) }}</em>
+            <em>{{ p.id === pet.id ? "当前宠物" : i === 0 ? "起点" : "正常节点" }}</em>
           </a>
-          <span v-if="i < lineage.length - 1" class="pd-chain-arrow">&#10142;</span>
+          <span v-if="i < lineage.chain.length - 1" class="pd-chain-arrow">正常 &#10142;</span>
         </template>
-        <a href="/pets/evolutions" class="pd-chain-more">全部系谱 &#8250;</a>
+        <span v-if="lineage.cyclic" class="pd-stat-note">原表存在循环关系，待核对。</span>
       </div>
-      <p v-if="pet.evolveIllegal" class="pd-illegal">非法进化分支 → <b>{{ pet.evolveIllegal }}</b></p>
+      <div v-if="evolution?.special.length" class="pd-special">
+        <p class="pd-special-title">历史特殊关系</p>
+        <div v-for="edge in evolution.special" :key="edge.id" class="pd-special-row">
+          <a :href="`/pets/${edge.from.id}`" :class="{ 'vp-raw': inDialog, me: edge.from.id === pet.id }" @click="selectChainPet($event, edge.from.id)">{{ edge.from.name }}</a>
+          <span>特殊 →</span>
+          <a v-if="edge.to" :href="`/pets/${edge.to.id}`" :class="{ 'vp-raw': inDialog, me: edge.to.id === pet.id }" @click="selectChainPet($event, edge.to.id)">{{ edge.to.name }}</a>
+          <span v-else>{{ edge.targetName }}（目标档案待核）</span>
+        </div>
+      </div>
+      <p v-for="edge in evolution?.unresolved" :key="edge.id" class="pd-stat-note">{{ edge.from.name }} → {{ edge.targetName }}：正常进化目标档案待核。</p>
+      <p class="pd-source">关系据图鉴“正常进化”“非法进化”两列整理；历史特殊关系不代表现行规则。</p>
+      <a href="/pets/evolutions" class="pd-chain-more">全部系谱 &#8250;</a>
     </div>
 
     <div class="pd-sec">
@@ -281,36 +236,6 @@ const radarLabels = computed(() =>
 .pd--dialog .pd-head { grid-template-columns: minmax(110px, 156px) minmax(0, 1fr); gap: 16px; margin-bottom: 14px; }
 .pd--dialog .pd-badges { margin-bottom: 8px; }
 
-.pd-img {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 16px;
-  border: 1.5px solid color-mix(in srgb, var(--el) 55%, transparent);
-  background: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.dark .pd-img {
-  background: #f7f5f0;
-}
-
-.pd-img img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  padding: 18px;
-  image-rendering: pixelated;
-}
-
-.pd-glyph {
-  font-size: 80px;
-  font-weight: 800;
-  color: color-mix(in srgb, var(--el) 60%, var(--vp-c-text-3));
-}
-
 .pd-name {
   margin: 0 0 10px;
   font-size: 34px;
@@ -349,11 +274,18 @@ const radarLabels = computed(() =>
 }
 
 .pd-2026-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   font-size: 12px;
   font-weight: 700;
   color: var(--field-muted);
   margin-bottom: 10px;
 }
+
+.pd-2026-title span { font-weight: 500; }
+.pd-source { margin: 9px 0 0; font-size: 11px; line-height: 1.6; color: var(--field-muted); overflow-wrap: anywhere; }
+.pd-stat-note { margin: 8px 0; font-size: 12px; color: var(--field-muted); overflow-wrap: anywhere; }
 
 .pd-2026-body {
   display: flex;
@@ -458,6 +390,7 @@ const radarLabels = computed(() =>
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 10px;
 }
 
 .pd-chain-node {
@@ -477,25 +410,6 @@ const radarLabels = computed(() =>
 .pd-chain-node.me {
   border-color: var(--vp-c-brand-1);
   box-shadow: 0 0 0 1px var(--vp-c-brand-soft);
-}
-
-.pd-chain-node img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: contain;
-  background: #fff;
-  padding: 5px;
-  image-rendering: pixelated;
-  display: block;
-}
-
-.pd-chain-glyph {
-  display: block;
-  text-align: center;
-  padding: 24px 0;
-  font-size: 22px;
-  font-weight: 800;
-  color: var(--vp-c-text-3);
 }
 
 .pd-chain-node i {
@@ -524,7 +438,16 @@ const radarLabels = computed(() =>
 
 .pd-chain-arrow {
   color: var(--vp-c-brand-1);
+  font-size: 11px;
+  white-space: nowrap;
 }
+
+.pd-special { margin: 12px 0; padding: 10px 12px; border: 1px dashed var(--field-line); border-radius: 9px; }
+.pd-special-title { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--field-muted); }
+.pd-special-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; font-size: 13px; line-height: 1.8; }
+.pd-special-row a { color: var(--field-accent); }
+.pd-special-row a.me { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.pd-special-row > span { color: var(--field-muted); }
 
 .pd-chain-more {
   font-size: 12.5px;
@@ -617,8 +540,6 @@ const radarLabels = computed(() =>
   }
   .pd--dialog .pd-main { display: contents; }
   .pd--dialog .pd-img { max-width: none; }
-  .pd--dialog .pd-img img { padding: 5px; }
-  .pd--dialog .pd-glyph { font-size: 40px; }
   .pd--dialog .pd-badges { margin: 0; align-self: center; }
   .pd--dialog .pd-2026, .pd--dialog .pd-price { grid-column: 1 / -1; margin: 0; }
   .pd--dialog .pd-2026-body:has(.pd-radar) { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 7px; align-items: center; }

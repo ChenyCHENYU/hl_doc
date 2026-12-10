@@ -34,4 +34,16 @@ title: 玩法图表
 
 <AdvChart img="/hl-assets/hl/charts/bagua-furnace.jpg" title="八卦炉" />
 
+## 任务物品锻造原图 {#quest-forging}
+
+《宠物图鉴》的「任务物品锻造」工作表包含四张配料截图。炉位以原图为准，部分截图缺少材料名称或成品预览，仍保留以供交叉核对。
+
+<AdvChart img="/hl-assets/hl/pets/forge/487fc62f59.jpeg" title="疾风之令 · 旧图鉴锻造截图" />
+
+<AdvChart img="/hl-assets/hl/pets/forge/2c9c6114f6.jpeg" title="凤凰战靴 · 旧图鉴配料位置" />
+
+<AdvChart img="/hl-assets/hl/pets/forge/b405a85f13.jpeg" title="正气战衣 · 旧图鉴成品属性" />
+
+<AdvChart img="/hl-assets/hl/pets/forge/6e964700b1.jpeg" title="狂狼战靴 · 旧图鉴材料位置" />
+
 <AuthorCard author="dongge" />

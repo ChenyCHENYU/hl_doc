@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { nextTick, ref, shallowRef } from "vue";
-import { assetUrl } from "../assets";
 import { EVO_ELEMENTS } from "../evolution";
+import { siteSections } from "../../data/site-catalog";
+import PetArt from "../components/PetArt.vue";
+import PortalSearch from "../components/PortalSearch.vue";
 import type PetQuickView from "../components/PetQuickView.vue";
 import { data } from "./catalog.data";
 
 const shortcuts = [
-  { label: "火任务", query: "火任务" },
-  { label: "新山三", query: "新山三" },
-  { label: "苦行龟", query: "苦行龟" },
-  { label: "天关 53", query: "天关 53" },
+  { label: "火任务", url: "/quests/fire" },
+  { label: "宠物图鉴", url: "/pets/" },
+  { label: "飞升指南", url: "/quests/ascension" },
+  { label: "天关配装", url: "/monsters/" },
 ];
 
 const routes = [
@@ -21,37 +23,10 @@ const routes = [
   { glyph: "锻", tone: "fire", title: "进阶打造", text: "查满属性实操、五行锻造和招式系数。", url: "/advanced/" },
 ];
 
-const collections = [
-  {
-    name: "攻略与养成",
-    links: [
-      { url: "/guide/", name: "宝典指南", detail: "游戏内帮助与分类目录" },
-      { url: "/quests/", name: "任务攻略", detail: "水火任务、飞升、新宠与回归" },
-      { url: "/advanced/", name: "养成进阶", detail: "满属性、锻造与玩法图表" },
-    ],
-  },
-  {
-    name: "图鉴与查表",
-    links: [
-      { url: "/pets/", name: "宠物图鉴", detail: "出处、成长与进化" },
-      { url: "/pets/prices", name: "重塑价格", detail: "原价、折扣与充值参考" },
-      { url: "/items/", name: "物品大全", detail: "用途与出处 NPC" },
-      { url: "/maps/", name: "地图与练级", detail: "坐标、怪物与风险" },
-      { url: "/monsters/", name: "怪物手册", detail: "天关怪物和防御参数" },
-    ],
-  },
-  {
-    name: "文库与收藏",
-    links: [
-      { url: "/guide/library/", name: "玩家文库", detail: "完整文章与历史攻略" },
-      { url: "/resources/", name: "资源库与画廊", detail: "资料包、图片与壁纸" },
-      { url: "/heroes/", name: "幻灵英雄墙", detail: "玩家与帮派风采" },
-      { url: "/museum/", name: "历史陈列馆", detail: "版本记忆与年代档案" },
-    ],
-  },
-];
-
-const missingArt = ref(new Set<number>());
+const collections = siteSections.map(section => ({
+  ...section,
+  entries: section.key === "community" ? section.entries.slice(1, 4) : section.entries.slice(0, 3),
+}));
 const featuredIds = data.pets.map(pet => pet.id);
 const quickViewComponent = shallowRef<typeof PetQuickView | null>(null);
 const quickView = ref<InstanceType<typeof PetQuickView> | null>(null);
@@ -74,9 +49,6 @@ async function openPetPreview(event: MouseEvent, id: number, ids: number[]) {
   }
 }
 
-function markMissing(id: number) {
-  missingArt.value.add(id);
-}
 function elementLabel(element: string) {
   return EVO_ELEMENTS[element]?.label ?? "宠";
 }
@@ -90,14 +62,10 @@ function elementLabel(element: string) {
           <p class="hero-kicker">幻灵游侠 2.5 · 玩家资料站</p>
           <h1 id="portal-title">幻灵宝典</h1>
           <p class="hero-summary">查任务流程、宠物出处、成长配方和下一阶飞升条件。</p>
-          <form class="field-search portal-search" action="/search/" role="search">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-            <input name="q" aria-label="查任务、宠物、物品或地图" placeholder="搜任务、宠物、物品或地图" type="search" required />
-            <button type="submit">查资料</button>
-          </form>
-          <div class="portal-suggestions" aria-label="快速查询">
-            <a v-for="item in shortcuts" :key="item.query" :href="`/search/?q=${encodeURIComponent(item.query)}`">{{ item.label }}</a>
-          </div>
+          <PortalSearch home />
+          <nav class="portal-suggestions" aria-label="常用资料">
+            <a v-for="item in shortcuts" :key="item.url" :href="item.url">{{ item.label }}</a>
+          </nav>
         </div>
         <figure class="portal-art">
           <img src="/hero-bg.png" width="740" height="410" alt="幻灵游侠旧版插画，海岸边的飞毯与码头" fetchpriority="high" />
@@ -132,12 +100,12 @@ function elementLabel(element: string) {
           <a href="/guide/catalog">全部栏目 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="collection-grid">
-          <section v-for="section in collections" :key="section.name" class="collection">
-            <h3>{{ section.name }}</h3>
+          <section v-for="section in collections" :key="section.key" class="collection">
+            <h3>{{ section.title }}</h3>
             <ul>
-              <li v-for="entry in section.links" :key="entry.url">
-                <a :href="entry.url">
-                  <span><strong>{{ entry.name }}</strong><small>{{ entry.detail }}</small></span>
+              <li v-for="entry in section.entries" :key="entry.link">
+                <a :href="entry.link">
+                  <span><strong>{{ entry.title }}</strong><small>{{ entry.description }}</small></span>
                   <span class="collection-arrow" aria-hidden="true">↗</span>
                 </a>
               </li>
@@ -156,14 +124,10 @@ function elementLabel(element: string) {
             <a
               class="vp-raw"
               :href="`/pets/?pet=${pet.id}`"
-              :style="{ '--pet-accent': EVO_ELEMENTS[pet.element]?.color }"
               aria-haspopup="dialog"
               @click="openPetPreview($event, pet.id, featuredIds)"
             >
-              <span class="pet-art">
-                <img v-if="pet.image && !missingArt.has(pet.id)" :src="assetUrl(pet.image)" width="76" height="66" alt="" loading="lazy" @error="markMissing(pet.id)" />
-                <b v-else aria-hidden="true">{{ elementLabel(pet.element) }}</b>
-              </span>
+              <PetArt class="pet-tile-art" size="thumbnail" :image="pet.image" :color="EVO_ELEMENTS[pet.element]?.color" :glyph="elementLabel(pet.element)" />
               <strong>{{ pet.name }}</strong>
               <small>{{ elementLabel(pet.element) }}系</small>
             </a>
@@ -196,9 +160,8 @@ function elementLabel(element: string) {
 .hero-kicker { margin: 0; color: var(--field-accent); font-size: 13px; font-weight: 650; }
 .hero-copy h1 { margin: 11px 0 9px; font-family: var(--field-serif); font-size: clamp(48px, 5.8vw, 81px); line-height: 1.15; letter-spacing: -.035em; font-weight: 800; }
 .hero-summary { margin: 0 0 20px; color: var(--field-muted); font-size: 16px; line-height: 1.65; }
-.portal-search { max-width: 510px; }
 .portal-suggestions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
-.portal-suggestions a { padding: 4px 10px; font-size: 13px; color: var(--field-ink); background: var(--field-tint); border-radius: 999px; }
+.portal-suggestions a { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 11px; font-size: 13px; color: var(--field-ink); background: var(--field-tint); border-radius: 999px; }
 .portal-suggestions a:hover { color: var(--field-accent); }
 .portal-art { margin: 0; }
 .portal-art img { width: 100%; height: auto; aspect-ratio: 740 / 410; display: block; object-fit: cover; border-radius: 13px; border: 1px solid var(--field-line); }
@@ -226,7 +189,8 @@ function elementLabel(element: string) {
 .route-copy strong, .collection strong { color: var(--field-ink); font-size: 15px; line-height: 1.45; }
 .route-copy > span, .collection small { color: var(--field-muted); font-size: 13px; line-height: 1.6; }
 .route-arrow, .collection-arrow { color: var(--field-accent); }
-.collection-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 3vw, 36px); }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 12px; }
+.collection { padding: 5px 11px 4px; min-width: 0; border: 1px solid var(--field-line); border-radius: 9px; background: var(--field-paper); }
 .collection h3 { margin: 0; padding: 7px 0; color: var(--field-accent); font-size: 14px; }
 .collection ul, .portal-pets { margin: 0; padding: 0; list-style: none; }
 .collection li { border-top: 1px solid var(--field-line); }
@@ -236,9 +200,7 @@ function elementLabel(element: string) {
 .portal-pets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .portal-pets a { display: grid; grid-template-areas: "art name" "art type"; grid-template-columns: minmax(0, 60px) minmax(0, 1fr); align-items: end; column-gap: 6px; min-height: 75px; padding: 5px 7px; background: var(--field-paper); border: 1px solid var(--field-line); border-radius: 9px; }
 .portal-pets a:hover { border-color: var(--field-accent); }
-.pet-art { grid-area: art; align-self: center; display: grid; place-items: center; height: 58px; overflow: hidden; }
-.pet-art img { width: 100%; height: 100%; object-fit: contain; border-radius: 7px; }
-.pet-art b { color: var(--field-accent); padding: 7px; font-family: var(--field-serif); font-size: 18px; border-radius: 7px; background: color-mix(in srgb, var(--pet-accent, var(--field-accent)) 12%, var(--field-paper)); }
+.pet-tile-art { grid-area: art; align-self: center; border-radius: 7px; }
 .portal-pets strong { grid-area: name; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 .portal-pets small { grid-area: type; align-self: start; color: var(--field-muted); font-size: 12px; }
 .portal-credit { display: flex; justify-content: space-between; gap: 14px 26px; padding: 20px 0 28px; color: var(--field-muted); font-size: 13px; line-height: 1.7; }
@@ -256,7 +218,8 @@ function elementLabel(element: string) {
   .portal-hero { grid-template-columns: 1fr; gap: 15px; padding: 25px 0 15px; }
   .hero-copy h1 { margin: 7px 0; }
   .hero-summary { margin-bottom: 13px; }
-  .portal-art img { max-height: 150px; }
+  .portal-suggestions a { min-height: 40px; }
+  .portal-art img { max-height: 115px; }
   .portal-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 5px; margin-bottom: 20px; }
   .portal-stats div:nth-child(4) { border-inline-start: 0; }
   .route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
@@ -264,14 +227,14 @@ function elementLabel(element: string) {
   .route-glyph { flex-basis: 28px; height: 30px; font-size: 15px; }
   .route-arrow { display: none; }
   .route-copy strong { font-size: 14px; }
-  .collection-grid { grid-template-columns: 1fr; }
+  .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .portal-pets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .portal-pets a { grid-template-columns: minmax(0, 48px) minmax(0, 1fr); min-height: 61px; padding: 3px 4px; }
-  .pet-art { height: 48px; }
   .portal-credit { flex-wrap: wrap; }
 }
 @media (max-width: 354px) {
   .route-grid { grid-template-columns: 1fr; }
+  .collection-grid { grid-template-columns: 1fr; }
   .portal-pets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

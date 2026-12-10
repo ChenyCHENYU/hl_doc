@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
+import { useRouter } from "vitepress";
 import codex from "../../data/pet-codex.json";
 import stats2026 from "../../data/pet-stats-2026.json";
-import { assetUrl } from "../assets";
+import { computeLineages } from "../evolution";
+import { CONFIRMED_PET_STAT_ALIASES, findPetStat, type PetStat } from "../pet-stats";
+import { usePageQuery } from "../query-state";
+import PetArt from "./PetArt.vue";
 import PetQuickView from "./PetQuickView.vue";
-
-const statByName = new Map((stats2026 as { name: string }[]).map((s) => [s.name, s]));
 
 interface PetEntry {
   id: number;
@@ -24,10 +26,9 @@ interface PetEntry {
 const pets = codex as PetEntry[];
 
 const withImg = pets.filter((p) => p.image).length;
-const withStats = pets.filter((p) => statByName.has(p.name)).length;
+const withStats = pets.filter((pet) => findPetStat(stats2026 as PetStat[], pet).record).length;
 const withPrice = pets.filter((p) => p.price).length;
-const evolved = new Set(pets.flatMap((p) => [p.evolveNormal, p.evolveIllegal]).filter(Boolean));
-const lineages = pets.filter((p) => p.evolveNormal && !evolved.has(p.name)).length;
+const lineages = computeLineages(pets).length;
 
 const ELEMENTS: Record<string, { label: string; glyph: string; color: string }> = {
   metal: { label: "金", glyph: "金", color: "#d4af37" },
@@ -54,14 +55,25 @@ const activeTab = ref("all");
 const keyword = ref("");
 const limit = ref(60);
 const quickView = ref<InstanceType<typeof PetQuickView> | null>(null);
-const failedImages = ref(new Set<number>());
+const router = useRouter();
+
+usePageQuery(router, [activeTab, keyword], {
+  keys: ["element", "q"],
+  read(params) {
+    const element = params.get("element");
+    activeTab.value = TABS.find((tab) => tab.key === element)?.key ?? "all";
+    keyword.value = params.get("q") ?? "";
+  },
+  write: () => ({ element: activeTab.value === "all" ? null : activeTab.value, q: keyword.value.trim() }),
+});
 
 const filtered = computed(() => {
   const k = keyword.value.trim().normalize("NFKC").toLowerCase();
   return pets.filter((p) => {
     if (activeTab.value !== "all" && p.element !== activeTab.value) return false;
     if (!k) return true;
-    return [p.name, p.type, p.source, p.evolveNormal, p.evolveIllegal]
+    const aliases = CONFIRMED_PET_STAT_ALIASES.filter((alias) => alias.codexName === p.name && alias.element === p.element);
+    return [p.name, p.type, p.source, p.evolveNormal, p.evolveIllegal, ...aliases.map((alias) => alias.sourceName)]
       .some((value) => value?.normalize("NFKC").toLowerCase().includes(k));
   });
 });
@@ -73,21 +85,32 @@ watch([activeTab, keyword], () => {
   limit.value = 60;
 });
 
-function imgUrl(p: PetEntry): string {
-  if (!p.image || failedImages.value.has(p.id)) return "";
-  return import.meta.env.DEV ? assetUrl(p.image.ossKey) : p.image.url;
+let linkedPet: string | null = null;
+let codexPath = "";
+
+function openLinkedPet() {
+  if (router.route.path !== codexPath) return;
+  const value = new URLSearchParams(router.route.query).get("pet");
+  if (value === linkedPet) return;
+  linkedPet = value;
+  if (value && /^\d+$/.test(value)) void quickView.value?.open(Number(value));
 }
 
 onMounted(() => {
-  const id = new URLSearchParams(window.location.search).get("pet");
-  if (id) void quickView.value?.open(Number(id));
+  codexPath = router.route.path;
+  openLinkedPet();
 });
 
-function clearLinkPreview() {
-  const url = new URL(window.location.href);
-  if (!url.searchParams.has("pet")) return;
-  url.searchParams.delete("pet");
-  window.history.replaceState(window.history.state, "", url);
+watch(() => router.route.query, openLinkedPet, { flush: "post" });
+
+function clearLinkPreview(manual: boolean) {
+  if (!manual || router.route.path !== codexPath || !linkedPet) return;
+  const params = new URLSearchParams(router.route.query);
+  // A newer preview navigation may have arrived before the old close event.
+  if (params.get("pet") !== linkedPet) return;
+  params.delete("pet");
+  const query = params.size ? `?${params}` : "";
+  void router.go(`${codexPath}${query}${router.route.hash}`, { replace: true });
 }
 </script>
 
@@ -133,10 +156,7 @@ function clearLinkPreview() {
         aria-haspopup="dialog"
         @click="quickView?.openFromLink($event, p.id)"
       >
-        <div class="codex-card-art">
-          <img v-if="imgUrl(p)" :src="imgUrl(p)" alt="" loading="lazy" @error="failedImages.add(p.id)" />
-          <span v-else aria-hidden="true">{{ ELEMENTS[p.element]?.glyph || "宠" }}</span>
-        </div>
+        <PetArt :image="p.image" :color="ELEMENTS[p.element]?.color" :glyph="ELEMENTS[p.element]?.glyph" />
         <div class="codex-card-info">
           <strong>{{ p.name }}</strong>
           <span>{{ p.type && !/^？+$/.test(p.type) ? p.type : "类型待补" }}</span>
@@ -174,13 +194,24 @@ function clearLinkPreview() {
 .codex-tools input { padding: 8px 12px; min-height: 43px; width: min(100%, 390px); border: 1px solid var(--field-line); border-radius: 9px; background: var(--field-paper); color: var(--field-ink); font-size: 16px; }
 .codex-tools input::placeholder { color: var(--field-muted); opacity: 1; }
 .pet-codex .codex-result { margin: 10px 0; color: var(--field-muted); font-size: 13px; }
-.codex-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 146px), 1fr)); gap: 10px; }
-.codex-cards a.codex-card { display: flex; flex-direction: column; position: relative; min-width: 0; border: 1px solid var(--field-line); border-radius: 12px; background: var(--field-paper); padding: 7px; text-decoration: none; }
-.codex-cards a.codex-card:hover { border-color: var(--field-accent); }
-.codex-card-art { display: grid; place-items: center; min-height: 68px; aspect-ratio: 1.6; border-radius: 7px; background: color-mix(in srgb, var(--pet-color) 8%, #fcfaf4); overflow: hidden; }
-.codex-card-art img { height: 100%; max-height: 100px; width: 100%; object-fit: contain; image-rendering: pixelated; padding: 7px; }
-.codex-card-art > span { color: #514d3f; font-family: var(--field-serif); font-size: 28px; font-weight: 700; }
-.codex-card-info { display: grid; gap: 1px; padding: 7px 4px 3px; }
+.codex-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 154px), 1fr)); gap: 12px; }
+.codex-cards a.codex-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 13px;
+  background: var(--field-paper);
+  box-shadow: 0 2px 5px #17120d0b;
+  padding: 8px;
+  text-decoration: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.codex-cards a.codex-card:hover {
+  border-color: color-mix(in srgb, var(--pet-color) 55%, var(--field-line));
+  box-shadow: 0 5px 14px #17120d23;
+}
+.codex-card-info { display: grid; gap: 2px; padding: 9px 4px 4px; }
 .codex-card-info strong { color: var(--field-ink); font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .codex-card-info > span { color: var(--field-muted); font-size: 12px; line-height: 1.55; }
 .codex-card-price { align-self: flex-start; margin: auto 4px 2px; color: var(--field-accent); font-size: 11px; }

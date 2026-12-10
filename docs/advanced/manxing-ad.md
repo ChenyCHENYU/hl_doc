@@ -110,4 +110,4 @@ title: 满属性实操：AD（攻防宠）
 
 感谢ZZY提供副做教程
 
-<AuthorCard author="jianyu" />
+<AuthorCard author="zzy" />

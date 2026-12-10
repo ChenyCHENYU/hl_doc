@@ -1,59 +1,40 @@
 ---
 title: 关于本站
+description: 幻灵宝典的资料来源、贡献者、版本说明与勘误渠道。
 ---
+
+<script setup>
+import { data } from "../.vitepress/theme/home/catalog.data";
+</script>
 
 # 关于本站
 
-**幻灵宝典**是《幻灵游侠》2.5 的非官方粉丝资料站——把散落在游戏内帮助、玩家自制电子书、
-论坛精华帖和 Excel 表格里的资料，做成**可检索、可交叉引用的结构化知识库**。
+幻灵宝典收录《幻灵游侠》2.5 的游戏内帮助、玩家宝典、攻略原文和结构化数据。资料有版本差异时，页面会标注来源，方便按区服和版本核对。
 
 <div class="dash-cards">
-  <div class="dash-card"><b>333</b><span>宠物档案</span></div>
-  <div class="dash-card"><b>139</b><span>文库攻略</span></div>
-  <div class="dash-card"><b>77</b><span>游戏内帮助</span></div>
-  <div class="dash-card"><b>343</b><span>物品条目</span></div>
-  <div class="dash-card"><b>82</b><span>天关数据</span></div>
-  <div class="dash-card"><b>600+</b><span>页面总数</span></div>
+  <a v-for="stat in data.stats" :key="stat.name" :href="stat.url" class="dash-card">
+    <b>{{ stat.count }}</b><span>{{ stat.name }}</span>
+  </a>
 </div>
 
 ## 资料来源
 
-| 来源 | 用途 |
+| 来源 | 站内用途 |
 | --- | --- |
-| 游戏客户端内置帮助（help 目录 78 页） | 宝典指南正文 |
-| 游戏客户端配置（ini） | 物品、宠物结构化数据 |
-| 《幻灵玩家宝典 V1.0》玩家电子书 | 玩家文库 149 篇论坛精华 |
-| 《▲幻灵游侠优化资源▲》玩家资料包 | 2026 图鉴属性、天关防御参数、任务攻略、壁纸 |
-| 玩家整理表格（宠物图鉴 / 重塑价格 / 满属性文稿） | 图鉴与养成数据 |
-| [官方站点 hl.99.com](https://hl.99.com/) | 交叉校验与归档参考，不热链其图片 |
+| 2.5 客户端帮助与公开配置 | [游戏内宝典](/guide/)、[物品大全](/items/)、[地图与 NPC](/maps/atlas) |
+| 《幻灵玩家宝典 V1.0》和游戏内新编宝典 | [玩家文库](/guide/library/) |
+| 玩家图鉴、重塑价格表与 2026 图鉴文稿 | [宠物图鉴](/pets/)及[重塑价格](/pets/prices) |
+| 玩家优化资料包、任务原文与实操文稿 | [任务攻略](/quests/)、[养成进阶](/advanced/)、[天关防御表](/monsters/) |
+| [幻灵游侠官方指南](https://hl.99.com/guide/) | 交叉校验版本与规则 |
 
-## 站点边界
+完整对照、历史差异及待核项目可查[资料源索引](/guide/archive-index)。
 
-- 不收录挂机脚本、辅助工具、私服内容（仅在[资源库](/resources/)编目登记）
-- 游戏实体图片存 OSS 图床（内容 hash 命名），不引用官方站热链
-- 欢迎玩家投稿：[幻灵英雄墙](/heroes/) 入驻、攻略勘误与资料补充
+## 贡献与勘误
+
+- 查看[作者与贡献者](/community/authors)及已收录代表作。
+- 有错误可在对应文章下方留言。通用反馈、署名更正和资料补充请到[站点留言板](/community/guestbook)。
+- 站内陈列馆按历史资料视角收录玩家工具文化。游戏实体图按原档归档，由本站图片存储提供。
 
 ## 版权与撤除
 
-《幻灵游侠》游戏名称、内容与美术素材版权归**网龙 / 天晴数码**所有。本站仅做资料整理与
-推广，不作商业用途。若版权方或原作者对内容有异议，请通过 `your-email@example.com`
-（占位）联系，确认后第一时间撤除，详见各页面来源标注。
-
-
-## 贡献者
-
-以下玩家与作者的材料构成了本站的血肉，按内容板块署名致谢（排名不分先后）：
-
-<AuthorCard author="jianyu" />
-
-<AuthorCard author="hentian" />
-
-<AuthorCard author="dongge" />
-
-<AuthorCard author="tuoxie" />
-
-<AuthorCard author="fengzhigu" />
-
-<AuthorCard author="zhanzhang" />
-
-> 想加入这份名单？投稿攻略/数据/截图即可获得专属作者卡与英雄墙席位，联系站长。
+《幻灵游侠》名称、游戏内容和美术素材版权归网龙、天晴数码及相应权利人。需要更正来源或提出撤除请求时，可从[站点留言板](/community/guestbook)提交页面链接和需要处理的条目，并注明希望由站方联系。请勿在公开留言中提交账号、凭证或个人证件。

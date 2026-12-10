@@ -1,28 +1,32 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from "vue";
+import { onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vitepress";
 
 const progress = ref(0);
+const props = defineProps<{ enabled: boolean }>();
 const route = useRoute();
-const enabled = /\/guide\/library\/lib-/.test(route.path);
-let handler = () => {};
+function measure() {
+  if (!props.enabled) return;
+  const root = document.documentElement;
+  const range = root.scrollHeight - root.clientHeight;
+  progress.value = range > 0 ? Math.min(100, Math.max(0, root.scrollTop / range * 100)) : 0;
+}
 
 onMounted(() => {
-  if (!enabled) return;
-  handler = () => {
-    const h = document.documentElement;
-    const total = h.scrollHeight - h.clientHeight;
-    progress.value = total > 0 ? (h.scrollTop / total) * 100 : 0;
-  };
-  window.addEventListener("scroll", handler, { passive: true });
-  handler();
+  window.addEventListener("scroll", measure, { passive: true });
+  window.addEventListener("resize", measure);
+  measure();
 });
 
-onUnmounted(() => window.removeEventListener("scroll", handler));
+watch(() => route.path, measure, { flush: "post" });
+onUnmounted(() => {
+  window.removeEventListener("scroll", measure);
+  window.removeEventListener("resize", measure);
+});
 </script>
 
 <template>
-  <div v-if="enabled" class="rp-bar" :style="{ width: progress + '%' }"></div>
+  <div v-if="enabled" aria-hidden="true" class="rp-bar" :style="{ width: progress + '%' }"></div>
 </template>
 
 <style scoped>
@@ -32,8 +36,8 @@ onUnmounted(() => window.removeEventListener("scroll", handler));
   left: 0;
   height: 3px;
   z-index: 90;
-  background: linear-gradient(90deg, #b8860b, #f5d67b);
-  box-shadow: 0 0 8px rgba(212, 175, 55, 0.6);
+  background: linear-gradient(90deg, var(--field-wood), var(--field-accent));
   transition: width 0.1s linear;
 }
+@media (prefers-reduced-motion: reduce) { .rp-bar { transition: none; } }
 </style>

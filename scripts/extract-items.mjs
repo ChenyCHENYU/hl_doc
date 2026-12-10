@@ -20,9 +20,9 @@ if (current) items.push(current);
 
 const body = `export interface ItemNote {
   id: number;
-  name: string;
-  inventer: string;
-  note: string;
+  name?: string;
+  inventer?: string;
+  note?: string;
 }
 
 export const totalAmount = ${text.match(/^ItemAmount=(\d+)$/m)?.[1] ?? items.length};

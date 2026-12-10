@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
 import { useRouter } from "vitepress";
 import { highlight } from "../text";
 import cardsData from "../../data/help-cards.json";
@@ -29,7 +29,7 @@ function stripNum(ln: string): string {
 function isHeading(ln: string): boolean {
   const t = ln.trim();
   if (t.length > 16) return false;
-  if (t.endsWith("？") || t.endsWith("？")) return true;
+  if (t.endsWith("？") || t.endsWith("?")) return true;
   if (/^(如何|什么|为什么|哪些|怎么|怎样)/.test(t) && t.length <= 14) return true;
   return t.length <= 8 && !/[。；，,]$/u.test(t);
 }
@@ -39,7 +39,15 @@ type Block = { kind: "h"; text: string } | { kind: "steps"; items: string[] } | 
 // 把一组原文段落编译成 填标题/步骤组/要点块，保持原文顺序
 function compileBlocks(paras: string[]): Block[] {
   const blocks: Block[] = [];
-  const rest: { block: Block; ops: boolean }[] = [];
+  let paragraphs: string[] = [];
+  const flushParagraphs = () => {
+    if (paragraphs.length >= 3 && paragraphs.filter(para => OP_RE.test(para)).length >= Math.ceil(paragraphs.length * 0.6)) {
+      blocks.push({ kind: "steps", items: paragraphs });
+    } else {
+      blocks.push(...paragraphs.map(text => ({ kind: "p" as const, text })));
+    }
+    paragraphs = [];
+  };
   let steps: string[] | null = null;
   const flushSteps = () => {
     if (steps && steps.length) blocks.push({ kind: "steps", items: steps });
@@ -47,23 +55,21 @@ function compileBlocks(paras: string[]): Block[] {
   };
   for (const raw of paras) {
     const t = raw.trim();
-    if (isHeading(t)) {
+    if (!t) continue;
+    if (isHeading(t) && !isStep(t)) {
+      flushParagraphs();
       flushSteps();
       blocks.push({ kind: "h", text: t });
     } else if (isStep(t)) {
+      flushParagraphs();
       (steps ??= []).push(stripNum(t));
     } else {
       flushSteps();
-      rest.push({ block: { kind: "p", text: t }, ops: OP_RE.test(t) });
+      paragraphs.push(t);
     }
   }
   flushSteps();
-  // 无编号的连续操作描述（幻化/进化这类）→ 合成一组步骤
-  if (rest.length >= 3 && rest.filter((r) => r.ops).length >= Math.ceil(rest.length * 0.6)) {
-    blocks.push({ kind: "steps", items: rest.map((r) => r.block.text) });
-  } else {
-    blocks.push(...rest.map((r) => r.block));
-  }
+  flushParagraphs();
   return blocks;
 }
 
@@ -78,7 +84,7 @@ function pickIntro(c: CardEntry): string[] {
   return c.intro
     .flatMap((p) => p.split(/[\r\n]+/))
     .map((p) => p.trim())
-    .filter((p) => p.length > 10);
+    .filter((p) => p && p !== c.topic);
 }
 
 // 长段落按句拆行，避免文字墙；过短碎片并回前句
@@ -108,49 +114,86 @@ const props = defineProps<{ cat: string }>();
 const entries = computed(() => (cardsData as CardEntry[]).filter((c) => c.cat === props.cat));
 const active = ref(0);
 const cur = computed(() => entries.value[active.value] ?? null);
-
-
-// 路由离开本页时重置页签
+const panel = ref<HTMLElement>();
+const tabs = ref<HTMLElement>();
+const tabId = useId();
+const panelId = `${tabId}-panel`;
 const router = useRouter();
-watch(
-  () => router.route.path,
-  () => {
-    active.value = 0;
-  }
-);
+function readTopic() {
+  const topic = new URLSearchParams(router.route.query).get("topic");
+  active.value = Math.max(0, entries.value.findIndex(entry => entry.src.replace(/\.htm$/, "") === topic || entry.topic === topic));
+  void nextTick(revealActiveTab);
+}
+onMounted(readTopic);
+watch(() => [router.route.path, router.route.query], readTopic, { flush: "post" });
+
+function revealActiveTab() {
+  const strip = tabs.value;
+  const button = strip?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[active.value];
+  if (!strip || !button) return;
+  const viewport = strip.getBoundingClientRect();
+  const tab = button.getBoundingClientRect();
+  if (tab.left < viewport.left) strip.scrollLeft += tab.left - viewport.left - 8;
+  else if (tab.right > viewport.right) strip.scrollLeft += tab.right - viewport.right + 8;
+}
 
 // 切换页签后把面板滚回可视区（短专题在长专题之后会被留在屏幕外）
 function switchTo(i: number) {
+  const entry = entries.value[i];
+  if (!entry) return;
   active.value = i;
+  const url = new URL(window.location.href);
+  url.searchParams.set("topic", entry.src.replace(/\.htm$/, ""));
+  void router.go(url.pathname + url.search + url.hash, { replace: true });
   requestAnimationFrame(() => {
-    const panel = document.querySelector(".ht-panel");
-    if (!panel) return;
-    const top = panel.getBoundingClientRect().top + window.scrollY - 130;
+    if (!panel.value) return;
+    const top = panel.value.getBoundingClientRect().top + window.scrollY - 130;
     if (window.scrollY > top - 40) {
-      window.scrollTo({ top: Math.max(top, 0), behavior: "smooth" });
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+      window.scrollTo({ top: Math.max(top, 0), behavior });
     }
   });
+}
+
+function onTabKeydown(event: KeyboardEvent, index: number) {
+  if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const count = entries.value.length;
+  if (!count) return;
+  let next: number;
+  if (event.key === "ArrowRight") next = (index + 1) % count;
+  else if (event.key === "ArrowLeft") next = (index - 1 + count) % count;
+  else if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = count - 1;
+  else return;
+  event.preventDefault();
+  switchTo(next);
+  void nextTick(() => tabs.value?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus());
 }
 </script>
 
 <template>
   <div v-if="cur" class="ht">
-    <div class="ht-tabs" role="tablist">
+    <div ref="tabs" class="ht-tabs" role="tablist" :aria-label="`${cat}专题`">
       <button
         v-for="(c, i) in entries"
         :key="c.topic + c.src"
         class="ht-tab"
         :class="{ active: i === active }"
         role="tab"
+        type="button"
+        :id="`${tabId}-tab-${i}`"
         :aria-selected="i === active"
+        :aria-controls="panelId"
+        :tabindex="i === active ? 0 : -1"
         @click="switchTo(i)"
+        @keydown="onTabKeydown($event, i)"
       >
         <span class="ht-tab-name">{{ c.topic }}</span>
         <span class="ht-tab-count">{{ contentCount(c) }}</span>
       </button>
     </div>
 
-    <div class="ht-panel" :key="cur.topic + cur.src">
+    <div ref="panel" :id="panelId" class="ht-panel" role="tabpanel" :aria-labelledby="`${tabId}-tab-${active}`" tabindex="0" :key="cur.topic + cur.src">
       <header class="ht-head">
         <div class="ht-head-main">
           <div class="ht-kicker">{{ cur.cat }} · 专题</div>
@@ -251,11 +294,7 @@ function switchTo(i: number) {
   border-radius: 14px;
   background: var(--vp-c-bg);
   box-shadow: 0 6px 24px -12px rgba(0, 0, 0, 0.25);
-  scrollbar-width: none;
-}
-
-.ht-tabs::-webkit-scrollbar {
-  display: none;
+  scrollbar-width: thin;
 }
 
 .ht-tab {

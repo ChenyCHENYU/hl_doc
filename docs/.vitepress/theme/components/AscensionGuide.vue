@@ -1,5 +1,30 @@
 <script setup lang="ts">
 import { stages, extraRules } from "../../data/ascension";
+import { questReference } from "../../data/quest-references";
+
+const fourthCodex = [
+  { element: "金", base: 10, selected: 13, reward: "蓝鸟龙" },
+  { element: "木", base: 11, selected: 25, reward: "至尊林" },
+  { element: "水", base: 15, selected: 26, reward: "敖雪兽" },
+  { element: "火", base: 9, selected: 18, reward: "绿妖" },
+  { element: "土", base: 13, selected: 19, reward: "蓝发魔姬" },
+];
+
+const quickReferences: Record<string, { label: string; path: string; query: Record<string, string> }[]> = {
+  mortal: [{ label: "苦行龟兑换原稿", path: "/guide/library/lib-111", query: {} }],
+  turn1: [{ label: "苦行龟图鉴", path: "/pets/118", query: {} }],
+  turn2: [
+    { label: "张三丰地图档案", path: "/maps/atlas", query: { tab: "npc", q: "张三丰", map: "100035" } },
+    { label: "地狱守护魔女地图档案", path: "/maps/atlas", query: { tab: "npc", q: "地狱守护魔女", map: "200055" } },
+  ],
+  turn3: [
+    { label: "绿衣仙子图鉴", path: "/pets/139", query: {} },
+    { label: "黄龙使图鉴", path: "/pets/280", query: {} },
+    { label: "青云仙子地图档案", path: "/maps/atlas", query: { tab: "npc", q: "青云仙子", map: "500001" } },
+    { label: "地狱飞龙地图档案", path: "/maps/atlas", query: { tab: "npc", q: "地狱飞龙", map: "600016" } },
+    { label: "玉露丹与天魔散原攻略", path: "/guide/library/bd-022", query: {} },
+  ],
+};
 </script>
 
 <template>
@@ -35,6 +60,34 @@ import { stages, extraRules } from "../../data/ascension";
           <ul v-if="s.notes.length" class="asc-stage-notes">
             <li v-for="note in s.notes" :key="note">{{ note }}</li>
           </ul>
+          <nav v-if="quickReferences[s.key]" class="asc-stage-links" :aria-label="`${s.turn}相关资料`">
+            <a v-for="reference in quickReferences[s.key]" :key="reference.label"
+              :href="questReference(reference.path, reference.query, 'ascension', `asc-stage-${s.key}`)">{{ reference.label }}</a>
+          </nav>
+          <p v-if="s.key === 'turn1'" class="asc-stage-links">
+            <a href="/quests/ascend#turn-1">旧版飞升原文</a>
+            <a href="https://hl.99.com/guide/intro/8.shtml" target="_blank" rel="noopener noreferrer">官方仙术说明</a>
+          </p>
+          <p v-if="s.key === 'turn3'" class="asc-stage-links"><a href="/quests/ascend#turn-3">三转旧稿等级条件</a></p>
+          <template v-if="s.key === 'turn4'">
+            <div class="lookup-scroll asc-codex" tabindex="0" role="region" aria-label="四转五系图鉴只数">
+              <table>
+                <thead><tr><th scope="col">五行</th><th scope="col">基础只数</th><th scope="col">选此系飞升</th><th scope="col">奖励</th></tr></thead>
+                <tbody>
+                  <tr v-for="row in fourthCodex" :key="row.element"><th scope="row">{{ row.element }}</th><td>{{ row.base }}</td><td>{{ row.selected }}</td><td>{{ row.reward }}</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="asc-stage-links"><a href="https://hl.99.com/guide/task/37.shtml" target="_blank" rel="noopener noreferrer">官方四转攻略 ↗</a></p>
+          </template>
+          <div v-if="s.key === 'turn5'" class="asc-stage-links">
+            <a href="/quests/fire#fire-permit">风火令后续任务</a>
+            <a href="/quests/water#water-permit">碧水令后续任务</a>
+            <a href="/quests/ascend#功德天神-·-功德">功德天神</a>
+            <a href="/quests/ascend#泯灭魔尊-·-功德">泯灭魔尊</a>
+            <a href="/quests/ascend#sec-7">全部职业流程</a>
+            <a href="https://hl.99.com/guide/task/47.shtml" target="_blank" rel="noopener noreferrer">官方五转攻略 ↗</a>
+          </div>
         </div>
       </li>
     </ol>
@@ -44,6 +97,10 @@ import { stages, extraRules } from "../../data/ascension";
       <dl class="asc-rule-list">
         <div v-for="rule in extraRules" :key="rule.k"><dt>{{ rule.k }}</dt><dd>{{ rule.v }}</dd></div>
       </dl>
+      <p class="asc-stage-links">
+        <a href="/quests/ascend#sec-8">投胎步骤</a>
+        <a href="/guide/library/bd-032">投胎与飞升红利算法</a>
+      </p>
     </section>
   </div>
 </template>
@@ -86,6 +143,12 @@ import { stages, extraRules } from "../../data/ascension";
 .asc-stage-notes { margin: 9px 0 0; color: var(--field-muted); font-size: 14px; line-height: 1.72; }
 .asc-stage-notes li { position: relative; padding-inline-start: 13px; margin-top: 3px; }
 .asc-stage-notes li::before { content: "·"; position: absolute; inset-inline-start: 2px; color: var(--field-accent); font-weight: 800; }
+.asc-stage-links { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 10px 0 0; font-size: 13px; }
+.asc-stage-links a { color: var(--field-accent); text-decoration: underline; text-underline-offset: 4px; }
+.asc-codex { margin-block: 12px 0; }
+.asc-codex table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.asc-codex :is(td, th) { border-bottom: 1px solid var(--field-line); padding: 5px 8px; text-align: left; }
+.asc-codex thead { background: var(--field-bg); }
 .asc-rules { margin-top: 28px; scroll-margin-top: 104px; }
 .asc-rule-list { margin-top: 12px; border-block-start: 1px solid var(--field-line); }
 .asc-rule-list > div { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: 9px; padding: 11px 2px; border-block-end: 1px solid var(--field-line); }

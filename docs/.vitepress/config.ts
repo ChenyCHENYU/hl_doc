@@ -1,8 +1,9 @@
 import { defineConfig } from "vitepress";
 import type { Plugin } from "vite";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve, extname, relative, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteSections } from "./data/site-catalog.ts";
 const CONFIG_DIR = fileURLToPath(new URL(".", import.meta.url));
 const ASSETS_BASE = resolve(CONFIG_DIR, "../../assets");
 type SidebarGroup = { text: string; collapsed: boolean; items: { text: string; link: string }[] };
@@ -11,6 +12,8 @@ function readData(name: string) {
 }
 const helpSidebarGroups: SidebarGroup[] = readData("help-sidebar.json");
 const librarySidebar: SidebarGroup[] = readData("library-sidebar.json");
+const sidebarEntries = (key: string) =>
+  siteSections.find(section => section.key === key)?.entries.map(({ title, link }) => ({ text: title, link })) ?? [];
 
 const MIME: Record<string, string> = {
   ".png": "image/png",
@@ -105,31 +108,15 @@ export default defineConfig({
   },
   themeConfig: {
     logo: "/logo.png",
-    nav: [
-      { text: "攻略", activeMatch: "^/(quests|advanced)/", items: [
-        { text: "任务攻略", link: "/quests/" }, { text: "飞升指南", link: "/quests/ascension" },
-        { text: "养成进阶", link: "/advanced/" }, { text: "宝典指南", link: "/guide/" },
-      ] },
-      { text: "图鉴", activeMatch: "^/(pets|items)/", items: [
-        { text: "宠物图鉴", link: "/pets/" }, { text: "物品大全", link: "/items/" },
-        { text: "进化系谱", link: "/pets/evolutions" },
-      ] },
-      { text: "地图与天关", activeMatch: "^/(maps|monsters)/", items: [
-        { text: "地图与练级", link: "/maps/" }, { text: "天关防御表", link: "/monsters/" },
-      ] },
-      { text: "查资料", link: "/search/" },
-      { text: "更多", items: [
-        { text: "全部栏目", link: "/guide/catalog" },
-        { text: "玩家文库", link: "/guide/library/" }, { text: "资源与画廊", link: "/resources/" },
-        { text: "英雄墙", link: "/heroes/" }, { text: "历史陈列馆", link: "/museum/" },
-        { text: "关于本站", link: "/about/" },
-      ] },
-    ],
+    nav: siteSections.map(({ key, title, activeMatch }) => ({ text: title, activeMatch, items: sidebarEntries(key) })),
     sidebar: {
       "/guide/": [
-        { text: "总览", items: [{ text: "分类总览", link: "/guide/" }, { text: "全部栏目", link: "/guide/catalog" }] },
+        { text: "总览", items: [{ text: "分类总览", link: "/guide/" }, { text: "人物称号", link: "/guide/titles" }, { text: "自创武功", link: "/guide/wugong" }, { text: "资料源索引", link: "/guide/archive-index" }, { text: "全部栏目", link: "/guide/catalog" }] },
         ...helpSidebarGroups,
-        { text: "玩家文库", collapsed: false, items: [{ text: "文库总览", link: "/guide/library/" }] },
+        { text: "玩家文库", items: [{ text: "文库总览", link: "/guide/library/" }] },
+      ],
+      "/guide/library/": [
+        { text: "玩家文库", items: [{ text: "文库总览", link: "/guide/library/" }, { text: "游戏内宝典", link: "/guide/" }, { text: "资料源索引", link: "/guide/archive-index" }] },
         ...librarySidebar,
       ],
       "/pets/": [
@@ -145,7 +132,7 @@ export default defineConfig({
       "/items/": [
         {
           text: "物品大全",
-          items: [{ text: "物品条目", link: "/items/" }],
+          items: [{ text: "物品条目", link: "/items/" }, { text: "商店名录", link: "/items/shops" }],
         },
       ],
       "/monsters/": [
@@ -154,9 +141,11 @@ export default defineConfig({
           items: [
             { text: "总览", link: "/monsters/" },
             { text: "天关防御参数", link: "/monsters/#天关防御参数表" },
+            { text: "2016 天关档案", link: "/monsters/archive-2016" },
           ],
         },
       ],
+      "/maps/": [{ text: "地图与天关", items: sidebarEntries("maps") }],
       "/quests/": [
         {
           text: "任务攻略",
@@ -187,10 +176,12 @@ export default defineConfig({
       ],
       "/heroes/": [
         {
-          text: "幻灵英雄墙",
-          items: [{ text: "玩家风采", link: "/heroes/" }],
+          text: "玩家社区",
+          items: sidebarEntries("community"),
         },
       ],
+      "/community/": [{ text: "玩家社区", items: sidebarEntries("community") }],
+      "/market/": [{ text: "玩家社区", items: sidebarEntries("community") }],
       "/resources/": [
         {
           text: "资源库",
@@ -213,19 +204,6 @@ export default defineConfig({
           items: [{ text: "关于本站", link: "/about/" }],
         },
       ],
-    },
-    search: {
-      provider: "local",
-      options: {
-        translations: {
-          button: { buttonText: "搜索", buttonAriaLabel: "搜索" },
-          modal: {
-            noResultsText: "未找到相关结果",
-            resetButtonTitle: "清除查询",
-            footer: { selectText: "选择", navigateText: "切换", closeText: "关闭" },
-          },
-        },
-      },
     },
     outline: { label: "页面导航", level: [2, 3] },
     sidebarMenuLabel: "目录",

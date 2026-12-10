@@ -1,0 +1,1627 @@
+{
+  "schemaVersion": 1,
+  "purpose": "stable_public_codex_urls",
+  "identityPolicy": "exact_element_and_name_no_alias_inference",
+  "baseline": {
+    "file": "pet-codex.json",
+    "sha256": "b70f5e30c6f900091aac1c6617e6200c04fa3ccd78aa5a957d24fa554f19bbb2",
+    "entries": 323
+  },
+  "entries": [
+    {
+      "id": 1,
+      "element": "metal",
+      "name": "酷刺头"
+    },
+    {
+      "id": 2,
+      "element": "metal",
+      "name": "拽刺头"
+    },
+    {
+      "id": 3,
+      "element": "metal",
+      "name": "呆刺头"
+    },
+    {
+      "id": 4,
+      "element": "metal",
+      "name": "风舞"
+    },
+    {
+      "id": 5,
+      "element": "metal",
+      "name": "独行"
+    },
+    {
+      "id": 6,
+      "element": "metal",
+      "name": "蓝萌萌"
+    },
+    {
+      "id": 7,
+      "element": "metal",
+      "name": "白大嘴"
+    },
+    {
+      "id": 8,
+      "element": "metal",
+      "name": "蓝大嘴"
+    },
+    {
+      "id": 9,
+      "element": "metal",
+      "name": "红大嘴"
+    },
+    {
+      "id": 10,
+      "element": "metal",
+      "name": "小精卫"
+    },
+    {
+      "id": 11,
+      "element": "metal",
+      "name": "露露鸟"
+    },
+    {
+      "id": 12,
+      "element": "metal",
+      "name": "努努鸟"
+    },
+    {
+      "id": 13,
+      "element": "metal",
+      "name": "嘟嘟鸟"
+    },
+    {
+      "id": 14,
+      "element": "metal",
+      "name": "拂叶鸠"
+    },
+    {
+      "id": 15,
+      "element": "metal",
+      "name": "浴露鸠"
+    },
+    {
+      "id": 16,
+      "element": "metal",
+      "name": "觅雾鸠"
+    },
+    {
+      "id": 17,
+      "element": "metal",
+      "name": "雪凤凰"
+    },
+    {
+      "id": 18,
+      "element": "metal",
+      "name": "火凤凰"
+    },
+    {
+      "id": 19,
+      "element": "metal",
+      "name": "蓝凤凰"
+    },
+    {
+      "id": 20,
+      "element": "metal",
+      "name": "赤龙"
+    },
+    {
+      "id": 21,
+      "element": "metal",
+      "name": "金蝎龙"
+    },
+    {
+      "id": 22,
+      "element": "metal",
+      "name": "蓝鸟龙"
+    },
+    {
+      "id": 23,
+      "element": "metal",
+      "name": "飞天鼠"
+    },
+    {
+      "id": 24,
+      "element": "metal",
+      "name": "青翼鼠"
+    },
+    {
+      "id": 25,
+      "element": "metal",
+      "name": "蝠翼鼠"
+    },
+    {
+      "id": 26,
+      "element": "metal",
+      "name": "通宝"
+    },
+    {
+      "id": 27,
+      "element": "metal",
+      "name": "元宝"
+    },
+    {
+      "id": 28,
+      "element": "metal",
+      "name": "天宝"
+    },
+    {
+      "id": 29,
+      "element": "metal",
+      "name": "无敌蛋"
+    },
+    {
+      "id": 30,
+      "element": "metal",
+      "name": "天使蛋"
+    },
+    {
+      "id": 31,
+      "element": "metal",
+      "name": "摇滚蛋"
+    },
+    {
+      "id": 32,
+      "element": "metal",
+      "name": "穿山兽"
+    },
+    {
+      "id": 33,
+      "element": "metal",
+      "name": "穿地兽"
+    },
+    {
+      "id": 34,
+      "element": "metal",
+      "name": "穿林兽"
+    },
+    {
+      "id": 35,
+      "element": "metal",
+      "name": "穿心兽"
+    },
+    {
+      "id": 36,
+      "element": "metal",
+      "name": "神甲"
+    },
+    {
+      "id": 37,
+      "element": "metal",
+      "name": "鬼甲"
+    },
+    {
+      "id": 38,
+      "element": "metal",
+      "name": "魔甲"
+    },
+    {
+      "id": 39,
+      "element": "metal",
+      "name": "古怪"
+    },
+    {
+      "id": 40,
+      "element": "metal",
+      "name": "神气"
+    },
+    {
+      "id": 41,
+      "element": "metal",
+      "name": "哈哈"
+    },
+    {
+      "id": 42,
+      "element": "metal",
+      "name": "灵翼龙"
+    },
+    {
+      "id": 43,
+      "element": "metal",
+      "name": "风翼龙"
+    },
+    {
+      "id": 44,
+      "element": "metal",
+      "name": "轻翼龙"
+    },
+    {
+      "id": 45,
+      "element": "metal",
+      "name": "小雷公"
+    },
+    {
+      "id": 46,
+      "element": "metal",
+      "name": "小雷神"
+    },
+    {
+      "id": 47,
+      "element": "metal",
+      "name": "小霹雳"
+    },
+    {
+      "id": 48,
+      "element": "metal",
+      "name": "水晶儿"
+    },
+    {
+      "id": 49,
+      "element": "metal",
+      "name": "梦晶儿"
+    },
+    {
+      "id": 50,
+      "element": "metal",
+      "name": "晶天使"
+    },
+    {
+      "id": 51,
+      "element": "metal",
+      "name": "电晶魄"
+    },
+    {
+      "id": 52,
+      "element": "metal",
+      "name": "梦晶灵"
+    },
+    {
+      "id": 53,
+      "element": "metal",
+      "name": "冰晶刚"
+    },
+    {
+      "id": 54,
+      "element": "metal",
+      "name": "幻晶刚"
+    },
+    {
+      "id": 55,
+      "element": "metal",
+      "name": "裁决精灵"
+    },
+    {
+      "id": 56,
+      "element": "wood",
+      "name": "酷毙象"
+    },
+    {
+      "id": 57,
+      "element": "wood",
+      "name": "衰呆象"
+    },
+    {
+      "id": 58,
+      "element": "wood",
+      "name": "迷你象"
+    },
+    {
+      "id": 59,
+      "element": "wood",
+      "name": "红粉象"
+    },
+    {
+      "id": 60,
+      "element": "wood",
+      "name": "白毛象"
+    },
+    {
+      "id": 61,
+      "element": "wood",
+      "name": "懒懒象"
+    },
+    {
+      "id": 62,
+      "element": "wood",
+      "name": "跷跷鼠"
+    },
+    {
+      "id": 63,
+      "element": "wood",
+      "name": "弹簧鼠"
+    },
+    {
+      "id": 64,
+      "element": "wood",
+      "name": "橡皮鼠"
+    },
+    {
+      "id": 65,
+      "element": "wood",
+      "name": "截拳道"
+    },
+    {
+      "id": 66,
+      "element": "wood",
+      "name": "空手道"
+    },
+    {
+      "id": 67,
+      "element": "wood",
+      "name": "跆拳道"
+    },
+    {
+      "id": 68,
+      "element": "wood",
+      "name": "紫蹄先生"
+    },
+    {
+      "id": 69,
+      "element": "wood",
+      "name": "蓝蹄先生"
+    },
+    {
+      "id": 70,
+      "element": "wood",
+      "name": "黑蹄先生"
+    },
+    {
+      "id": 71,
+      "element": "wood",
+      "name": "鲁鲁"
+    },
+    {
+      "id": 72,
+      "element": "wood",
+      "name": "淘淘"
+    },
+    {
+      "id": 73,
+      "element": "wood",
+      "name": "蒙蒙"
+    },
+    {
+      "id": 74,
+      "element": "wood",
+      "name": "刚雷狒"
+    },
+    {
+      "id": 75,
+      "element": "wood",
+      "name": "吼雷狒"
+    },
+    {
+      "id": 76,
+      "element": "wood",
+      "name": "奔雷狒"
+    },
+    {
+      "id": 77,
+      "element": "wood",
+      "name": "中岳神猿"
+    },
+    {
+      "id": 78,
+      "element": "wood",
+      "name": "西岳神猿"
+    },
+    {
+      "id": 79,
+      "element": "wood",
+      "name": "东岳神猿"
+    },
+    {
+      "id": 80,
+      "element": "wood",
+      "name": "至尊草"
+    },
+    {
+      "id": 81,
+      "element": "wood",
+      "name": "至尊林"
+    },
+    {
+      "id": 82,
+      "element": "wood",
+      "name": "至尊宝"
+    },
+    {
+      "id": 83,
+      "element": "wood",
+      "name": "阿波罗"
+    },
+    {
+      "id": 84,
+      "element": "wood",
+      "name": "酋长"
+    },
+    {
+      "id": 85,
+      "element": "wood",
+      "name": "纳瓦霍"
+    },
+    {
+      "id": 86,
+      "element": "wood",
+      "name": "花花"
+    },
+    {
+      "id": 87,
+      "element": "wood",
+      "name": "采采"
+    },
+    {
+      "id": 88,
+      "element": "wood",
+      "name": "点点"
+    },
+    {
+      "id": 89,
+      "element": "wood",
+      "name": "拳师"
+    },
+    {
+      "id": 90,
+      "element": "wood",
+      "name": "武师"
+    },
+    {
+      "id": 91,
+      "element": "wood",
+      "name": "镖师"
+    },
+    {
+      "id": 92,
+      "element": "wood",
+      "name": "树妖"
+    },
+    {
+      "id": 93,
+      "element": "wood",
+      "name": "树精"
+    },
+    {
+      "id": 94,
+      "element": "wood",
+      "name": "树怪"
+    },
+    {
+      "id": 95,
+      "element": "wood",
+      "name": "天纹蜂"
+    },
+    {
+      "id": 96,
+      "element": "wood",
+      "name": "菠萝蜜"
+    },
+    {
+      "id": 97,
+      "element": "wood",
+      "name": "毒芒蜂"
+    },
+    {
+      "id": 98,
+      "element": "wood",
+      "name": "瞬天"
+    },
+    {
+      "id": 99,
+      "element": "wood",
+      "name": "瞬地"
+    },
+    {
+      "id": 100,
+      "element": "wood",
+      "name": "瞬风"
+    },
+    {
+      "id": 101,
+      "element": "wood",
+      "name": "强盗"
+    },
+    {
+      "id": 102,
+      "element": "wood",
+      "name": "土匪"
+    },
+    {
+      "id": 103,
+      "element": "wood",
+      "name": "山贼"
+    },
+    {
+      "id": 104,
+      "element": "wood",
+      "name": "迎新驹"
+    },
+    {
+      "id": 105,
+      "element": "wood",
+      "name": "疾风驹"
+    },
+    {
+      "id": 106,
+      "element": "wood",
+      "name": "追电驹"
+    },
+    {
+      "id": 107,
+      "element": "wood",
+      "name": "迅雷驹"
+    },
+    {
+      "id": 108,
+      "element": "wood",
+      "name": "近视的卷卷猴"
+    },
+    {
+      "id": 109,
+      "element": "wood",
+      "name": "神秘的奇奇猴"
+    },
+    {
+      "id": 110,
+      "element": "wood",
+      "name": "短尾巴懒懒猴"
+    },
+    {
+      "id": 111,
+      "element": "wood",
+      "name": "淘气的宝宝猴"
+    },
+    {
+      "id": 112,
+      "element": "wood",
+      "name": "乖乖的贝贝猴"
+    },
+    {
+      "id": 113,
+      "element": "water",
+      "name": "大嘴鳄"
+    },
+    {
+      "id": 114,
+      "element": "water",
+      "name": "厚皮鳄"
+    },
+    {
+      "id": 115,
+      "element": "water",
+      "name": "硬骨鳄"
+    },
+    {
+      "id": 116,
+      "element": "water",
+      "name": "骑士龟"
+    },
+    {
+      "id": 117,
+      "element": "water",
+      "name": "铁甲龟"
+    },
+    {
+      "id": 118,
+      "element": "water",
+      "name": "苦行龟"
+    },
+    {
+      "id": 119,
+      "element": "water",
+      "name": "乌哩头"
+    },
+    {
+      "id": 120,
+      "element": "water",
+      "name": "摇爷"
+    },
+    {
+      "id": 121,
+      "element": "water",
+      "name": "愣头青"
+    },
+    {
+      "id": 122,
+      "element": "water",
+      "name": "卜卜"
+    },
+    {
+      "id": 123,
+      "element": "water",
+      "name": "戛戛"
+    },
+    {
+      "id": 124,
+      "element": "water",
+      "name": "欧欧"
+    },
+    {
+      "id": 125,
+      "element": "water",
+      "name": "红刀"
+    },
+    {
+      "id": 126,
+      "element": "water",
+      "name": "绿甲"
+    },
+    {
+      "id": 127,
+      "element": "water",
+      "name": "蓝牙"
+    },
+    {
+      "id": 128,
+      "element": "water",
+      "name": "口袋鸭"
+    },
+    {
+      "id": 129,
+      "element": "water",
+      "name": "巧巧"
+    },
+    {
+      "id": 130,
+      "element": "water",
+      "name": "盈盈"
+    },
+    {
+      "id": 131,
+      "element": "water",
+      "name": "琳琳"
+    },
+    {
+      "id": 132,
+      "element": "water",
+      "name": "珍珍"
+    },
+    {
+      "id": 133,
+      "element": "water",
+      "name": "彩衣"
+    },
+    {
+      "id": 134,
+      "element": "water",
+      "name": "羽衣"
+    },
+    {
+      "id": 135,
+      "element": "water",
+      "name": "霓裳"
+    },
+    {
+      "id": 136,
+      "element": "water",
+      "name": "灵衫"
+    },
+    {
+      "id": 137,
+      "element": "water",
+      "name": "彩虹仙子"
+    },
+    {
+      "id": 138,
+      "element": "water",
+      "name": "粉衣仙子"
+    },
+    {
+      "id": 139,
+      "element": "water",
+      "name": "绿衣仙子"
+    },
+    {
+      "id": 140,
+      "element": "water",
+      "name": "白衣仙子"
+    },
+    {
+      "id": 141,
+      "element": "water",
+      "name": "蛋蛋鱼"
+    },
+    {
+      "id": 142,
+      "element": "water",
+      "name": "丸子鱼"
+    },
+    {
+      "id": 143,
+      "element": "water",
+      "name": "乒乓鱼"
+    },
+    {
+      "id": 144,
+      "element": "water",
+      "name": "鱼娃娃"
+    },
+    {
+      "id": 145,
+      "element": "water",
+      "name": "鱼妞妞"
+    },
+    {
+      "id": 146,
+      "element": "water",
+      "name": "鱼妹妹"
+    },
+    {
+      "id": 147,
+      "element": "water",
+      "name": "凌波仙子"
+    },
+    {
+      "id": 148,
+      "element": "water",
+      "name": "戏水仙子"
+    },
+    {
+      "id": 149,
+      "element": "water",
+      "name": "逐浪仙子"
+    },
+    {
+      "id": 150,
+      "element": "water",
+      "name": "碧海仙子"
+    },
+    {
+      "id": 151,
+      "element": "water",
+      "name": "幻云兽"
+    },
+    {
+      "id": 152,
+      "element": "water",
+      "name": "傲雪兽"
+    },
+    {
+      "id": 153,
+      "element": "water",
+      "name": "地藏兽"
+    },
+    {
+      "id": 154,
+      "element": "water",
+      "name": "敖云兽"
+    },
+    {
+      "id": 155,
+      "element": "water",
+      "name": "调皮仔"
+    },
+    {
+      "id": 156,
+      "element": "water",
+      "name": "开心仔"
+    },
+    {
+      "id": 157,
+      "element": "water",
+      "name": "活泼仔"
+    },
+    {
+      "id": 158,
+      "element": "water",
+      "name": "刺螺"
+    },
+    {
+      "id": 159,
+      "element": "water",
+      "name": "盔螺"
+    },
+    {
+      "id": 160,
+      "element": "water",
+      "name": "海螺"
+    },
+    {
+      "id": 161,
+      "element": "water",
+      "name": "太郎"
+    },
+    {
+      "id": 162,
+      "element": "water",
+      "name": "次郎"
+    },
+    {
+      "id": 163,
+      "element": "water",
+      "name": "三郎"
+    },
+    {
+      "id": 164,
+      "element": "water",
+      "name": "泡泡豚"
+    },
+    {
+      "id": 165,
+      "element": "water",
+      "name": "苦苦豚"
+    },
+    {
+      "id": 166,
+      "element": "water",
+      "name": "玄玄豚"
+    },
+    {
+      "id": 167,
+      "element": "water",
+      "name": "利箭"
+    },
+    {
+      "id": 168,
+      "element": "water",
+      "name": "重箭"
+    },
+    {
+      "id": 169,
+      "element": "water",
+      "name": "飞箭"
+    },
+    {
+      "id": 170,
+      "element": "water",
+      "name": "长眉"
+    },
+    {
+      "id": 171,
+      "element": "water",
+      "name": "智眉"
+    },
+    {
+      "id": 172,
+      "element": "water",
+      "name": "寿眉"
+    },
+    {
+      "id": 173,
+      "element": "water",
+      "name": "斗斗鱼"
+    },
+    {
+      "id": 174,
+      "element": "water",
+      "name": "反斗鱼"
+    },
+    {
+      "id": 175,
+      "element": "water",
+      "name": "秀斗鱼"
+    },
+    {
+      "id": 176,
+      "element": "water",
+      "name": "上古荒兽"
+    },
+    {
+      "id": 177,
+      "element": "water",
+      "name": "太古荒兽"
+    },
+    {
+      "id": 178,
+      "element": "water",
+      "name": "远古荒兽"
+    },
+    {
+      "id": 179,
+      "element": "water",
+      "name": "幸运星"
+    },
+    {
+      "id": 180,
+      "element": "water",
+      "name": "吉祥星"
+    },
+    {
+      "id": 181,
+      "element": "water",
+      "name": "守护星"
+    },
+    {
+      "id": 182,
+      "element": "water",
+      "name": "魔鬼鱼"
+    },
+    {
+      "id": 183,
+      "element": "water",
+      "name": "迷彩鱼"
+    },
+    {
+      "id": 184,
+      "element": "water",
+      "name": "神仙鱼"
+    },
+    {
+      "id": 185,
+      "element": "water",
+      "name": "八脚仔"
+    },
+    {
+      "id": 186,
+      "element": "water",
+      "name": "墨斗宝"
+    },
+    {
+      "id": 187,
+      "element": "water",
+      "name": "乌鱼子"
+    },
+    {
+      "id": 188,
+      "element": "fire",
+      "name": "乐乐熊"
+    },
+    {
+      "id": 189,
+      "element": "fire",
+      "name": "欢欢熊"
+    },
+    {
+      "id": 190,
+      "element": "fire",
+      "name": "蜜蜜熊"
+    },
+    {
+      "id": 191,
+      "element": "fire",
+      "name": "迷惑"
+    },
+    {
+      "id": 192,
+      "element": "fire",
+      "name": "迷茫"
+    },
+    {
+      "id": 193,
+      "element": "fire",
+      "name": "小妖"
+    },
+    {
+      "id": 194,
+      "element": "fire",
+      "name": "金毛狮王"
+    },
+    {
+      "id": 195,
+      "element": "fire",
+      "name": "匆匆"
+    },
+    {
+      "id": 196,
+      "element": "fire",
+      "name": "西皮"
+    },
+    {
+      "id": 197,
+      "element": "fire",
+      "name": "旺旺"
+    },
+    {
+      "id": 198,
+      "element": "fire",
+      "name": "酷酷"
+    },
+    {
+      "id": 199,
+      "element": "fire",
+      "name": "嗷日犬"
+    },
+    {
+      "id": 200,
+      "element": "fire",
+      "name": "追影犬"
+    },
+    {
+      "id": 201,
+      "element": "fire",
+      "name": "啮风犬"
+    },
+    {
+      "id": 202,
+      "element": "fire",
+      "name": "竟光犬"
+    },
+    {
+      "id": 203,
+      "element": "fire",
+      "name": "堕落天狼"
+    },
+    {
+      "id": 204,
+      "element": "fire",
+      "name": "奇变天狼"
+    },
+    {
+      "id": 205,
+      "element": "fire",
+      "name": "幻变天狼"
+    },
+    {
+      "id": 206,
+      "element": "fire",
+      "name": "龙卷天狼"
+    },
+    {
+      "id": 207,
+      "element": "fire",
+      "name": "火妖精"
+    },
+    {
+      "id": 208,
+      "element": "fire",
+      "name": "绿妖"
+    },
+    {
+      "id": 209,
+      "element": "fire",
+      "name": "紫衣"
+    },
+    {
+      "id": 210,
+      "element": "fire",
+      "name": "暗狱狼王"
+    },
+    {
+      "id": 211,
+      "element": "fire",
+      "name": "阿弟达斯"
+    },
+    {
+      "id": 212,
+      "element": "fire",
+      "name": "阿格留斯"
+    },
+    {
+      "id": 213,
+      "element": "fire",
+      "name": "阿努比斯"
+    },
+    {
+      "id": 214,
+      "element": "fire",
+      "name": "超级阿努比斯"
+    },
+    {
+      "id": 215,
+      "element": "fire",
+      "name": "椰子熊"
+    },
+    {
+      "id": 216,
+      "element": "fire",
+      "name": "辫子熊"
+    },
+    {
+      "id": 217,
+      "element": "fire",
+      "name": "带子熊"
+    },
+    {
+      "id": 218,
+      "element": "fire",
+      "name": "电球宝宝"
+    },
+    {
+      "id": 219,
+      "element": "fire",
+      "name": "霹雳宝宝"
+    },
+    {
+      "id": 220,
+      "element": "fire",
+      "name": "闪电宝宝"
+    },
+    {
+      "id": 221,
+      "element": "fire",
+      "name": "鬼火君"
+    },
+    {
+      "id": 222,
+      "element": "fire",
+      "name": "烈焰君"
+    },
+    {
+      "id": 223,
+      "element": "fire",
+      "name": "妖磷君"
+    },
+    {
+      "id": 224,
+      "element": "fire",
+      "name": "考拉熊"
+    },
+    {
+      "id": 225,
+      "element": "fire",
+      "name": "小懒熊"
+    },
+    {
+      "id": 226,
+      "element": "fire",
+      "name": "布尼熊"
+    },
+    {
+      "id": 227,
+      "element": "fire",
+      "name": "可可"
+    },
+    {
+      "id": 228,
+      "element": "fire",
+      "name": "豆豆"
+    },
+    {
+      "id": 229,
+      "element": "fire",
+      "name": "帅帅"
+    },
+    {
+      "id": 230,
+      "element": "fire",
+      "name": "闪灵"
+    },
+    {
+      "id": 231,
+      "element": "fire",
+      "name": "精灵"
+    },
+    {
+      "id": 232,
+      "element": "fire",
+      "name": "幽灵"
+    },
+    {
+      "id": 233,
+      "element": "fire",
+      "name": "霹雳虎"
+    },
+    {
+      "id": 234,
+      "element": "fire",
+      "name": "斑斑虎"
+    },
+    {
+      "id": 235,
+      "element": "fire",
+      "name": "乖乖虎"
+    },
+    {
+      "id": 236,
+      "element": "fire",
+      "name": "灵狐"
+    },
+    {
+      "id": 237,
+      "element": "fire",
+      "name": "月狐"
+    },
+    {
+      "id": 238,
+      "element": "fire",
+      "name": "云狐"
+    },
+    {
+      "id": 239,
+      "element": "fire",
+      "name": "白骨战士"
+    },
+    {
+      "id": 240,
+      "element": "fire",
+      "name": "骷髅战士"
+    },
+    {
+      "id": 241,
+      "element": "fire",
+      "name": "重生战士"
+    },
+    {
+      "id": 242,
+      "element": "fire",
+      "name": "地狱战士"
+    },
+    {
+      "id": 243,
+      "element": "fire",
+      "name": "亡灵武士"
+    },
+    {
+      "id": 244,
+      "element": "fire",
+      "name": "死灵武士"
+    },
+    {
+      "id": 245,
+      "element": "fire",
+      "name": "忠灵武士"
+    },
+    {
+      "id": 246,
+      "element": "fire",
+      "name": "幽灵武士"
+    },
+    {
+      "id": 247,
+      "element": "fire",
+      "name": "招魂使者"
+    },
+    {
+      "id": 248,
+      "element": "fire",
+      "name": "勾魂使者"
+    },
+    {
+      "id": 249,
+      "element": "fire",
+      "name": "摄魂使者"
+    },
+    {
+      "id": 250,
+      "element": "fire",
+      "name": "驭魂使者"
+    },
+    {
+      "id": 251,
+      "element": "fire",
+      "name": "小巫师"
+    },
+    {
+      "id": 252,
+      "element": "fire",
+      "name": "小魔师"
+    },
+    {
+      "id": 253,
+      "element": "fire",
+      "name": "小法师"
+    },
+    {
+      "id": 254,
+      "element": "fire",
+      "name": "白骨魅姬"
+    },
+    {
+      "id": 255,
+      "element": "earth",
+      "name": "大刀"
+    },
+    {
+      "id": 256,
+      "element": "earth",
+      "name": "中刀"
+    },
+    {
+      "id": 257,
+      "element": "earth",
+      "name": "黛刀"
+    },
+    {
+      "id": 258,
+      "element": "earth",
+      "name": "阿泰"
+    },
+    {
+      "id": 259,
+      "element": "earth",
+      "name": "阿达"
+    },
+    {
+      "id": 260,
+      "element": "earth",
+      "name": "阿斗"
+    },
+    {
+      "id": 261,
+      "element": "earth",
+      "name": "洪兴兔"
+    },
+    {
+      "id": 262,
+      "element": "earth",
+      "name": "草莽兔"
+    },
+    {
+      "id": 263,
+      "element": "earth",
+      "name": "御林兔"
+    },
+    {
+      "id": 264,
+      "element": "earth",
+      "name": "小丁当"
+    },
+    {
+      "id": 265,
+      "element": "earth",
+      "name": "小令当"
+    },
+    {
+      "id": 266,
+      "element": "earth",
+      "name": "小叮咚"
+    },
+    {
+      "id": 267,
+      "element": "earth",
+      "name": "红锦宝"
+    },
+    {
+      "id": 268,
+      "element": "earth",
+      "name": "绿锦宝"
+    },
+    {
+      "id": 269,
+      "element": "earth",
+      "name": "黄锦宝"
+    },
+    {
+      "id": 270,
+      "element": "earth",
+      "name": "工兵蚁"
+    },
+    {
+      "id": 271,
+      "element": "earth",
+      "name": "伏地龙"
+    },
+    {
+      "id": 272,
+      "element": "earth",
+      "name": "纹地龙"
+    },
+    {
+      "id": 273,
+      "element": "earth",
+      "name": "瞬地龙"
+    },
+    {
+      "id": 274,
+      "element": "earth",
+      "name": "小金龙"
+    },
+    {
+      "id": 275,
+      "element": "earth",
+      "name": "乌漆龙"
+    },
+    {
+      "id": 276,
+      "element": "earth",
+      "name": "黄金龙"
+    },
+    {
+      "id": 277,
+      "element": "earth",
+      "name": "暴蓝龙"
+    },
+    {
+      "id": 278,
+      "element": "earth",
+      "name": "赤阳龙"
+    },
+    {
+      "id": 279,
+      "element": "earth",
+      "name": "黑龙使"
+    },
+    {
+      "id": 280,
+      "element": "earth",
+      "name": "黄龙使"
+    },
+    {
+      "id": 281,
+      "element": "earth",
+      "name": "青龙使"
+    },
+    {
+      "id": 282,
+      "element": "earth",
+      "name": "怒炎飞龙"
+    },
+    {
+      "id": 283,
+      "element": "earth",
+      "name": "白发妖姬"
+    },
+    {
+      "id": 284,
+      "element": "earth",
+      "name": "红发妖姬"
+    },
+    {
+      "id": 285,
+      "element": "earth",
+      "name": "蓝发魔姬"
+    },
+    {
+      "id": 286,
+      "element": "earth",
+      "name": "金色奇迹"
+    },
+    {
+      "id": 287,
+      "element": "earth",
+      "name": "火鳞蜴"
+    },
+    {
+      "id": 288,
+      "element": "earth",
+      "name": "赤脊蜴"
+    },
+    {
+      "id": 289,
+      "element": "earth",
+      "name": "金甲蜴"
+    },
+    {
+      "id": 290,
+      "element": "earth",
+      "name": "小僵尸"
+    },
+    {
+      "id": 291,
+      "element": "earth",
+      "name": "跳跳鬼"
+    },
+    {
+      "id": 292,
+      "element": "earth",
+      "name": "木乃伊"
+    },
+    {
+      "id": 293,
+      "element": "earth",
+      "name": "巫帝"
+    },
+    {
+      "id": 294,
+      "element": "earth",
+      "name": "法帝"
+    },
+    {
+      "id": 295,
+      "element": "earth",
+      "name": "魔帝"
+    },
+    {
+      "id": 296,
+      "element": "earth",
+      "name": "风经蛛"
+    },
+    {
+      "id": 297,
+      "element": "earth",
+      "name": "地纹蛛"
+    },
+    {
+      "id": 298,
+      "element": "earth",
+      "name": "玄纬蛛"
+    },
+    {
+      "id": 299,
+      "element": "earth",
+      "name": "出山鳄"
+    },
+    {
+      "id": 300,
+      "element": "earth",
+      "name": "伏地鳄"
+    },
+    {
+      "id": 301,
+      "element": "earth",
+      "name": "过穴鳄"
+    },
+    {
+      "id": 302,
+      "element": "earth",
+      "name": "伏水麒麟"
+    },
+    {
+      "id": 303,
+      "element": "earth",
+      "name": "禁水麒麟"
+    },
+    {
+      "id": 304,
+      "element": "earth",
+      "name": "镇水麒麟"
+    },
+    {
+      "id": 305,
+      "element": "earth",
+      "name": "虫宝宝"
+    },
+    {
+      "id": 306,
+      "element": "earth",
+      "name": "虫贝贝"
+    },
+    {
+      "id": 307,
+      "element": "earth",
+      "name": "小虫"
+    },
+    {
+      "id": 308,
+      "element": "earth",
+      "name": "小猪比特"
+    },
+    {
+      "id": 309,
+      "element": "earth",
+      "name": "小猪安特"
+    },
+    {
+      "id": 310,
+      "element": "earth",
+      "name": "小猪芬特"
+    },
+    {
+      "id": 311,
+      "element": "earth",
+      "name": "小猪多特"
+    },
+    {
+      "id": 312,
+      "element": "earth",
+      "name": "中山猪"
+    },
+    {
+      "id": 313,
+      "element": "earth",
+      "name": "西门猪"
+    },
+    {
+      "id": 314,
+      "element": "earth",
+      "name": "南宫猪"
+    },
+    {
+      "id": 315,
+      "element": "earth",
+      "name": "北斗猪"
+    },
+    {
+      "id": 316,
+      "element": "earth",
+      "name": "北霸天"
+    },
+    {
+      "id": 317,
+      "element": "earth",
+      "name": "南霸天"
+    },
+    {
+      "id": 318,
+      "element": "earth",
+      "name": "小霸王"
+    },
+    {
+      "id": 319,
+      "element": "earth",
+      "name": "西霸天"
+    },
+    {
+      "id": 320,
+      "element": "earth",
+      "name": "一戒"
+    },
+    {
+      "id": 321,
+      "element": "earth",
+      "name": "八戒"
+    },
+    {
+      "id": 322,
+      "element": "earth",
+      "name": "不戒"
+    },
+    {
+      "id": 323,
+      "element": "earth",
+      "name": "摇滚天猪"
+    }
+  ]
+}

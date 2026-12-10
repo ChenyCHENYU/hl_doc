@@ -1,8 +1,8 @@
 export interface ItemNote {
   id: number;
-  name: string;
-  inventer: string;
-  note: string;
+  name?: string;
+  inventer?: string;
+  note?: string;
 }
 
 export const totalAmount = 287;

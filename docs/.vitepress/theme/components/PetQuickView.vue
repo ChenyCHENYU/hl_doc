@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, useId } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
+import { useRouter, withBase } from "vitepress";
 import codex from "../../data/pet-codex.json";
+import { petPreviewOwnership, shouldDismissForNavigation } from "../dialog-ownership";
 
 const props = defineProps<{ petIds?: number[] }>();
-const emit = defineEmits<{ close: [] }>();
+const emit = defineEmits<{ close: [restoreOpener: boolean] }>();
 const PetDetail = defineAsyncComponent(() => import("./PetDetail.vue"));
 
 const titleId = useId();
@@ -11,8 +13,21 @@ const activePet = ref<(typeof codex)[number] | null>(null);
 const dialog = ref<HTMLDialogElement | null>(null);
 const scrollArea = ref<HTMLElement | null>(null);
 const title = ref<HTMLElement | null>(null);
+const shareField = ref<HTMLInputElement | null>(null);
+const shareLink = ref("");
+const copyState = ref<"idle" | "copying" | "copied" | "manual">("idle");
+const router = useRouter();
 const activeIndex = computed(() => props.petIds?.indexOf(activePet.value?.id ?? NaN) ?? -1);
+const detailPath = computed(() => activePet.value ? withBase(`/pets/${activePet.value.id}`) : "");
 let opener: HTMLElement | null = null;
+let restoreOpener = true;
+let copyRequest = 0;
+const owner = Symbol("pet-preview");
+
+function ownScrollLock(opened: boolean) {
+  const count = opened ? petPreviewOwnership.open(owner) : petPreviewOwnership.close(owner);
+  document.documentElement.classList.toggle("pet-preview-open", count > 0);
+}
 
 function supportsModal() {
   return typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function";
@@ -23,11 +38,12 @@ async function open(id: number, trigger?: HTMLElement) {
   const pet = codex.find((entry) => entry.id === id);
   if (!pet) return;
   opener = trigger ?? null;
+  restoreOpener = true;
   activePet.value = pet;
   await nextTick();
   if (!dialog.value || dialog.value.open) return;
   dialog.value.showModal();
-  document.documentElement.classList.add("pet-preview-open");
+  ownScrollLock(true);
 }
 
 function openFromLink(event: MouseEvent, id: number) {
@@ -37,16 +53,19 @@ function openFromLink(event: MouseEvent, id: number) {
   void open(id, event.currentTarget as HTMLElement);
 }
 
-function dismiss() {
+function dismiss(restoreFocus = true) {
+  restoreOpener = restoreFocus;
   dialog.value?.close();
 }
 
 function reset() {
+  // A pending close event must not clear a preview that has already reopened.
+  if (dialog.value?.open) return;
   activePet.value = null;
-  document.documentElement.classList.remove("pet-preview-open");
-  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  ownScrollLock(false);
+  if (restoreOpener && opener?.isConnected) opener.focus({ preventScroll: true });
   opener = null;
-  emit("close");
+  emit("close", restoreOpener);
 }
 
 async function selectPet(id: number, focusTitle = false) {
@@ -66,12 +85,51 @@ function move(offset: number) {
   if (id != null) void selectPet(id);
 }
 
-function dismissBackdrop(event: MouseEvent) {
-  if (event.target === event.currentTarget) dismiss();
+async function copyDetailLink() {
+  if (!detailPath.value || copyState.value === "copying") return;
+  const request = ++copyRequest;
+  const url = new URL(detailPath.value, window.location.origin).href;
+  copyState.value = "copying";
+
+  try {
+    await navigator.clipboard.writeText(url);
+    if (request === copyRequest) copyState.value = "copied";
+  } catch {
+    if (request !== copyRequest) return;
+    shareLink.value = url;
+    copyState.value = "manual";
+    await nextTick();
+    if (request === copyRequest && dialog.value?.open) {
+      shareField.value?.focus();
+      shareField.value?.select();
+    }
+  }
 }
 
+function handleDialogClick(event: MouseEvent) {
+  if (event.target === event.currentTarget) { dismiss(); return; }
+  const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+  if (!anchor || !shouldDismissForNavigation(event, { target: anchor.target, download: anchor.hasAttribute("download") })) return;
+  dismiss(false);
+  const url = new URL(anchor.href);
+  if (url.origin !== window.location.origin || (anchor.target && anchor.target !== "_self")) return;
+  event.preventDefault();
+  void router.go(`${url.pathname}${url.search}${url.hash}`);
+}
+
+watch(() => [router.route.path, router.route.query, router.route.hash], () => {
+  if (dialog.value?.open) dismiss(false);
+});
+
+watch(detailPath, () => {
+  copyRequest++;
+  copyState.value = "idle";
+  shareLink.value = "";
+}, { flush: "sync" });
+
 onBeforeUnmount(() => {
-  if (dialog.value?.open) document.documentElement.classList.remove("pet-preview-open");
+  copyRequest++;
+  ownScrollLock(false);
 });
 
 defineExpose({ open, openFromLink });
@@ -82,10 +140,10 @@ defineExpose({ open, openFromLink });
     <dialog
       v-if="activePet"
       ref="dialog"
-      class="pet-preview"
+      class="pet-preview vp-raw"
       :aria-labelledby="titleId"
       @close="reset"
-      @click="dismissBackdrop"
+      @click="handleDialogClick"
     >
       <div class="pet-preview-shell">
         <header class="pet-preview-header">
@@ -93,7 +151,7 @@ defineExpose({ open, openFromLink });
             <span>{{ activePet.sheet }}</span>
             <h2 :id="titleId" ref="title" tabindex="-1" aria-live="polite">{{ activePet.name }}</h2>
           </div>
-          <button class="pet-preview-close" type="button" autofocus aria-label="关闭宠物详情" @click="dismiss">
+          <button class="pet-preview-close" type="button" autofocus aria-label="关闭宠物详情" @click="dismiss()">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           </button>
         </header>
@@ -106,7 +164,15 @@ defineExpose({ open, openFromLink });
             <span>{{ activeIndex + 1 }} / {{ petIds?.length }}</span>
             <button type="button" :disabled="activeIndex >= (petIds?.length ?? 0) - 1" @click="move(1)">下一只</button>
           </div>
-          <a :href="`/pets/${activePet.id}`" target="_blank" rel="noopener">独立详情 <span aria-hidden="true">↗</span></a>
+          <div class="pet-preview-share">
+            <button type="button" :aria-busy="copyState === 'copying'" @click="copyDetailLink">复制链接</button>
+            <a :href="detailPath" target="_blank" rel="noopener">独立详情 <span aria-hidden="true">↗</span></a>
+          </div>
+          <span class="pet-preview-copy-status" role="status">{{ copyState === 'copied' ? '链接已复制' : '' }}</span>
+          <label v-if="copyState === 'manual'" class="pet-preview-copy-fallback">
+            复制失败，请手动复制链接
+            <input ref="shareField" type="text" :value="shareLink" readonly @focus="shareField?.select()" />
+          </label>
         </footer>
       </div>
     </dialog>
@@ -125,12 +191,19 @@ defineExpose({ open, openFromLink });
 .pet-preview-close { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border: 1px solid var(--field-line); border-radius: 8px; color: var(--field-ink); }
 .pet-preview-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 0; }
 .pet-preview-footer { background: var(--field-paper); border-top: 1px solid var(--field-line); font-size: 14px; flex-wrap: wrap; }
-.pet-preview-footer a { margin-left: auto; color: var(--field-accent); font-weight: 650; }
+.pet-preview-share { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-inline-start: auto; }
+.pet-preview-share a { color: var(--field-accent); font-weight: 650; }
+.pet-preview-share button { color: var(--field-accent); font-weight: 650; }
+.pet-preview-copy-status:empty { position: absolute; }
+.pet-preview-copy-status, .pet-preview-copy-fallback { color: var(--field-muted); }
+.pet-preview-copy-status { font-size: 12px; }
+.pet-preview-copy-fallback { flex-basis: 100%; min-width: 0; font-size: 13px; }
+.pet-preview-copy-fallback input { display: block; width: 100%; margin-top: 4px; padding: 7px 9px; border: 1px solid var(--field-line); border-radius: 8px; color: var(--field-ink); font-size: 16px; }
 .pet-preview-pagination { display: flex; align-items: center; gap: 8px; white-space: nowrap; color: var(--field-muted); }
-.pet-preview-pagination button { border: 1px solid var(--field-line); border-radius: 8px; padding: 3px 10px; min-height: 32px; }
+.pet-preview-footer button { border: 1px solid var(--field-line); border-radius: 8px; padding: 3px 10px; min-height: 36px; }
 .pet-preview-pagination button:disabled { cursor: default; opacity: .52; }
-.pet-preview-close:hover, .pet-preview-pagination button:not(:disabled):hover { background: var(--field-tint); border-color: var(--field-accent); }
-.pet-preview :is(a, button):focus-visible { outline: 2px solid var(--field-accent); outline-offset: 3px; }
+.pet-preview-close:hover, .pet-preview-footer button:not(:disabled):hover { background: var(--field-tint); border-color: var(--field-accent); }
+.pet-preview :is(a, button, input):focus-visible { outline: 2px solid var(--field-accent); outline-offset: 3px; }
 .pet-preview .pet-preview-close:focus-visible { border-color: transparent; outline-offset: 0; }
 :global(html.pet-preview-open) { overflow: hidden; }
 @media (max-width: 600px) {
@@ -139,5 +212,6 @@ defineExpose({ open, openFromLink });
   .pet-preview-header, .pet-preview-footer { padding: 10px 12px; }
   .pet-preview-content { padding: 10px 12px 0; }
   .pet-preview-footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .pet-preview-share { margin-inline-start: 0; }
 }
 </style>

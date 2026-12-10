@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """任务攻略板块：优化资源 + 7大宝典 目录下的 txt 攻略 -> docs/quests/*.md"""
 
+import argparse
 import json
 import re
 from pathlib import Path
@@ -15,7 +16,6 @@ GUIDES = [
     (BAODIAN / "水任务简易步骤.txt", "水属性任务（简易步骤）", "water"),
     (BAODIAN / "火属性任务步骤.txt", "火属性任务（步骤）", "fire"),
     (BAODIAN / "全部飞升简易攻略.txt", "全部飞升简易攻略", "ascend"),
-    (RES / "手机玩幻灵的方法及回归的切入点.txt", "手机玩幻灵与回归指引", "return"),
     (RES / "2025【新宠终极规则】.txt", "2025 新宠终极规则", "rules2025"),
     (RES / "进化幻化公式及装备介绍.txt", "进化幻化公式与装备介绍", "formula"),
 ]
@@ -265,14 +265,50 @@ def parse_flow(text: str) -> dict:
     }
 
 
+def return_guide_md() -> str:
+    return """---
+title: 回归指引与客户端更新
+description: 查幻灵游侠 64 位客户端官方更新安排、旧客户端过渡安排和回归后的资料入口。
+aside: false
+---
+
+# 回归指引与客户端更新
+
+## 64 位客户端安排 {#client-update}
+
+2026 年 11 月 11 日的官方公告列出的安排是，重构客户端于 **11 月 19 日例行维护后**随现有客户端自动更新。重构客户端要求 **64 位 Windows**，更新包依赖原客户端资源。公告给旧版安排了更新后 **60 天**的过渡期；备份原目录后，按官方指引更新。 [官方重构公告](https://news.99.com/content/2026-11-11/20261111174607833.shtml)
+
+检查客户端自身显示的版本和官网最新更新说明。这个公告幅度限于客户端重构，游戏玩法或数值的更新请查对应版本公告。 [官网公告](https://hl.99.com/news/gonggao.shtml) · [官方客户端下载页](https://hl.99.com/download/)
+
+## 回来以后先查什么 {#return-checklist}
+
+- 忘了游戏菜单、技能或银行怎么用，从[游戏内宝典](/guide/)查起。
+- 准备继续飞升，先核对[当前阶段条件](/quests/ascension)和属性令，再按[火任务](/quests/fire)、[水任务](/quests/water)查材料、坐标和后续步骤。
+- 回来先练级或养宠，可以对照[练级地图](/maps/)、[宠物图鉴](/pets/)和[成长计算](/advanced/#pet-growth-calculator)。
+
+遇到更新或登录问题，用官方客服或游戏内「帮助 → 意见反馈」。记下客户端版本、Windows 版本、出错步骤和实际提示。
+
+> 由旧玩家回归笔记和 2026 年官方公告整理。历史游戏界面和条目出处可从[资料源索引](/guide/archive-index)回查。
+"""
+
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--only", choices=[*(slug for _, _, slug in GUIDES), "return"])
+args = parser.parse_args()
+if args.only in (None, "return"):
+    (OUT / "return.md").write_text(return_guide_md(), "utf-8")
+    print("return: curated guide and official update reference")
+
 flows = {}
 for src, title, slug in GUIDES:
+    if args.only and args.only != slug:
+        continue
     if not src.exists():
         continue
     text = src.read_bytes().decode("gbk", "replace")
     extra = ""
     if slug == "ascend":
-        extra = '\n> **现行服勘误**：凡人飞散仙的出征宠物要求已更新为 **301 级以上苦行龟**（本文 120 级为旧版数据）；结构化最新版见 [从 0 到五转 · 仙魔飞升全指南](/quests/ascension)。\n'
+        extra = '\n> 本文保留旧稿的 120 级记录。另一份玩家整理写为 301 级，适用区服和日期待核对。 [一转条件对照](/quests/ascension#asc-stage-turn1)\n'
     if slug == "fire":
         extra = '\n<AdvChart img="/hl-assets/hl/charts/fire-quest.jpg" title="火属性任务流程图" />\n'
     body_md = to_md(text)
@@ -310,30 +346,12 @@ for src, title, slug in GUIDES:
     print(f"{slug}: {len(text)} chars")
 
 if flows:
-    (ROOT / "docs" / ".vitepress" / "data" / "quest-flows.json").write_text(
+    flow_path = ROOT / "docs" / ".vitepress" / "data" / "quest-flows.json"
+    if args.only and flow_path.exists():
+        flows = {**json.loads(flow_path.read_text("utf-8")), **flows}
+    flow_path.write_text(
         json.dumps(flows, ensure_ascii=False, indent=1), "utf-8"
     )
     print("quest-flows.json:", {k: (len(v["prep"]), len(v["steps"])) for k, v in flows.items()})
 
-index = """---
-title: 任务攻略
-aside: false
----
-
-# 任务攻略
-
-先选你要做的任务。飞升条件看新版指南，旧版攻略保留原文供对照。
-
-<div class="adv-grid">
-  <a href="/quests/fire" class="adv-card"><span class="adv-icon">火</span><div><b>火属性任务</b><p>备料、限时事项、19 条火行令路线。</p></div></a>
-  <a href="/quests/water" class="adv-card"><span class="adv-icon">水</span><div><b>水属性任务</b><p>水行令路线、苦行龟、毒药与兽玉。</p></div></a>
-  <a href="/quests/ascension" class="adv-card"><span class="adv-icon">飞</span><div><b>仙魔飞升全指南</b><p>按称号查下一阶的人物、出征宠和药品条件。</p></div></a>
-  <a href="/quests/rules2025" class="adv-card"><span class="adv-icon">规</span><div><b>2025 新宠终极规则</b><p>最新版宠物终极规则说明。</p></div></a>
-  <a href="/quests/formula" class="adv-card"><span class="adv-icon">式</span><div><b>进化幻化公式与装备介绍</b><p>进化幻化核心公式与装备体系介绍。</p></div></a>
-  <a href="/quests/return" class="adv-card"><span class="adv-icon">归</span><div><b>手机玩幻灵与回归指引</b><p>移动端游玩方案与老玩家回归切入点。</p></div></a>
-</div>
-
-[旧版飞升攻略与勘误](/quests/ascend)
-"""
-(OUT / "index.md").write_text(index, "utf-8")
-print("quests index done")
+# 栏目首页由编辑维护，抽取仅重建来源正文。

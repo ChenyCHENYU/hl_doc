@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { helpCategories } from "../../data/helpToc";
 import cardsData from "../../data/help-cards.json";
+import helpSidebar from "../../data/help-sidebar.json";
+import { extraHelpCategories } from "../topic-navigation";
 
+const extraGroups = extraHelpCategories.map((category) => ({
+  ...category,
+  topics: helpSidebar.find((group) => group.text === category.sidebar)?.items
+    .filter((item) => item.link.startsWith("/guide/topics/")) ?? [],
+}));
+
+const cardCategories: Record<string, string> = { 人物相关: "gr", 宠物相关: "cw", 战斗相关: "xx", 帮派相关: "wh", 其他帮助: "gl" };
 const cardTopics = new Map(
-  (cardsData as { topic: string; cat: string }[]).map((c) => {
-    const key = { 人物相关: "gr", 宠物相关: "cw", 战斗相关: "xx", 帮派相关: "wh", 其他帮助: "gl" }[c.cat] ?? "gl";
-    return [c.topic + "|" + c.cat, `/guide/cards/${key}`];
+  cardsData.map((c) => {
+    const key = cardCategories[c.cat] ?? "gl";
+    const source = c.src.replace(/\.htm$/, "");
+    return [c.topic + "|" + c.cat, `/guide/cards/${key}?topic=${encodeURIComponent(source)}`];
   })
 );
 
@@ -26,6 +36,8 @@ const COLORS: Record<string, string> = {
 };
 
 function topicLink(source: string, title: string, cat: string): string {
+  if (source === "help19.htm") return "/guide/titles";
+  if (source === "help47.htm") return "/guide/wugong";
   const card = cardTopics.get(title + "|" + cat);
   if (card) return card;
   return `/guide/topics/${source.replace(/\.htm$/, "")}`;
@@ -34,11 +46,11 @@ function topicLink(source: string, title: string, cat: string): string {
 
 <template>
   <div v-for="cat in helpCategories" :key="cat.key" class="gc-cat">
-    <h3 :id="cat.title" class="gc-cat-title">
+    <h2 :id="cat.title" class="gc-cat-title">
       <span class="gc-icon" :style="{ color: COLORS[cat.key], borderColor: COLORS[cat.key] + '55', background: COLORS[cat.key] + '14' }">{{ ICONS[cat.key] ?? "书" }}</span>
       {{ cat.title }}
-      <span class="gc-count">{{ cat.topics.length }} 个专题 · 点击进入</span>
-    </h3>
+      <span class="gc-count">{{ cat.topics.length }} 个专题</span>
+    </h2>
     <div class="gc-grid">
       <a
         v-for="t in cat.topics"
@@ -54,6 +66,19 @@ function topicLink(source: string, title: string, cat: string): string {
       </a>
     </div>
   </div>
+  <section v-if="extraGroups.some((group) => group.topics.length)" aria-labelledby="help-extra-topics">
+    <h2 id="help-extra-topics" class="gc-extra-heading">游戏内帮助原文</h2>
+    <template v-for="group in extraGroups" :key="group.anchor">
+      <div v-if="group.topics.length" class="gc-cat gc-extra">
+        <h3 :id="group.anchor" class="gc-cat-title">
+          {{ group.title }} <span class="gc-count">{{ group.topics.length }} 篇</span>
+        </h3>
+        <ul class="gc-links">
+          <li v-for="topic in group.topics" :key="topic.link"><a :href="topic.link">{{ topic.text }}</a></li>
+        </ul>
+      </div>
+    </template>
+  </section>
 </template>
 
 <style scoped>
@@ -71,7 +96,15 @@ function topicLink(source: string, title: string, cat: string): string {
   margin: 0 0 14px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--vp-c-divider);
+  scroll-margin-top: calc(var(--vp-nav-height, 64px) + 60px);
 }
+
+.gc-extra-heading { margin-top: 36px; }
+.gc-extra .gc-cat-title { padding-top: 0; }
+.gc-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 2px 14px; margin: 0; padding: 0; list-style: none; }
+.gc-links li { margin: 0; min-width: 0; }
+.gc-links a { display: inline-block; padding: 5px 0; overflow-wrap: anywhere; }
+.gc-links a:focus-visible { outline: 2px solid var(--field-accent); outline-offset: 3px; }
 
 .gc-icon {
   width: 30px;
@@ -100,7 +133,7 @@ function topicLink(source: string, title: string, cat: string): string {
 
 .gc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 10px;
 }
 

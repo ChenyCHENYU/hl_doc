@@ -2,13 +2,12 @@
 import { computed, ref } from "vue";
 import { data } from "../home/catalog.data";
 import { EVO_ELEMENTS } from "../evolution";
-import { assetUrl } from "../assets";
+import PetArt from "./PetArt.vue";
 
 const emit = defineEmits<{ preview: [event: MouseEvent, id: number, orderedIds: number[]] }>();
 const index = ref(0);
 const active = computed(() => data.lineages[index.value]);
 const orderedIds = computed(() => active.value?.chain.map(pet => pet.id) ?? []);
-const missingArt = ref(new Set<number>());
 
 const rules = [
   { name: "进化条件", value: "500 级，忠诚 100" },
@@ -36,22 +35,11 @@ const rules = [
     <ol :aria-label="`${EVO_ELEMENTS[active.element].label}系进化顺序`" class="lineage">
       <li v-for="(pet, i) in active.chain" :key="pet.id">
         <a :href="`/pets/?pet=${pet.id}`" class="lineage-pet vp-raw" aria-haspopup="dialog" @click="emit('preview', $event, pet.id, orderedIds)">
-          <span class="lineage-art">
-            <img
-              v-if="pet.image && !missingArt.has(pet.id)"
-              :src="assetUrl(pet.image)"
-              width="72"
-              height="72"
-              alt=""
-              loading="lazy"
-              @error="missingArt.add(pet.id)"
-            />
-            <b v-else aria-hidden="true">{{ EVO_ELEMENTS[pet.element]?.label ?? "宠" }}</b>
-          </span>
+          <PetArt class="lineage-art" size="thumbnail" :image="pet.image" :color="EVO_ELEMENTS[pet.element]?.color" :glyph="EVO_ELEMENTS[pet.element]?.label" />
           <strong>{{ pet.name }}</strong>
           <small>{{ i === 0 ? "起点" : (i === active.chain.length - 1 ? "链尾" : `进化 ${i}`) }}</small>
         </a>
-        <span v-if="pet.evolveIllegal" class="lineage-branch">变异分支：{{ pet.evolveIllegal }}</span>
+        <span v-if="pet.evolveIllegal" class="lineage-branch">历史特殊分支：{{ pet.evolveIllegal }}</span>
       </li>
     </ol>
 
@@ -82,9 +70,7 @@ const rules = [
 .lineage li:not(:last-child)::after { content: "→"; position: absolute; inset-block-start: 27px; inset-inline-end: -16px; color: var(--field-accent); }
 .lineage-pet { display: grid; grid-template-columns: minmax(0, 62px) minmax(0, 1fr); grid-template-areas: "art name" "art tier"; align-items: end; gap: 1px 8px; padding: 6px 8px; min-height: 72px; border: 1px solid var(--field-line); border-radius: 8px; }
 .lineage-pet:hover { border-color: var(--field-accent); }
-.lineage-art { grid-area: art; align-self: center; width: 100%; height: 56px; display: grid; place-items: center; border-radius: 6px; background: var(--field-bg); overflow: hidden; }
-.lineage-art img { width: 100%; height: 100%; object-fit: contain; }
-.lineage-art b { color: var(--field-accent); font-family: var(--field-serif); font-size: 20px; }
+.lineage-art { grid-area: art; align-self: center; border-radius: 6px; }
 .lineage-pet strong { grid-area: name; color: var(--field-ink); font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .lineage-pet small { grid-area: tier; align-self: start; color: var(--field-muted); font-size: 12px; }
 .lineage-branch { color: var(--field-muted); font-size: 12px; line-height: 1.4; padding-inline-start: 3px; overflow-wrap: anywhere; }
@@ -99,7 +85,6 @@ const rules = [
   .lineage li:not(:last-child)::after { inset-inline-end: -13px; }
   .lineage li:nth-child(even)::after { display: none; }
   .lineage-pet { grid-template-columns: minmax(0, 46px) minmax(0, 1fr); gap: 1px 5px; padding: 5px; min-height: 58px; }
-  .lineage-art { height: 46px; }
   .lineage-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 </style>

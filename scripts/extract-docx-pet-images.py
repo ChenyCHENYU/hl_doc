@@ -142,14 +142,17 @@ def main():
 
     # 补丁 codex：缺图补 image，全部命中记 image2026；顺带用 2026 图鉴补齐"？？"类型
     try:
-        stats_by_name = {st["name"]: st for st in json.load(open(DATA / "pet-stats-2026.json"))}
+        stats_by_identity = {(st["element"], st["name"]): st
+                             for st in json.load(open(DATA / "pet-stats-2026.json"))
+                             if st.get("verification", {}).get("status") == "source_parsed"}
     except Exception:
-        stats_by_name = {}
+        stats_by_identity = {}
     filled = marked = typed = 0
     for p in codex:
-        if (not p.get("type") or set(p["type"]) <= {"？", "?"}) and p["name"] in stats_by_name:
-            st_type = stats_by_name[p["name"]].get("type") or ""
-            if st_type and not set(st_type) <= {"？", "?"}:
+        identity = (p["element"], p["name"])
+        if (not p.get("type") or set(p["type"]) <= {"？", "?"}) and identity in stats_by_identity:
+            st_type = stats_by_identity[identity].get("type") or ""
+            if st_type.endswith("型"):
                 p["type"] = st_type
                 typed += 1
         rec = best.get(p["name"])

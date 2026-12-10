@@ -23,19 +23,20 @@
 | 数据/页面 | 脚本 |
 | --- | --- |
 | `data/items.ts` | `pnpm extract:items` |
+| `data/client-catalog.json` | `python3 scripts/extract-client-catalog.py`（可用 `--play` 指定资料根目录） |
 | `data/pet-images.json` + `assets/hl/pets/` | `python3 scripts/extract-pet-images.py`（GIF 自动转首帧 PNG） |
-| `data/pet-codex.json`、`data/pet-prices.json` | `python3 scripts/extract-pet-codex.py` |
+| `data/pet-codex.json`、`data/pet-prices.json` | `python3 scripts/extract-pet-codex.py`；`--check` 只核对。已发布的宠物编号由 `data/pet-id-registry.json` 固定，新身份先明确分配未用过的编号 |
 | `data/pet-images-2026.json` + codex 补图/立绘字段 | `python3 scripts/extract-docx-pet-images.py`（须在 extract-pet-codex.py 之后） |
 | `docs/guide/topics/`、`cards/`、`data/help-*.json` | `python3 scripts/extract-help.py` |
 | `docs/guide/library/`、`data/library*.json` | `python3 scripts/extract-baodian-exe.py` |
 | `docs/advanced/*` | `python3 scripts/extract-advanced-docs.py` |
 | `docs/quests/*` | `python3 scripts/extract-quest-guides.py` |
-| `data/tower-defense.json`、`data/pet-stats-2026.json` | `python3 scripts/extract-optimize-res.py` |
+| `data/tower-defense.json`、`data/pet-stats-2026.json`、`data/pet-stats-2026-audit.json` | `python3 scripts/extract-optimize-res.py`；五系属性按原表保留出处和解析状态 |
+| `data/tower-2016.json` | 将《2016最新天关怪物攻击数据.xls》另存为 XLSX 副本，再运行 `python3 scripts/extract-tower-archive.py <副本路径>` |
 | `docs/guide/library/bd-*.md` + library.json 合并 | `python3 scripts/extract-mission-baodian.py`（须在 extract-baodian-exe.py 之后运行） |
 | `assets/hl/{charts,gallery}/`、`data/{gallery,resource-catalog}.json` | `python3 scripts/extract-resource-gallery.py` |
 
 ## 评论区（CommentBox）
 
-- `docs/.vitepress/theme/components/CommentBox.vue`，经 Layout.vue 的 `#doc-after` 槽挂在文章类路由底部（文库/专题/任务/满属性/陈列馆；列表与首页不挂，正则见 Layout 内 COMMENT_ROUTES）
-- 当前为**本地试用模式**：localStorage 按路径存储；游客昵称必填，QQ 号选填即得 QQ 头像直链（q1.qlogo.cn，无需授权）
-- 正式接入：站点域名备案后 ① 在 `save()`/`onMounted` 处替换为 Waline 或 Twikoo API（serverURL 配置化）；② QQ 授权登录按钮去掉 disabled，接 QQ 互联回调
+- 文章末尾和全站留言板复用 `CommentBox.vue`。Twikoo 以页面路径区分讨论串，页面迁移时保留旧串的路径。
+- 未配置 Twikoo 时使用浏览器本地预览，留言不会上传。共享评论、管理和 QQ 群提醒的接入文件与检查项见 [DEPLOY.md](DEPLOY.md)。

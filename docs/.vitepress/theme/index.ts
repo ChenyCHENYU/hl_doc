@@ -14,8 +14,8 @@ import AscensionGuide from "./components/AscensionGuide.vue";
 import TopicHeader from "./components/TopicHeader.vue";
 import TermDefs from "./components/TermDefs.vue";
 import ForgeGuide from "./components/ForgeGuide.vue";
-import CommentBox from "./components/CommentBox.vue";
 import AuthorCard from "./components/AuthorCard.vue";
+import PortalSearch from "./components/PortalSearch.vue";
 
 export default {
   extends: DefaultTheme,
@@ -46,9 +46,9 @@ export default {
     app.component("ForgeGuide", ForgeGuide);
     app.component("QuestFlow", defineAsyncComponent(() => import("./components/QuestFlow.vue")));
     app.component("FireQuestGuide", defineAsyncComponent(() => import("./components/FireQuestGuide.vue")));
-    app.component("PortalSearch", defineAsyncComponent(() => import("./components/PortalSearch.vue")));
+    app.component("PortalSearch", PortalSearch);
     app.component("TrainingMaps", defineAsyncComponent(() => import("./components/TrainingMaps.vue")));
-    app.component("CommentBox", CommentBox);
+    app.component("CommentBox", defineAsyncComponent(() => import("./components/CommentBox.vue")));
     app.component("AuthorCard", AuthorCard);
   },
 } satisfies Theme;

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { useRouter } from "vitepress";
 import tower from "../../data/tower-defense.json";
+import { usePageQuery } from "../query-state";
 
 interface TowerRow {
   mode: string;
@@ -21,66 +23,89 @@ interface TowerRow {
 const rows = tower as TowerRow[];
 const keyword = ref("");
 const limit = ref(40);
-onMounted(() => {
-  keyword.value = new URLSearchParams(window.location.search).get("floor") ?? "";
+usePageQuery(useRouter(), [keyword], {
+  keys: ["floor", "q"],
+  read(params) { keyword.value = params.get("floor") || params.get("q") || ""; },
+  write() {
+    const value = keyword.value.normalize("NFKC").trim().replace(/^第?\s*(\d+)\s*关$/, "$1");
+    return /^\d+$/.test(value) ? { floor: value } : { q: value };
+  },
 });
+watch(keyword, () => { limit.value = 40; });
 
 const EL: Record<string, string> = { 金: "#d4af37", 木: "#5cae7d", 水: "#5b9bd5", 火: "#e0664f", 土: "#c4875a" };
+const detailColumns = [
+  ["level", "等级"], ["maxAtk", "最大攻击（含阵）"], ["agi", "敏捷（含阵）"],
+  ["defMetal", "金宠防御"], ["defWood", "木宠防御"], ["defWater", "水宠防御"],
+  ["defFire", "火宠防御"], ["defEarth", "土宠防御"],
+] as const;
 
 const filtered = computed(() => {
-  const k = keyword.value.trim();
+  const k = keyword.value.normalize("NFKC").trim().replace(/^第?\s*(\d+)\s*关$/, "$1");
   if (!k) return rows;
   return rows.filter((r) => r.monster.includes(k) || r.element.includes(k) || r.floor === k);
 });
 const visible = computed(() => filtered.value.slice(0, limit.value));
 
-const maxDef = computed(() => Math.max(...rows.map((r) => Number(r.defHuman) || 0)));
-const hardFloor = computed(() => {
-  let best = rows[0];
-  let gap = 0;
-  for (let i = 1; i < rows.length; i++) {
-    const d = (Number(rows[i].defHuman) || 0) - (Number(rows[i - 1].defHuman) || 0);
-    if (d > gap) { gap = d; best = rows[i]; }
+const numbered = rows.filter((row) => /^\d+$/.test(row.floor)).sort((a, b) => Number(a.floor) - Number(b.floor));
+const lastFloor = Number(numbered.at(-1)?.floor || 1);
+const numberOrNull = (value: string) => value.trim() && Number.isFinite(Number(value)) ? Number(value) : null;
+const maxDef = Math.max(0, ...numbered.map((row) => numberOrNull(row.defHuman) ?? 0));
+const peakAttack = numbered.reduce<TowerRow | undefined>((peak, row) =>
+  (numberOrNull(row.maxAtk) ?? -1) > (peak ? Number(peak.maxAtk) : -1) ? row : peak, undefined);
+const scale = Math.max(1, maxDef, Number(peakAttack?.maxAtk || 0));
+const defenceJump = numbered.reduce<{ floor: string; amount: number } | null>((best, row, index) => {
+  const prev = numbered[index - 1];
+  const defence = numberOrNull(row.defHuman);
+  const prior = prev ? numberOrNull(prev.defHuman) : null;
+  if (defence == null || prior == null || Number(row.floor) !== Number(prev.floor) + 1) return best;
+  const amount = defence - prior;
+  return amount > (best?.amount ?? 0) ? { floor: row.floor, amount } : best;
+}, null);
+
+function trend(field: "defHuman" | "maxAtk") {
+  const lines: string[][] = [];
+  let segment: string[] = [];
+  let last: number | undefined;
+  for (const row of numbered) {
+    const value = numberOrNull(row[field]);
+    const floor = Number(row.floor);
+    if (value == null || (last != null && floor !== last + 1)) segment = [];
+    if (value == null) continue;
+    if (!segment.length) lines.push(segment);
+    segment.push(`${((floor - 1) / Math.max(1, lastFloor - 1)) * 640},${145 - (value / scale) * 135}`);
+    last = floor;
   }
-  return `第 ${best.floor} 关 (+${gap})`;
-});
-const maxAkiFloor = computed(() => {
-  const best = rows.reduce((a, b) => (Number(b.maxAtk) > Number(a.maxAtk) ? b : a), rows[0]);
-  return `第 ${best.floor} 关`;
-});
-function line(get: (r: TowerRow) => number, max: number): string {
-  return rows
-    .map((r, i) => `${(i / (rows.length - 1)) * 640},${145 - (get(r) / max) * 135}`)
-    .join(" ");
+  return lines.map((points) => points.join(" "));
 }
-const scale = Math.max(1, maxDef.value, ...rows.map((row) => Number(row.maxAtk) || 0));
-const defLine = computed(() => line((r) => Number(r.defHuman) || 0, scale));
-const atkLine = computed(() => line((r) => Number(r.maxAtk) || 0, scale));
+
+const defLines = trend("defHuman");
+const atkLines = trend("maxAtk");
 </script>
 
 <template>
   <div class="pc-wrap">
     <div class="dash-cards">
-      <div class="dash-card"><b>{{ rows.length }}</b><span>总关数</span></div>
+      <div class="dash-card"><b>{{ numbered.length }}</b><span>编号关卡</span></div>
       <div class="dash-card"><b>{{ maxDef }}</b><span>最高人防需求</span></div>
-      <div class="dash-card"><b>{{ hardFloor }}</b><span>防御陡增关卡</span></div>
-      <div class="dash-card"><b>{{ maxAkiFloor }}</b><span>攻击峰值关</span></div>
+      <div v-if="defenceJump" class="dash-card"><b>第 {{ defenceJump.floor }} 关 · +{{ defenceJump.amount }}</b><span>最大相邻关人防增量</span></div>
+      <div v-if="peakAttack" class="dash-card"><b>第 {{ peakAttack.floor }} 关</b><span>已记录攻击峰值</span></div>
     </div>
 
-    <svg viewBox="0 0 640 150" class="dash-chart" preserveAspectRatio="none">
-      <polyline :points="defLine" class="dash-line" />
-      <polyline :points="atkLine" class="dash-line atk" />
+    <svg viewBox="0 0 640 150" class="dash-chart" preserveAspectRatio="none" aria-hidden="true">
+      <polyline v-for="line in defLines" :key="line" :points="line" class="dash-line" />
+      <polyline v-for="line in atkLines" :key="line" :points="line" class="dash-line atk" />
     </svg>
     <p class="item-count" style="margin:0 0 6px">
-      <span class="lg gold">— 人防需求曲线</span> <span class="lg red">— 最大攻击曲线</span>（横轴 1–{{ rows.length }} 关）
+      <span class="lg gold">— 人防需求曲线</span> <span class="lg red">— 最大攻击曲线</span>（横轴 1–{{ lastFloor }} 关，缺失参数留空）
     </p>
 
     <div class="pc-toolbar">
-      <p class="item-count" style="margin: 0">共 {{ rows.length }} 关 · 支持按关数 / 怪物名 / 属性筛选</p>
+      <p class="item-count" role="status" style="margin: 0">共 {{ rows.length }} 条，找到 {{ filtered.length }} 条</p>
       <input v-model="keyword" class="item-search pc-search" type="search" placeholder="如：10 / 厚皮鳄 / 火" aria-label="筛选天关关数、怪物或属性" />
     </div>
 
-    <div class="lookup-scroll" role="region" aria-label="天关防御表" tabindex="0">
+    <div v-if="visible.length" class="lookup-scroll tower-table" role="region" aria-label="天关防御表" tabindex="0">
     <table>
       <thead>
         <tr>
@@ -88,14 +113,14 @@ const atkLine = computed(() => line((r) => Number(r.maxAtk) || 0, scale));
           <th>等级</th>
           <th>怪物</th>
           <th>属性</th>
-          <th>最大攻击</th>
+          <th>最大攻击（含阵）</th>
           <th>人防需求</th>
           <th>金防</th>
           <th>木防</th>
           <th>水防</th>
           <th>火防</th>
           <th>土防</th>
-          <th>敏捷</th>
+          <th>敏捷（含阵）</th>
         </tr>
       </thead>
       <tbody>
@@ -103,22 +128,37 @@ const atkLine = computed(() => line((r) => Number(r.maxAtk) || 0, scale));
           <td class="pp-sys">{{ r.floor }}</td>
           <td>{{ r.level }}</td>
           <td class="pp-name">{{ r.monster }}</td>
-          <td><span class="tower-el" :style="{ color: EL[r.element], borderColor: EL[r.element] }">{{ r.element }}</span></td>
-          <td>{{ r.maxAtk }}</td>
-          <td class="pp-hot">{{ r.defHuman }}</td>
-          <td>{{ r.defMetal }}</td>
-          <td>{{ r.defWood }}</td>
-          <td>{{ r.defWater }}</td>
-          <td>{{ r.defFire }}</td>
-          <td>{{ r.defEarth }}</td>
-          <td>{{ r.agi }}</td>
+          <td><span class="tower-el" :style="{ borderColor: EL[r.element] }">{{ r.element }}</span></td>
+          <td>{{ r.maxAtk || "—" }}</td>
+          <td class="pp-hot">{{ r.defHuman || "—" }}</td>
+          <td>{{ r.defMetal || "—" }}</td>
+          <td>{{ r.defWood || "—" }}</td>
+          <td>{{ r.defWater || "—" }}</td>
+          <td>{{ r.defFire || "—" }}</td>
+          <td>{{ r.defEarth || "—" }}</td>
+          <td>{{ r.agi || "—" }}</td>
         </tr>
       </tbody>
     </table>
     </div>
 
+    <ul v-if="visible.length" class="tower-cards" aria-label="天关防御结果">
+      <li v-for="r in visible" :key="r.floor + r.monster">
+        <details>
+          <summary>
+            <strong>{{ /^\d+$/.test(r.floor) ? `第 ${r.floor} 关` : r.floor }} · {{ r.monster }}</strong>
+            <span>{{ r.element }} · 人防 {{ r.defHuman || "待补" }}</span>
+          </summary>
+          <dl>
+            <div v-for="[key, label] in detailColumns" :key="key"><dt>{{ label }}</dt><dd>{{ r[key] || "待补" }}</dd></div>
+          </dl>
+        </details>
+      </li>
+    </ul>
+    <p v-if="!filtered.length" class="item-count">没有匹配的关卡。可以输入关数、怪物名称或五行。</p>
+
     <p v-if="filtered.length > limit" class="item-count">
-      <a @click.prevent="limit += 40" href="#">加载更多（还剩 {{ filtered.length - limit }} 关）</a>
+      <button type="button" class="pc-tab" @click="limit += 40">加载更多（还剩 {{ filtered.length - limit }} 条）</button>
     </p>
   </div>
 </template>
@@ -126,11 +166,23 @@ const atkLine = computed(() => line((r) => Number(r.maxAtk) || 0, scale));
 <style scoped>
 .tower-el {
   display: inline-block;
+  color: var(--field-ink);
   font-size: 12px;
   font-weight: 700;
   border: 1px solid;
   border-radius: 6px;
   padding: 0 8px;
+}
+.vp-doc .tower-cards { display: none; }
+@media (max-width: 640px) {
+  .tower-table { display: none; }
+  .vp-doc .tower-cards { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .tower-cards li { margin: 0; border: 1px solid var(--vp-c-divider); border-radius: 10px; background: var(--vp-c-bg-soft); }
+  .tower-cards summary { min-height: 44px; padding: 8px 11px; cursor: pointer; }
+  .tower-cards summary span { display: block; padding-inline-start: 18px; color: var(--vp-c-text-2); font-size: 13px; }
+  .tower-cards dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 7px; padding: 0 11px 11px; margin: 0; }
+  .tower-cards dt { color: var(--vp-c-text-2); font-size: 12px; }
+  .tower-cards dd { margin: 0; font-variant-numeric: tabular-nums; }
 }
 </style>
 

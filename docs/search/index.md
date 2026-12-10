@@ -1,6 +1,6 @@
 ---
 title: 查资料
-description: 按任务、地图、宠物、物品和天关关数查询幻灵宝典。
+description: 按任务、地图、NPC、坐标、宠物、物品、关数和正文关键词查询幻灵宝典。
 aside: false
 ---
 

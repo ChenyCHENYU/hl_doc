@@ -1,180 +1,89 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { authorByKey } from "../../data/authors";
+import ContactDetails from "./ContactDetails.vue";
 
 const props = defineProps<{ author: string; compact?: boolean }>();
-
-const a = computed(() => authorByKey[props.author]);
-
-const avatar = computed(() => {
-  const qq = a.value?.qq;
-  if (qq && /^\d{5,11}$/.test(qq)) return `https://q1.qlogo.cn/g?b=qq&nk=${qq}&s=100`;
-  return "";
-});
-
-const TAG_TONES = ["#b8860b", "#2e9e6f", "#4d8fd1", "#d15a5a", "#8a6fd0", "#c4875a"];
-function tone(i: number): string {
-  return TAG_TONES[i % TAG_TONES.length];
-}
+const profile = computed(() => authorByKey[props.author]);
 </script>
 
 <template>
-  <aside v-if="a" class="au" :class="{ isCompact: compact }">
-    <div class="au-main">
-      <img v-if="avatar" class="au-avatar" :src="avatar" :alt="a.name" loading="lazy" />
-      <span v-else class="au-avatar au-fallback">{{ a.name.slice(0, 1) }}</span>
-      <div class="au-who">
-        <div class="au-name-row">
-          <b class="au-name">{{ a.name }}</b>
-          <span v-if="a.qq" class="au-qq">QQ {{ a.qq }}</span>
+  <aside v-if="profile" class="author-card vp-raw" :aria-label="`${profile.name}的作者资料`">
+    <div class="author-main">
+      <span class="author-avatar" aria-hidden="true">{{ profile.name.slice(0, 1) }}</span>
+      <div class="author-heading">
+        <div class="author-name">
+          <strong>{{ profile.name }}</strong>
+          <span class="author-credit">{{ profile.credit }}</span>
         </div>
-        <div class="au-tags">
-          <span
-            v-for="(t, i) in a.tags"
-            :key="t"
-            class="au-tag"
-            :style="{ color: tone(i), borderColor: tone(i) + '66', background: tone(i) + '14' }"
-          >{{ t }}</span>
-        </div>
+        <p v-if="profile.aliases?.length" class="author-alias">曾用名 {{ profile.aliases.join("、") }}</p>
+        <ul class="author-tags"><li v-for="tag in profile.tags" :key="tag">{{ tag }}</li></ul>
       </div>
     </div>
-    <p class="au-contribution">{{ a.contribution }}</p>
-    <div v-if="a.works?.length && !compact" class="au-works">
-      <a v-for="w in a.works" :key="w.link" :href="w.link" class="au-work">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        {{ w.title }}
-      </a>
-    </div>
+    <p class="author-contribution">{{ profile.contribution }}</p>
+    <dl v-if="!compact && profile.history?.length" class="author-history">
+      <div v-for="record in profile.history" :key="record.label">
+        <dt>{{ record.label }}</dt>
+        <dd>{{ record.description }}</dd>
+      </div>
+    </dl>
+    <ContactDetails :contact="profile.contact" />
+    <p v-if="profile.reputation" class="author-reputation">
+      <strong>{{ profile.reputation.label }}</strong>
+      <span>{{ profile.reputation.basis }}</span>
+    </p>
+    <ul v-if="!compact && profile.works?.length" class="author-works">
+      <li v-for="work in profile.works" :key="work.link">
+        <a :href="work.link">{{ work.title }} <span aria-hidden="true">›</span></a>
+      </li>
+    </ul>
   </aside>
 </template>
 
 <style scoped>
-.au {
-  margin: 22px 0;
-  padding: 16px 18px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 14px;
-  background: var(--vp-c-bg-soft);
-  max-width: 760px;
-}
-
-.au.isCompact {
-  padding: 12px 14px;
-}
-
-.au-main {
-  display: flex;
-  align-items: center;
+.author-card {
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: start;
   gap: 12px;
-}
-
-.au-avatar {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
-}
-
-.au-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
-  font-size: 20px;
-  font-weight: 800;
-}
-
-.isCompact .au-avatar {
-  width: 36px;
-  height: 36px;
-  font-size: 16px;
-}
-
-.au-who {
   min-width: 0;
-  flex: 1;
+  margin: 18px 0;
+  padding: 17px;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--field-bg);
+  color: var(--field-ink);
+  overflow-wrap: anywhere;
+  scroll-margin-top: 100px;
 }
-
-.au-name-row {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  flex-wrap: wrap;
+.author-main { display: flex; gap: 12px; align-items: center; }
+.author-avatar {
+  display: grid;
+  width: 47px;
+  height: 47px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--field-paper);
+  color: var(--field-accent);
+  font: 750 23px/1 var(--field-serif);
 }
-
-.au-name {
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--vp-c-text-1);
-}
-
-.au-qq {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-  border: 1px solid var(--vp-c-brand-soft);
-  border-radius: 999px;
-  padding: 1px 10px;
-  font-variant-numeric: tabular-nums;
-}
-
-.au-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.au-tag {
-  font-size: 11.5px;
-  font-weight: 700;
-  border: 1px solid;
-  border-radius: 999px;
-  padding: 1px 10px;
-  white-space: nowrap;
-}
-
-.au-contribution {
-  margin: 12px 0 0;
-  font-size: 13px;
-  line-height: 1.85;
-  color: var(--vp-c-text-2);
-}
-
-.isCompact .au-contribution {
-  margin-top: 8px;
-  font-size: 12.5px;
-}
-
-.au-works {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.au-work {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 4px 13px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-brand-1);
-  font-size: 12.5px;
-  font-weight: 600;
-  text-decoration: none;
-  transition: border-color 0.15s, transform 0.15s;
-}
-
-.au-work:hover {
-  border-color: var(--vp-c-brand-1);
-  transform: translateY(-1px);
-}
+.author-heading { min-width: 0; }
+.author-name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.author-name strong { font-size: 18px; line-height: 1.35; }
+.author-credit { color: var(--field-wood); font-size: 12px; font-weight: 650; }
+.author-alias { margin: 2px 0 0; color: var(--field-muted); font-size: 12px; }
+.author-tags, .author-works { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.author-tags li, .author-works li { margin: 0; }
+.author-tags li { color: var(--field-muted); font-size: 12px; }
+.author-tags li + li::before { content: "·"; margin-right: 7px; }
+.author-contribution, .author-reputation { margin: 0; font-size: 14px; line-height: 1.65; }
+.author-history { display: grid; gap: 6px; margin: 0; padding-top: 9px; border-top: 1px solid var(--field-line); font-size: 13px; }
+.author-history dt { font-weight: 650; }
+.author-history dd { margin: 2px 0 0; color: var(--field-muted); }
+.author-reputation strong { color: var(--field-wood); margin-right: 6px; }
+.author-works { margin: 0; }
+.author-works a { display: inline-flex; gap: 6px; align-items: center; min-height: 30px; color: var(--field-accent); font-size: 13px; }
+.author-works a:hover { text-decoration: underline; }
 </style>

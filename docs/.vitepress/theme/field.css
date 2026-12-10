@@ -28,6 +28,8 @@
 .field-ui a:focus-visible,
 .field-ui button:focus-visible,
 .field-ui input:focus-visible,
+.field-ui select:focus-visible,
+.field-ui textarea:focus-visible,
 .field-ui summary:focus-visible { outline: 2px solid var(--field-accent); outline-offset: 3px; }
 .field-search {
   display: flex;
@@ -45,7 +47,7 @@
 }
 .field-search svg { flex: none; }
 .field-search input { flex: 1; min-width: 0; padding: 6px 3px; color: var(--field-ink); font-size: 16px; min-height: 44px; }
-.field-search input:focus-visible { outline: none; }
+.field-ui .field-search input:focus-visible { outline: none; }
 .field-search input::placeholder { color: var(--field-muted); opacity: 1; }
 .field-search button {
   flex: none;

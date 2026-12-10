@@ -1,456 +1,387 @@
 <script setup lang="ts">
-// 文章底部评论区
-// - 正式模式：Twikoo（Vercel Serverless），游客可评论，邮箱填 QQ 号即显示 QQ 头像
-// - 回退模式：未配置 TWIKOO_ENV_ID 时使用本地试用（localStorage），便于本地预览
-import { computed, onMounted, ref, watch } from "vue";
-import { useRoute } from "vitepress";
-import { TWIKOO_ENV_ID } from "../comments";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
+import { useData } from "vitepress";
+import { commentPath, commentStorageKeys, loadTwikoo, readLocalComments, TWIKOO_ENV_ID, type LocalComment } from "../comments";
 
-const route = useRoute();
-const key = computed(() => `hl-comments:${route.path}`);
-
-interface Comment {
-  id: number;
-  name: string;
-  qq: string;
-  content: string;
-  time: number;
-}
-
-const list = ref<Comment[]>([]);
+const props = defineProps<{ guestbook?: boolean }>();
+const { page } = useData();
+const path = computed(() => props.guestbook ? "/community/guestbook.html" : commentPath(page.value.relativePath));
+const keys = computed(() => commentStorageKeys(path.value));
+const list = ref<LocalComment[]>([]);
 const name = ref("");
-const qq = ref("");
-const content = ref("");
-const okFlash = ref(false);
-const formErr = ref("");
+const message = ref("");
+const status = ref("");
+const error = ref("");
+const cloudState = ref<"loading" | "ready" | "error">("loading");
 const twikooEl = ref<HTMLElement | null>(null);
-const twikooReady = ref(false);
-const twikooErr = ref("");
+const twikooId = `hl-twikoo-${useId()}`;
+const isLive = Boolean(TWIKOO_ENV_ID);
+const canSubmit = computed(() => name.value.trim().length > 0 && message.value.trim().length >= 2);
+const counter = computed(() => message.value.length);
+const timeFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+let cloudMount = 0;
 
-const isLive = !!TWIKOO_ENV_ID;
-
-function loadScript(src: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = src;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("twikoo 加载失败"));
-    document.head.appendChild(s);
-  });
+function readThread() {
+  try {
+    list.value = readLocalComments(localStorage, keys.value);
+    error.value = "";
+  } catch {
+    list.value = [];
+    error.value = "暂时读不到这页的本地留言，请检查浏览器的站点存储设置。";
+  }
 }
 
 async function mountTwikoo() {
-  if (!twikooEl.value) return;
+  const revision = ++cloudMount;
+  const thread = path.value;
+  const targetId = `${twikooId}-${revision}`;
+  cloudState.value = "loading";
+  await nextTick();
+  const target = twikooEl.value;
+  if (!target || revision !== cloudMount) return;
+  // VitePress 会复用布局。异步返回时只允许挂到本次创建的容器。
+  const host = document.createElement("div");
+  host.id = targetId;
+  target.replaceChildren(host);
   try {
-    await loadScript("https://cdn.jsdelivr.net/npm/twikoo@1.6.44/dist/twikoo.all.min.js");
-    const tk = (window as any).twikoo;
-    await tk.init({
-      envId: TWIKOO_ENV_ID,
-      el: twikoo.value,
-      path: route.path,
-      lang: "zh-CN",
-    });
-    twikooReady.value = true;
-  } catch (e) {
-    twikooErr.value = e instanceof Error ? e.message : String(e);
+    const client = await loadTwikoo();
+    if (revision !== cloudMount || !host.isConnected) return;
+    await client.init({ envId: TWIKOO_ENV_ID, el: `#${CSS.escape(targetId)}`, path: thread, lang: "zh-CN" });
+    if (revision === cloudMount) cloudState.value = "ready";
+  } catch {
+    if (revision === cloudMount) cloudState.value = "error";
   }
+}
+
+function syncThread(event: StorageEvent) {
+  if (event.storageArea === localStorage && (event.key === null || keys.value.includes(event.key))) readThread();
+}
+
+function submit() {
+  if (!canSubmit.value) return;
+  const now = Date.now();
+  const entry: LocalComment = {
+    id: globalThis.crypto?.randomUUID?.() ?? String(now),
+    name: name.value.trim(),
+    content: message.value.trim(),
+    time: now,
+  };
+  try {
+    const updated = [entry, ...readLocalComments(localStorage, keys.value)];
+    localStorage.setItem(keys.value[0], JSON.stringify(updated));
+    list.value = updated;
+  } catch {
+    error.value = "保存失败。留言内容已留在输入框里，可以重试。";
+    return;
+  }
+
+  try {
+    localStorage.setItem("hl-commenter", JSON.stringify({ name: entry.name }));
+  } catch {
+    // 记住昵称失败不影响已经保存的留言。
+  }
+  message.value = "";
+  status.value = "已保存在当前浏览器。";
+  error.value = "";
 }
 
 onMounted(() => {
   if (isLive) {
-    mountTwikoo();
+    void mountTwikoo();
     return;
   }
+  readThread();
   try {
-    const saved = localStorage.getItem(key.value);
-    if (saved) list.value = JSON.parse(saved);
-    const who = localStorage.getItem("hl-commenter");
-    if (who) {
-      const w = JSON.parse(who);
-      name.value = w.name || "";
-      qq.value = w.qq || "";
-    }
+    const savedName = JSON.parse(localStorage.getItem("hl-commenter") || "{}")?.name;
+    if (typeof savedName === "string") name.value = savedName;
   } catch {
-    /* 忽略本地存储异常 */
+    // 本地昵称仅用于回填。
   }
+  window.addEventListener("storage", syncThread);
 });
 
-// 路由切换时重挂 Twikoo（path 变化）
-watch(
-  () => route.path,
-  () => {
-    if (isLive && twikooReady.value) {
-      twikooReady.value = false;
-      requestAnimationFrame(() => mountTwikoo());
-    }
+watch(path, () => {
+  if (isLive) {
+    void mountTwikoo();
+    return;
   }
-);
+  message.value = "";
+  status.value = "";
+  readThread();
+}, { flush: "post" });
 
-function avatar(c: Comment): string {
-  if (c.qq && /^\d{5,11}$/.test(c.qq)) {
-    return `https://q1.qlogo.cn/g?b=qq&nk=${c.qq}&s=100`;
-  }
-  return "";
-}
-
-function avatarBg(c: Comment): string {
-  const colors = ["#b8860b", "#2e9e6f", "#4d8fd1", "#d15a5a", "#8a6fd0"];
-  let h = 0;
-  for (const ch of c.name) h = (h * 31 + ch.charCodeAt(0)) % 997;
-  return colors[h % colors.length];
-}
-
-function fmt(t: number): string {
-  const d = new Date(t);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-function save() {
-  try {
-    localStorage.setItem(key.value, JSON.stringify(list.value));
-    formErr.value = "";
-  } catch (e) {
-    formErr.value = "保存失败：" + (e instanceof Error ? e.message : String(e));
-  }
-}
-
-function submit() {
-  const c = content.value.trim();
-  const n = name.value.trim();
-  if (!n || !c || c.length < 2) return;
-  try {
-    list.value.unshift({ id: Date.now(), name: n, qq: qq.value.trim(), content: c, time: Date.now() });
-    localStorage.setItem("hl-commenter", JSON.stringify({ name: n, qq: qq.value.trim() }));
-    save();
-    content.value = "";
-    okFlash.value = true;
-    setTimeout(() => (okFlash.value = false), 1600);
-  } catch (e) {
-    formErr.value = "发布失败：" + (e instanceof Error ? e.message : String(e)) + "｜key=" + key.value;
-  }
-}
-
-const canSubmit = computed(() => name.value.trim().length > 0 && content.value.trim().length >= 2);
+onBeforeUnmount(() => {
+  cloudMount++;
+  window.removeEventListener("storage", syncThread);
+});
 </script>
 
 <template>
-  <section class="cb">
-    <header class="cb-head">
-      <h3 class="cb-title">评论<span v-if="!isLive && list.length" class="cb-count">{{ list.length }}</span></h3>
-      <span v-if="!isLive" class="cb-mode" title="评论已可正常发布（本机保存）。部署 Vercel 并配置 TWIKOO_ENV_ID 后自动切换云端共享评论，三步见 DEPLOY.md">预览模式 · 部署后自动上云</span>
+  <section id="discussion" class="cb vp-raw" aria-label="站点讨论">
+    <header v-if="!guestbook" class="cb-head">
+      <h2>文章讨论 <span v-if="!isLive && list.length" class="cb-count">{{ list.length }}</span></h2>
+      <a href="/community/guestbook.html">全站留言板</a>
     </header>
 
-    <!-- 正式模式：Twikoo 挂载点 -->
-    <div v-if="isLive" ref="twikooEl" class="cb-twikoo"></div>
-    <p v-if="isLive && twikooErr" class="cb-empty">评论服务暂时不可用：{{ twikooErr }}</p>
-
-    <!-- 回退模式：本地 UI -->
-    <template v-if="!isLive">
-      <div class="cb-form" :data-err="formErr || null">
-        <div class="cb-who">
-          <input v-model="name" class="cb-input cb-name" type="text" maxlength="16" placeholder="昵称（必填）" />
-          <input v-model="qq" class="cb-input cb-qq" type="text" maxlength="11" inputmode="numeric" placeholder="QQ 号（选填，自动带头像）" />
-          <span class="cb-qq-login" title="正式模式由 Twikoo 提供：邮箱填 QQ 号即显示 QQ 头像；域名备案后可追加 QQ 互联回调">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2C8 2 4.9 4.4 4.9 7.4c0 1.6.9 3 2.4 4-.2.8-.7 1.9-1.4 2.6 0 0 1.9-.2 3.3-1.1.9.3 1.8.4 2.8.4 4 0 7.1-2.4 7.1-5.4S16 2 12 2z" transform="translate(0 1.5)"/>
-            </svg>
-            QQ 用户直接评论
-          </span>
-        </div>
-        <textarea
-          v-model="content"
-          class="cb-input cb-text"
-          rows="3"
-          maxlength="500"
-          placeholder="说点什么吧……（游客可直接评论）"
-        ></textarea>
-        <div class="cb-actions">
-          <span v-if="okFlash" class="cb-ok">✓ 已发布</span>
-          <button class="cb-submit" :disabled="!canSubmit" @click="submit">发布评论</button>
-        </div>
+    <template v-if="isLive">
+      <p v-if="cloudState === 'loading'" class="cb-hint" role="status">正在加载共享讨论…</p>
+      <div ref="twikooEl" class="cb-twikoo" :aria-busy="cloudState === 'loading'" />
+      <div v-if="cloudState === 'error'" class="cb-alert" role="status">
+        共享讨论暂时无法加载。
+        <button class="cb-retry" type="button" @click="mountTwikoo">重试</button>
       </div>
+    </template>
+
+    <template v-else>
+      <p class="cb-hint">本地预览。留言保存在当前浏览器。</p>
+      <form class="cb-form" @submit.prevent="submit">
+        <label class="cb-label">
+          昵称
+          <input v-model="name" class="cb-input" type="text" maxlength="16" autocomplete="nickname" required>
+        </label>
+        <label class="cb-label">
+          {{ guestbook ? "留言" : "评论" }}
+          <textarea
+            v-model="message"
+            class="cb-input cb-text"
+            rows="4"
+            minlength="2"
+            maxlength="500"
+            required
+            :placeholder="guestbook ? '说说你想补充的资料，或遇到的问题。' : '补充资料、纠错，或分享你的实测。'"
+            @input="status = ''"
+          />
+        </label>
+        <div class="cb-actions">
+          <span class="cb-feedback" role="status">{{ status }}</span>
+          <span class="cb-total">{{ counter }} / 500</span>
+          <button class="cb-submit" type="submit" :disabled="!canSubmit">{{ guestbook ? "保存留言" : "保存评论" }}</button>
+        </div>
+        <p v-if="error" class="cb-alert" role="alert">{{ error }}</p>
+      </form>
 
       <ul v-if="list.length" class="cb-list">
-        <li v-for="c in list" :key="c.id" class="cb-item">
-          <img v-if="avatar(c)" class="cb-avatar" :src="avatar(c)" :alt="c.name" loading="lazy" />
-          <span v-else class="cb-avatar cb-avatar-fallback" :style="{ background: avatarBg(c) }">{{ c.name.slice(0, 1) }}</span>
+        <li v-for="comment in list" :key="comment.id" class="cb-item">
+          <span class="cb-avatar" aria-hidden="true">{{ [...comment.name][0] }}</span>
           <div class="cb-main">
             <div class="cb-meta">
-              <b class="cb-name">{{ c.name }}</b>
-              <span v-if="c.qq" class="cb-qqtag">QQ {{ c.qq }}</span>
-              <time class="cb-time">{{ fmt(c.time) }}</time>
+              <b>{{ comment.name }}</b>
+              <time :datetime="new Date(comment.time).toISOString()">{{ timeFormat.format(comment.time) }}</time>
             </div>
-            <p class="cb-content">{{ c.content }}</p>
+            <p class="cb-content">{{ comment.content }}</p>
           </div>
         </li>
       </ul>
-      <p v-else class="cb-empty">还没有评论，来抢沙发吧。</p>
+      <p v-else class="cb-empty">{{ guestbook ? "这里还没有留言。" : "这篇还没有评论。" }}</p>
     </template>
   </section>
 </template>
 
 <style scoped>
 .cb {
-  margin: 34px 0 10px;
-  padding-top: 22px;
-  border-top: 1px solid var(--vp-c-divider);
+  margin: 28px 0 12px;
+  color: var(--field-ink);
+  scroll-margin-top: 92px;
+}
+
+.cb:has(.cb-head) {
+  padding-top: 21px;
+  border-top: 1px solid var(--field-line);
 }
 
 .cb-head {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.cb-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--vp-c-text-1);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cb-count {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: var(--vp-c-brand-soft);
-  color: var(--vp-c-brand-1);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.cb-mode {
-  margin-left: auto;
-  font-size: 11.5px;
-  color: var(--vp-c-text-3);
-  border: 1px dashed var(--vp-c-divider);
-  border-radius: 999px;
-  padding: 2px 10px;
-  cursor: help;
-}
-
-.cb-twikoo {
-  min-height: 120px;
-}
-
-.cb-form {
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 14px;
-  background: var(--vp-c-bg-soft);
-  padding: 14px 16px;
-}
-
-.cb-who {
-  display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-bottom: 10px;
 }
 
-.cb-input {
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
-  background: var(--vp-c-bg);
-  color: var(--vp-c-text-1);
-  font-size: 13.5px;
-  padding: 8px 12px;
-  outline: none;
-  transition: border-color 0.15s;
-}
-
-.cb-input:focus {
-  border-color: var(--vp-c-brand-1);
-}
-
-.cb-name {
-  width: 150px;
-}
-
-.cb-qq {
-  flex: 1;
-  min-width: 200px;
-}
-
-.cb-qq-login {
-  display: inline-flex;
+.cb .cb-head h2 {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 10px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: 750 1.25rem / 1.4 var(--field-serif);
+}
+
+.cb-head a,
+.cb-retry {
+  color: var(--field-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 650;
+}
+
+.cb-count {
+  min-width: 1.55rem;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--field-tint);
+  color: var(--field-muted);
+  text-align: center;
+  font: 650 .8rem / 1 var(--vp-font-family-base);
+}
+
+.cb .cb-hint {
+  color: var(--field-muted);
+  font-size: .875rem;
+  margin: 0 0 12px;
+}
+
+.cb-form {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 13px;
+  background: var(--field-paper);
+}
+
+.cb-label {
+  display: grid;
+  gap: 5px;
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.cb-input {
+  width: 100%;
+  min-width: 0;
+  max-width: 25rem;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
   background: var(--vp-c-bg);
-  color: var(--vp-c-brand-1);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--field-ink);
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.cb-input::placeholder {
+  color: var(--field-muted);
+  opacity: 1;
 }
 
 .cb-text {
-  width: 100%;
-  box-sizing: border-box;
+  max-width: none;
+  min-height: 112px;
   resize: vertical;
-  min-height: 74px;
-  line-height: 1.7;
-  font-family: inherit;
+}
+
+.cb :is(a, button, input, textarea):focus-visible {
+  outline: 2px solid var(--field-accent);
+  outline-offset: 2px;
 }
 
 .cb-actions {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  margin-top: 10px;
+  justify-content: flex-end;
+  gap: 6px 12px;
 }
 
-.cb-ok {
-  font-size: 12.5px;
-  color: #2e9e6f;
-  font-weight: 700;
+.cb-feedback {
+  margin-right: auto;
+  color: var(--field-muted);
+  font-size: .85rem;
+}
+
+.cb-total {
+  color: var(--field-muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .cb-submit {
-  min-height: 36px;
-  padding: 7px 20px;
-  border: none;
-  border-radius: 10px;
-  background: var(--vp-c-brand-1);
-  color: var(--vp-c-bg);
-  font-size: 13.5px;
+  min-height: 42px;
+  padding: 7px 15px;
+  border-radius: 8px;
+  background: var(--field-action);
+  color: var(--field-action-text);
+  font: inherit;
   font-weight: 700;
-  cursor: pointer;
-  transition: opacity 0.15s, transform 0.15s;
-}
-
-.cb-submit:hover:not(:disabled) {
-  transform: translateY(-1px);
 }
 
 .cb-submit:disabled {
-  opacity: 0.45;
   cursor: not-allowed;
+  opacity: .5;
 }
 
-.cb-list {
-  list-style: none;
-  margin: 18px 0 0;
+.cb .cb-alert {
+  margin: 0;
+  color: var(--field-muted);
+  font-size: .875rem;
+}
+
+.cb .cb-list {
+  display: grid;
+  gap: 0;
+  margin: 12px 0 0;
   padding: 0;
+  list-style: none;
 }
 
-.cb-item {
-  animation: hl-slide-in 0.35s ease both;
+.cb .cb-item {
   display: flex;
   gap: 12px;
-  padding: 13px 2px;
-  border-bottom: 1px dashed var(--vp-c-divider);
-}
-
-.cb-item:last-child {
-  border-bottom: none;
+  padding: 12px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--field-line);
 }
 
 .cb-avatar {
-  width: 38px;
-  height: 38px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
-  background: #fff;
-}
-
-.cb-avatar-fallback {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 800;
+  background: var(--field-tint);
+  color: var(--field-accent);
+  font-weight: 750;
 }
 
 .cb-main {
-  flex: 1;
   min-width: 0;
 }
 
 .cb-meta {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
+  gap: 4px 10px;
   flex-wrap: wrap;
+  align-items: baseline;
+  font-size: .875rem;
 }
 
-.cb-name {
-  font-size: 13.5px;
-  color: var(--vp-c-text-1);
+.cb-meta time {
+  font-size: .8rem;
+  color: var(--field-muted);
 }
 
-.cb-qqtag {
-  font-size: 11.5px;
-  color: var(--vp-c-brand-1);
-  border: 1px solid var(--vp-c-brand-soft);
-  border-radius: 999px;
-  padding: 0 8px;
-}
-
-.cb-time {
-  font-size: 11.5px;
-  color: var(--vp-c-text-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.cb-content {
-  margin: 5px 0 0;
-  font-size: 13.5px;
-  line-height: 1.8;
-  color: var(--vp-c-text-2);
+.cb .cb-content {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.cb-empty {
-  margin: 18px 0 0;
-  font-size: 13px;
-  color: var(--vp-c-text-3);
-  text-align: center;
+.cb .cb-empty {
+  margin: 12px 0 0;
   padding: 14px;
-  border: 1px dashed var(--vp-c-divider);
-  border-radius: 12px;
+  border: 1px dashed var(--field-line);
+  border-radius: 10px;
+  color: var(--field-muted);
+  font-size: .875rem;
 }
 
-@media (max-width: 560px) {
-  .cb-name {
-    width: 120px;
-  }
-
-  .cb-qq {
-    min-width: 140px;
-  }
-}
-</style>
-
-<style>
-/* Twikoo 主题适配：对齐站点金色系 */
-.cb-twikoo .tk-submit {
-  background: var(--vp-c-brand-1) !important;
-  border: none !important;
-  color: var(--vp-c-bg) !important;
-  border-radius: 10px !important;
-  font-weight: 700 !important;
-}
-
-.cb-twikoo .tk-action-icon,
-.cb-twikoo .tk-nick {
-  color: var(--vp-c-brand-1);
-}
-
-.cb-twikoo .tk-comments-container {
-  margin-top: 6px;
+.cb-twikoo :deep(.tk-submit) {
+  border-color: var(--field-action);
+  background: var(--field-action);
+  color: var(--field-action-text);
 }
 </style>

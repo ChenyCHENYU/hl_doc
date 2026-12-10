@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+
+const dir = new URL("../docs/.vitepress/data/", import.meta.url);
+const read = (name) => readFileSync(new URL(name, dir), "utf8");
+const { outputText } = ts.transpileModule(read("search-core.ts"), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+});
+const { matchSearch, indexEntry, isDirectSearchMatch, highlights, compactSearchText, searchExcerpt } = await import(
+  `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+);
+
+const flows = JSON.parse(read("quest-flows.json"));
+const pets = JSON.parse(read("pet-codex.json"));
+const catalog = JSON.parse(read("client-catalog.json"));
+const equipment = new Map(catalog.equipment.map((item) => [item.id, item]));
+const tower = JSON.parse(read("tower-defense.json"));
+const archivedTower = JSON.parse(read("tower-2016.json"));
+const entries = [
+  { title: "五转飞升详细攻略仙道", group: "文库", url: "/guide/library/bd-025", detail: "怎样飞升", aliases: ["五转"] },
+  { title: "五转飞升条件", group: "攻略", url: "/quests/ascension#asc-stage-turn5", detail: "五转条件", aliases: ["飞五转"], primary: true },
+  { title: "五色灵石", group: "物品", url: "/items/?q=4", detail: "测试首字中的汉字数字" },
+  { title: "银子", group: "专题", url: "/guide/cards/gl?topic=help18", detail: "银行和斗宠" },
+  { title: "玉洁桥 · 冰晶换取点", group: "地图", url: "/maps/#ice-crystal", detail: "常枫（40,20）", aliases: ["常枫"] },
+  { title: "水行令 6 快速说明", group: "文库", url: "/guide/library/water.html", detail: "水任务第六步" },
+  { title: "天关第50层", group: "地图", url: "/maps/atlas?q=50", detail: "地图档案" },
+  {
+    title: equipment.get(300).name,
+    group: "物品", url: "/items/?tab=equipment&q=300", detail: "装备编号 300", aliases: ["300"],
+  },
+  ...Object.entries(flows).flatMap(([quest, flow]) => flow.steps.map((step) => ({
+    title: `${quest === "fire" ? "火" : "水"}行令 ${step.n}`,
+    url: `/quests/${quest}#${quest}-step-${step.n}`, group: "攻略", detail: step.text,
+  }))),
+  ...catalog.shops.map((shop) => ({
+    title: shop.name, group: "物品", url: `/items/shops?shop=${shop.id}`, detail: `${shop.items.length} 项商品`,
+    stockNames: shop.items.map((id) => equipment.get(id)?.name).filter(Boolean),
+  })),
+  ...pets.map((pet) => ({ group: "宠物", title: pet.name, url: `/pets/${pet.id}`, detail: pet.type, primary: true })),
+  ...tower.map((row) => ({
+    group: "天关", title: `天关 ${row.floor} · ${row.monster}`, detail: row.mode,
+    text: row.defWater ? `水防 ${row.defWater}` : "",
+    towerValues: { 水防: row.defWater, 敏捷: row.agi },
+    aliases: [`天关${row.floor}`], url: `/monsters/?floor=${row.floor}#天关防御参数表`,
+  })),
+  ...archivedTower.defence.map((row) => ({
+    group: "天关", title: `2016 天关 ${row.floor} · ${row.monster}`, detail: "历史档案",
+    towerValues: { 水防: row.defWater },
+    aliases: [`天关${row.floor}`], url: `/monsters/archive-2016?floor=${row.floor}`,
+  })),
+  ...archivedTower.damage.map((row) => ({
+    group: "天关", title: `2016 天关 ${row.floor} · ${row.monster}伤害`, detail: "历史伤害档案",
+    towerValues: { 最大伤害: row.maximum },
+    aliases: [`天关${row.floor}`], url: `/monsters/archive-2016?floor=${row.floor}&tab=damage`,
+  })),
+];
+const index = entries.map(indexEntry);
+const search = (query, group) => matchSearch(index, query, group);
+
+test("spoken numbered quest searches resolve only the requested fire or water step", () => {
+  for (const [query, path] of [
+    ["请问水任务第六步怎么过？", "/quests/water#water-step-6"],
+    ["水属性任务 第６步", "/quests/water#water-step-6"],
+    ["水行令十六", "/quests/water#water-step-16"],
+    ["火行令六", "/quests/fire#fire-step-6"],
+    ["火任務第十九步", "/quests/fire#fire-step-19"],
+  ]) {
+    const results = search(query);
+    assert.deepEqual(results.map(({ url }) => url), [path], query);
+    assert.ok(isDirectSearchMatch(results[0], query));
+  }
+  assert.deepEqual(search("水任务第六十步"), []);
+  assert.deepEqual(search("水行令六", "文库"), []);
+});
+
+test("Arabic, full-width and Han floor numbers find the same known floor rather than nearby numbers", () => {
+  const modern = "/monsters/?floor=50#天关防御参数表";
+  const archived = "/monsters/archive-2016?floor=50";
+  for (const query of ["天关 50", "第五十关", "天關 第五十層", "第５０關", "天关五〇"]) {
+    assert.deepEqual(search(query).map(({ url }) => url), [modern, archived, `${archived}&tab=damage`, "/maps/atlas?q=50"], query);
+  }
+  assert.equal(search("2016 天关五十关")[0]?.url, archived);
+  assert.ok(isDirectSearchMatch(search("第五十关")[0], "第五十关"));
+  assert.deepEqual(search("天关第九十九关"), []);
+  assert.equal(compactSearchText("五色灵石"), "五色灵石");
+});
+
+test("a specific floor stat searches its own kind of record and exposes the matching value", () => {
+  for (const query of ["第50关水防多少", "天关第五十层水系宠物防禦"]) {
+    const results = search(query);
+    assert.equal(results[0]?.url, "/monsters/?floor=50#天关防御参数表", query);
+    assert.ok(results.every(({ url }) => !url.includes("tab=damage")));
+    assert.ok(isDirectSearchMatch(results[0], query));
+    assert.ok(searchExcerpt(results[0], query).includes("水防 5550"));
+    assert.deepEqual(highlights("水防 5550", query)[0], { text: "水防", hit: true });
+  }
+  assert.deepEqual(search("第50关最大伤害多少").map(({ url }) => url), ["/monsters/archive-2016?floor=50&tab=damage"]);
+  assert.deepEqual(search("第81关最大伤害多少"), []);
+  assert.deepEqual(search("第81关水防多少"), []);
+  assert.deepEqual(search("2016天关第50关敏捷是多少"), []);
+  assert.equal(searchExcerpt(search("第50关水防多少")[1], "第50关水防多少"), "水防 5800 · 历史档案");
+});
+
+test("a short ascension question ranks the structured stage ahead of the archive", () => {
+  for (const query of ["五转要什么", "5轉條件", "请问五转需要什么？", "飞五转", "五转有什么要求"]) {
+    const hit = search(query)[0];
+    assert.equal(hit?.url, "/quests/ascension#asc-stage-turn5", query);
+    assert.ok(isDirectSearchMatch(hit, query));
+  }
+  assert.equal(search("第五轉")[0]?.url, "/quests/ascension#asc-stage-turn5");
+});
+
+test("buying intent leads with real shop stock and a selected product, while lookup leads with equipment", () => {
+  assert.equal(search("乌云剑")[0]?.url, "/items/?tab=equipment&q=300");
+  for (const query of ["乌云剑在哪买", "購買乌云剑", "哪里买烏雲劍？"]) {
+    const results = search(query);
+    const shop = results[0];
+    const deepLink = new URL(shop.url, "https://wiki.example");
+    assert.equal(shop.title, "锻造屋", query);
+    assert.equal(deepLink.pathname, "/items/shops");
+    assert.equal(deepLink.searchParams.get("shop"), "1");
+    assert.equal(deepLink.searchParams.get("q"), "乌云剑");
+    assert.ok(isDirectSearchMatch(shop, query));
+    assert.ok(!isDirectSearchMatch(results.find((entry) => entry.title === "乌云剑"), query));
+  }
+});
+
+test("coordinate searches, traditional names, and exact pet names retain their search meaning", () => {
+  assert.equal(search("常枫 ４０，２０")[0]?.url, "/maps/#ice-crystal");
+  assert.ok(isDirectSearchMatch(search("常枫 ４０，２０")[0], "常枫 ４０，２０"));
+  assert.deepEqual(search("鬥寵"), search("斗宠"));
+  assert.equal(search("苦行龟")[0]?.url, "/pets/118");
+  assert.ok(!isDirectSearchMatch(search("300")[0], "300"));
+});
+
+test("highlights include the numeric words or floor title the player actually sees", () => {
+  assert.deepEqual(highlights("天关 50 · 呆刺头", "第五十关"), [
+    { text: "天关 50", hit: true }, { text: " · 呆刺头", hit: false },
+  ]);
+  assert.deepEqual(highlights("水行令 6", "水任务第六步"), [{ text: "水行令 6", hit: true }]);
+});

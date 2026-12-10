@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import flowsData from "../../data/quest-flows.json";
 import codex from "../../data/pet-codex.json";
+import { questReference } from "../../data/quest-references";
 import { EVO_ELEMENTS } from "../evolution";
 import { assetUrl } from "../assets";
 
@@ -24,11 +25,31 @@ interface Flow {
 
 const flow = computed<Flow | null>(() => (flowsData as Record<string, Flow>)[props.flow] ?? null);
 
+const waterMaterials: Record<string, number> = {
+  "一只500级以上忠100的苦行龟": 6,
+  "超强毒药": 13,
+  "兽玉": 24,
+};
+const waterAtlas: Partial<Record<number, { label: string; q: string; map: string }>> = {
+  6: { label: "罗锅的地图档案", q: "罗锅", map: "700013" },
+  13: { label: "欧欧的地图档案", q: "欧欧", map: "300017" },
+};
+const waterMapLinks = Object.fromEntries(Object.entries(waterAtlas).map(([step, npc]) => [step, {
+  label: npc.label,
+  href: questReference("/maps/atlas", { tab: "npc", q: npc.q, map: npc.map }, "water", `water-step-${step}`),
+}]));
+const waterSourceNotes: Record<number, string> = {
+  5: "战斗数量有差异。玩家稿记 7 只 700 级铁甲龟，官方旧攻略记 5 只。",
+  6: "两份资料均记 500 级以上、忠诚 100 的苦行龟。这是水行令条件。",
+  11: "灵衫坐标有差异。玩家稿记 93,58，官方旧攻略记 92,56。",
+  14: "过路条件有差异。玩家稿记 5 万两或 10 只 1900 级小妖，官方旧攻略记 5000 两或 9 只。",
+};
+
 // 宠物名 → 图鉴信息（按名长降序，避免短名截断长名）
 type Pet = { id: number; name: string; element: string; img: string | null; color: string };
 const EL = EVO_ELEMENTS as Record<string, { label: string; color: string }>;
 const petByName = new Map<string, Pet>();
-for (const p of codex as any[]) {
+for (const p of codex) {
   petByName.set(p.name, {
     id: p.id,
     name: p.name,
@@ -55,24 +76,21 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-// 步骤文本 → 宠物名替换为带头像的内链 chip
-function richText(text: string): string {
-  let html = escapeHtml(text);
-  let used = 0;
-  for (const nm of petNames) {
-    if (used >= 3) break;
-    if (!html.includes(nm)) continue;
-    const p = petByName.get(nm)!;
+// Work against the original text so shorter names cannot match inside links.
+function richText(text: string, anchor: string): string {
+  const names = petsIn(text).slice(0, 3).map((pet) => pet.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!names.length) return escapeHtml(text);
+  const matches = new RegExp(`(${names.join("|")})`, "g");
+  return text.split(matches).map((part, i) => {
+    if (i % 2 === 0) return escapeHtml(part);
+    const nm = escapeHtml(part).replace(/"/g, "&quot;");
+    const p = petByName.get(part)!;
     const img = p.img
       ? `<img src="${p.img}" alt="${nm}" loading="lazy">`
       : `<i style="background:${p.color}">${EL[p.element]?.label ?? "宠"}</i>`;
-    html = html.replace(
-      new RegExp(nm, "g"),
-      `<a class="qf-chip" href="/pets/${p.id}" title="查看 ${nm} 图鉴">${img}<b>${nm}</b></a>`
-    );
-    used++;
-  }
-  return html;
+    const href = props.flow === "water" ? questReference(`/pets/${p.id}`, {}, "water", anchor) : `/pets/${p.id}`;
+    return `<a class="qf-chip" href="${href}" title="查看 ${nm} 图鉴">${img}<b>${nm}</b></a>`;
+  }).join("");
 }
 
 // 总况
@@ -125,12 +143,13 @@ const stats = computed(() => {
     <p v-if="flow.lead" class="qf-lead">{{ flow.lead.replace(/\/+$/, "").trim() }}</p>
 
     <!-- ── 准备清单 ── -->
-    <section class="qf-sec">
+    <section :id="`${props.flow}-materials`" class="qf-sec">
       <h3 class="qf-title">出发前准备 · {{ flow.prep.length }} 项</h3>
       <div class="qf-prep">
         <div v-for="p in flow.prep" :key="p.term" class="qf-prep-card">
           <b class="qf-prep-term">{{ p.term }}</b>
-          <p class="qf-prep-text" v-html="richText(p.text || '见步骤内说明')"></p>
+          <p class="qf-prep-text" v-html="richText(p.text || '见步骤内说明', `${props.flow}-materials`)"></p>
+          <a v-if="props.flow === 'water' && waterMaterials[p.term]" :href="`#water-step-${waterMaterials[p.term]}`">用于第 {{ waterMaterials[p.term] }} 步 →</a>
         </div>
       </div>
     </section>
@@ -139,14 +158,29 @@ const stats = computed(() => {
     <section class="qf-sec">
       <h3 class="qf-title">任务流程 · {{ flow.steps.length }} 步</h3>
       <ol class="qf-steps">
-        <li v-for="s in flow.steps" :key="s.n">
+        <li v-for="s in flow.steps" :id="`${props.flow}-step-${s.n}`" :key="s.n">
           <span class="qf-num">{{ s.n }}</span>
           <div class="qf-step-body">
-            <p class="qf-step-text" v-html="richText(s.text)"></p>
-            <p v-if="s.note" class="qf-step-note" v-html="richText(s.note)"></p>
+            <p class="qf-step-text" v-html="richText(s.text, `${props.flow}-step-${s.n}`)"></p>
+            <p v-if="s.note" class="qf-step-note" v-html="richText(s.note, `${props.flow}-step-${s.n}`)"></p>
+            <template v-if="props.flow === 'water'">
+              <p v-if="waterSourceNotes[s.n]" class="qf-step-note">
+                {{ waterSourceNotes[s.n] }} <a href="https://hl.99.com/guide/task/55.shtml" target="_blank" rel="noopener noreferrer">官方旧攻略</a>
+              </p>
+              <a v-if="waterMapLinks[s.n]" :href="waterMapLinks[s.n].href">{{ waterMapLinks[s.n].label }} →</a>
+            </template>
           </div>
         </li>
       </ol>
+    </section>
+    <section v-if="props.flow === 'water'" id="water-permit" class="qf-sec">
+      <h2>取得碧水令</h2>
+      <p>拿到第 24 枚水行令后，旧攻略记载需登记 20 只水系宠物，到逆之往事（23,52）找悠然老人选择考验。</p>
+      <ul>
+        <li><strong>霸王令</strong>去空灵园（31,87）找敖雪兽霸气，依次找石老头、乌云盖天取回聚水珠，再交给霸气换碧水令。</li>
+        <li><strong>奇云令</strong>去空灵园找幻云兽瑶奇。此分支在旧攻略中记为彩虹仙子进化路线；需要碧水令时，先核对霸王令分支。</li>
+      </ul>
+      <p><a href="/guide/library/bd-314">水任务后续原文</a> · <a href="https://hl.99.com/guide/task/55.shtml">官方旧攻略</a> · <a href="/quests/ascension#asc-stage-turn5">返回五转条件</a></p>
     </section>
   </div>
 </template>
@@ -270,6 +304,7 @@ const stats = computed(() => {
 /* ── 小节 ── */
 .qf-sec {
   margin-top: 24px;
+  scroll-margin-top: 105px;
 }
 
 .qf-title {
@@ -284,7 +319,7 @@ const stats = computed(() => {
 /* ── 准备清单 ── */
 .qf-prep {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 10px;
 }
 
@@ -320,6 +355,7 @@ const stats = computed(() => {
 
 .qf-steps li {
   position: relative;
+  scroll-margin-top: 105px;
   display: flex;
   gap: 14px;
   padding: 0 0 16px 0;

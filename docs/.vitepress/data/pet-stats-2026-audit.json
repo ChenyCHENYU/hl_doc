@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "mode": "source_table_transcription",
+  "gameVerified": false,
+  "documents": [
+    {
+      "document": "【土】宠物图鉴.docx",
+      "sha256": "78445549a743053cd8195326e53c8b15467e395e9e767609dddc4241d11a3cab",
+      "tables": 2,
+      "dataTables": 1,
+      "namedRows": 71,
+      "emptyRows": 1,
+      "unassignedRows": [],
+      "element": "earth"
+    },
+    {
+      "document": "【木】宠物图鉴.docx",
+      "sha256": "4479154980e72747788d7d34fa1a4828fb1b9eb1222f90be1da8c7910029404d",
+      "tables": 1,
+      "dataTables": 1,
+      "namedRows": 61,
+      "emptyRows": 0,
+      "unassignedRows": [],
+      "element": "wood"
+    },
+    {
+      "document": "【水】宠物图鉴.docx",
+      "sha256": "1d7f826906d161fb06ee420ba71a95df7b4da268ecf73b246bc1fa21246577e5",
+      "tables": 2,
+      "dataTables": 1,
+      "namedRows": 78,
+      "emptyRows": 0,
+      "unassignedRows": [],
+      "element": "water"
+    },
+    {
+      "document": "【火】宠物图鉴.docx",
+      "sha256": "196324eb0ae830501267853515cf59602d1156d7afdddca193206c0c0eeb665f",
+      "tables": 2,
+      "dataTables": 1,
+      "namedRows": 70,
+      "emptyRows": 0,
+      "unassignedRows": [],
+      "element": "fire"
+    },
+    {
+      "document": "【金】宠物图鉴.docx",
+      "sha256": "071a7fe36a1cf486b2d11f7bdd29f0dcf302f2cfcd56df6c9ac48f27ef33fb95",
+      "tables": 4,
+      "dataTables": 2,
+      "namedRows": 56,
+      "emptyRows": 2,
+      "unassignedRows": [],
+      "element": "metal"
+    }
+  ],
+  "sourceRows": 336,
+  "entries": 336,
+  "mergedDuplicateRows": 0,
+  "byElement": {
+    "earth": 71,
+    "wood": 61,
+    "water": 78,
+    "fire": 70,
+    "metal": 56
+  },
+  "byStatus": {
+    "source_parsed": 310,
+    "needs_review": 26
+  },
+  "missingElements": [],
+  "issues": {
+    "attributes_missing": 25,
+    "growth3_missing": 26,
+    "growthHp_missing": 26,
+    "distribution_missing": 26,
+    "type_unconfirmed": 22,
+    "attributes_format": 1
+  },
+  "unassignedRows": 0
+}

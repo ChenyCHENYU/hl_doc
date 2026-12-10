@@ -6,4 +6,6 @@ aside: false
 
 # 地图与练级
 
+查地图编号或 NPC 出现的地图，可打开 [地图与 NPC 档案](/maps/atlas)。
+
 <TrainingMaps />
