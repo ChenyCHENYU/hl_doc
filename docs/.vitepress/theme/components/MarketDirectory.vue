@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import { useRoute } from "vitepress";
+import { computed, ref } from "vue";
+import { useRouter } from "vitepress";
+import { usePageQuery } from "../query-state";
 import { listings, merchants, type MarketListing } from "../../data/market";
 import ContactDetails from "./ContactDetails.vue";
 
 const section = ref<"listings" | "merchants">("listings");
-const route = useRoute();
 const keyword = ref("");
 const server = ref("");
 const kind = ref<MarketListing["kind"] | "">("");
@@ -50,20 +50,26 @@ function clearFilters() {
   selectedId.value = "";
 }
 
-function syncSelection() {
-  const params = new URLSearchParams(window.location.search);
-  const merchant = params.get("merchant");
-  const listing = params.get("listing");
-  if (merchant && byId.has(merchant)) {
-    selectMerchant(merchant);
-  } else {
-    switchSection("listings");
-    server.value = "";
-    if (listing && publishedListings.some(item => item.id === listing)) selectedId.value = listing;
-  }
-}
-onMounted(syncSelection);
-watch(() => route.query, syncSelection);
+usePageQuery(useRouter(), [section, selectedId, keyword, server, kind], {
+  keys: ["tab", "merchant", "listing", "q", "server", "kind"],
+  read(params) {
+    const merchant = params.get("merchant") ?? "";
+    const listing = params.get("listing") ?? "";
+    const hasMerchant = byId.has(merchant);
+    const hasListing = publishedListings.some(item => item.id === listing);
+    section.value = hasMerchant || (!hasListing && params.get("tab") === "merchants") ? "merchants" : "listings";
+    selectedId.value = hasMerchant ? merchant : hasListing ? listing : "";
+    keyword.value = params.get("q") ?? "";
+    server.value = servers.find(name => name === params.get("server")) ?? "";
+    kind.value = section.value === "listings" ? kinds.find(value => value === params.get("kind")) ?? "" : "";
+  },
+  write: () => ({
+    tab: section.value === "merchants" && !selectedId.value ? section.value : null,
+    merchant: section.value === "merchants" ? selectedId.value : null,
+    listing: section.value === "listings" ? selectedId.value : null,
+    q: keyword.value, server: server.value, kind: kind.value,
+  }),
+});
 </script>
 
 <template>

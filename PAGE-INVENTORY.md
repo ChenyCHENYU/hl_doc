@@ -13,7 +13,7 @@
 | 宠物 | `/pets/`、`/pets/:id`、`/pets/evolutions`、`/pets/prices` | 列表、搜索与系谱可打开弹窗；编号链接保留独立详情。宠物图统一衬底，原始数据和来源字段保留。价格表区分灵石和历史充值折算。 |
 | 物品 | `/items/`、`/items/shops` | 客户端物品说明和装备数值分开查。现录商店与历史新山宠店/客栈保留各自价格口径。 |
 | 地图 | `/maps/`、`/maps/atlas` | 已整理练级坐标和档案中的地图/NPC 所在图分开。后续补刷新点或掉落先核对区服。 |
-| 天关 | `/monsters/`、`/monsters/archive-2016` | 当前整理表与 2016 实测分开显示。旧表 78 关可查，新表 79–81 关的缺值保留为空。 |
+| 天关 | `/monsters/`、`/monsters/defence`、`/monsters/archive-2016` | 玩家宝典原稿记有 1–100 关守关怪物。2016 实测和攻防参数均止于第 78 关，另保留参数表 79–81 关的等级与铜人殿。 |
 | 官方帮助 | `/guide/`、`/guide/titles`、`/guide/wugong`、`/guide/cards/*`、`/guide/topics/*` | 由分类入口进入具体页签或专题。原来的 52 篇长专题和 24 个帮助卡片内容继续收录。 |
 | 文库 | `/guide/library/`、`/guide/library/:id` | 483 篇玩家原文及 Mission 宝典按原路径访问；支持从全局搜索直达正文标题或小节。 |
 | 资源 | `/guide/archive-index`、`/resources/`、`/museum/`、`/about/` | 源索引映射原件与站内落点。画廊支持大图切换并记录图片加载失败。历史工具资料仅编目。 |

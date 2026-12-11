@@ -14,7 +14,7 @@ const routes = [
   { glyph: "火", tone: "fire", title: "火属性任务", text: "查材料、限时事项与火行令路线。", url: "/quests/fire" },
   { glyph: "练", tone: "wood", title: "找练级地点", text: "对照新山各层坐标、怪物与风险。", url: "/maps/" },
   { glyph: "飞", tone: "gold", title: "升仙与入魔", text: "从凡人到五转，查下一阶所需条件。", url: "/quests/ascension" },
-  { glyph: "关", tone: "wood", title: "天关配装", text: "按关卡或怪物查看攻击与防御参考。", url: "/monsters/" },
+  { glyph: "关", tone: "wood", title: "天关配装", text: "按关卡或怪物查看攻击与防御参考。", url: "/monsters/defence" },
   { glyph: "养", tone: "gold", title: "宠物养成", text: "查询来源、系谱、重塑价格与标准属性。", url: "/pets/" },
   { glyph: "锻", tone: "fire", title: "进阶打造", text: "查满属性实操、五行锻造和招式系数。", url: "/advanced/" },
 ];

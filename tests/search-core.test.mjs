@@ -18,6 +18,8 @@ const catalog = JSON.parse(read("client-catalog.json"));
 const equipment = new Map(catalog.equipment.map((item) => [item.id, item]));
 const tower = JSON.parse(read("tower-defense.json"));
 const archivedTower = JSON.parse(read("tower-2016.json"));
+const roster = JSON.parse(read("tower-roster.json"));
+const rosterUrl = floor => `/monsters/?view=roster&floor=${floor}#百层天关`;
 const entries = [
   { title: "五转飞升详细攻略仙道", group: "文库", url: "/guide/library/bd-025", detail: "怎样飞升", aliases: ["五转"] },
   { title: "五转飞升条件", group: "攻略", url: "/quests/ascension#asc-stage-turn5", detail: "五转条件", aliases: ["飞五转"], primary: true },
@@ -51,11 +53,15 @@ const entries = [
     ].filter(Boolean).join(" · "),
   })),
   { title: "神木令 3 · 鲁鲁", group: "攻略", url: "/quests/wood#wood-step-3", detail: "青风原（68,39），取紫金葫芦并换灵之绿叶。" },
+  ...roster.map(row => ({
+    group: "天关", title: `天关 ${row.floor} · ${row.monsters.join("、")}`, detail: "玩家宝典守关记录",
+    aliases: [`天关${row.floor}`], url: rosterUrl(row.floor),
+  })),
   ...tower.map((row) => ({
     group: "天关", title: `天关 ${row.floor} · ${row.monster}`, detail: row.mode,
     text: row.defWater ? `水防 ${row.defWater}` : "",
     towerValues: { 水防: row.defWater, 敏捷: row.agi },
-    aliases: [`天关${row.floor}`], url: `/monsters/?floor=${row.floor}#天关防御参数表`,
+    aliases: [`天关${row.floor}`], url: `/monsters/defence?floor=${row.floor}#天关防御参数表`,
   })),
   ...archivedTower.defence.map((row) => ({
     group: "天关", title: `2016 天关 ${row.floor} · ${row.monster}`, detail: "历史档案",
@@ -88,21 +94,25 @@ test("spoken numbered quest searches resolve only the requested fire or water st
 });
 
 test("Arabic, full-width and Han floor numbers find the same known floor rather than nearby numbers", () => {
-  const modern = "/monsters/?floor=50#天关防御参数表";
+  const modern = "/monsters/defence?floor=50#天关防御参数表";
   const archived = "/monsters/archive-2016?floor=50";
   for (const query of ["天关 50", "第五十关", "天關 第五十層", "第５０關", "天关五〇"]) {
-    assert.deepEqual(search(query).map(({ url }) => url), [modern, archived, `${archived}&tab=damage`, "/maps/atlas?q=50"], query);
+    assert.deepEqual(search(query).map(({ url }) => url), [modern, rosterUrl(50), archived, `${archived}&tab=damage`, "/maps/atlas?q=50"], query);
   }
   assert.equal(search("2016 天关五十关")[0]?.url, archived);
   assert.ok(isDirectSearchMatch(search("第五十关")[0], "第五十关"));
-  assert.deepEqual(search("天关第九十九关"), []);
+  assert.equal(search("天关第九十九关")[0].url, rosterUrl(99));
+  assert.equal(search("天关第一百关")[0].url, rosterUrl(100));
+  assert.deepEqual(search("天关第101关"), []);
+  assert.deepEqual(search("天关第100关水防"), []);
+  assert.deepEqual(search("2016天关第99关"), []);
   assert.equal(compactSearchText("五色灵石"), "五色灵石");
 });
 
 test("a specific floor stat searches its own kind of record and exposes the matching value", () => {
   for (const query of ["第50关水防多少", "天关第五十层水系宠物防禦"]) {
     const results = search(query);
-    assert.equal(results[0]?.url, "/monsters/?floor=50#天关防御参数表", query);
+    assert.equal(results[0]?.url, "/monsters/defence?floor=50#天关防御参数表", query);
     assert.ok(results.every(({ url }) => !url.includes("tab=damage")));
     assert.ok(isDirectSearchMatch(results[0], query));
     assert.ok(searchExcerpt(results[0], query).includes("水防 5550"));

@@ -50,7 +50,8 @@ export const siteSections: SiteSection[] = [
     entries: [
       { title: "地图与练级", link: "/maps/", description: "新山回廊、玉洁桥和练级风险" },
       { title: "地图与 NPC 图册", link: "/maps/atlas", description: "按地图、编号和 NPC 查询历史位置索引" },
-      { title: "天关防御表", link: "/monsters/", description: "按关卡或怪物查伤害和防御参考" },
+      { title: "百层天关", link: "/monsters/", description: "查 1–100 关守关阵容与已收录的攻防数值" },
+      { title: "天关防御参数", link: "/monsters/defence", description: "按关卡核对怪物攻击与各系防御参考" },
       { title: "2016 天关档案", link: "/monsters/archive-2016", description: "1–78 关的历史防御参数、实测伤害与版本差异" },
     ],
   },

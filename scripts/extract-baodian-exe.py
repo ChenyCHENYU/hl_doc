@@ -15,6 +15,9 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 
+from library_pet_links import PetLinks
+from library_tables import article_lines, bilingual_article, defence_article, forging_article, solo_tower, tower_article
+
 ROOT = Path(__file__).resolve().parent.parent
 EXE = Path("/Users/cheny/play/东哥定制全套服务/东哥定制全套服务/幻灵玩家宝典.exe")
 OUT = ROOT / "docs" / "guide" / "library"
@@ -329,6 +332,8 @@ def enrich_block(b: str) -> str:
     return "\n".join(out)
 
 
+pets = {pet["name"]: pet["id"] for pet in json.loads((DATA / "pet-codex.json").read_text())}
+pet_links = PetLinks(pets)
 THRESHOLD = max(8, len(raw_pages) // 8)
 OUT.mkdir(parents=True, exist_ok=True)
 for old in OUT.glob("lib-*.md"):
@@ -349,9 +354,27 @@ for idx, ((title, html), blocks) in enumerate(zip(raw_pages, all_blocks), start=
             if len(plain) < 2 or not is_clean_line(plain):
                 continue
         body.append(enrich_block(b) if not structured else b)
+    # These source articles encode records with BRs. Physical HTML newlines
+    # can split a single name or row, and the generic forum cleaner drops rows.
+    structured_article = title in {
+        "单人“百层天关”怪物分布", "天关挂机的人防和人敏(理论版,待验证)", "金光刀锻造纯攻刀的数据、攻略",
+    } or "美服所有宠物的中英文对照表" in html.decode("gbk", "replace")
+    if structured_article:
+        lines = article_lines(html.decode("gbk"))
+        if title == "单人“百层天关”怪物分布":
+            roster = solo_tower(lines)
+            (DATA / "tower-roster.json").write_text(json.dumps(roster, ensure_ascii=False, indent=2) + "\n", "utf-8")
+            body = tower_article(roster, pets)
+        elif title.startswith("天关挂机的人防"):
+            body = defence_article(lines, pets)
+        elif title.startswith("金光刀锻造"):
+            body = forging_article(lines)
+        else:
+            title = "美服宠物与物品中英文对照表"
+            body = bilingual_article(lines, pets)
     if len(body) < 3:
         continue
-    if title and body and title[:10] in body[0]:
+    if not structured_article and title and body and title[:10] in body[0]:
         body = body[1:]
     cat = categorize(title)
     slug = f"lib-{idx:03d}"
@@ -364,32 +387,8 @@ for idx, ((title, html), blocks) in enumerate(zip(raw_pages, all_blocks), start=
     ]
     body_md = "\n\n".join(body)
 
-    import json as _json
-    codex_names = None
-    try:
-        codex_names = {e["name"]: e["id"] for e in _json.load(open(DATA / "pet-codex.json"))}
-    except Exception:
-        codex_names = {}
-
-    def autolink(text: str) -> str:
-        linked = set()
-        lines = text.split("\n")
-        for idx, ln in enumerate(lines):
-            if ln.startswith(("#", "|", "<", ">", ":::", "```", "[")):
-                continue
-            for name, pid in codex_names.items():
-                if name in linked or len(name) < 2 or name not in ln:
-                    continue
-                if f"]({name})" in ln or f"[{name}]" in ln:
-                    linked.add(name)
-                    continue
-                lines[idx] = ln = ln.replace(name, f"[{name}](/pets/{pid})", 1)
-                linked.add(name)
-                if len(linked) >= 40:
-                    break
-        return "\n".join(lines)
-
-    body_md = autolink(body_md)
+    if not structured_article:
+        body_md = pet_links.link(body_md, limit=len(pets), skip=("#", "|", "<", ">", ":::", "```", "["))
     md.append(body_md)
 
     md.append('\n<div class="lib-nav">\n  <span class="lib-prev-slot"></span>\n  <a href="/guide/library/" class="lib-nav-home">返回文库</a>\n  <span class="lib-next-slot"></span>\n</div>\n')

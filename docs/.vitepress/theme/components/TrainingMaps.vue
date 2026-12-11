@@ -9,7 +9,7 @@ import { trainingAreas as areas } from "../../data/training-maps";
     <nav class="map-nav" aria-label="本页地图">
       <a v-for="area in areas" :key="area.id" :href="`#${area.id}`">新山{{ area.tier }}</a>
       <a href="#ice-crystal">玉洁桥</a>
-      <a href="/monsters/#天关防御参数表">天关防御表 ↗</a>
+      <a href="/monsters/defence">天关防御表 ↗</a>
     </nav>
 
     <section v-for="area in areas" :key="area.id" class="map-area">

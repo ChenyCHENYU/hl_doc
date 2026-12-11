@@ -68,7 +68,7 @@ const oldHref = computed(() => {
   for (const [key, value] of Object.entries(comparisonParams())) if (value) params.set(key, value);
   return withBase(`/monsters/archive-2016?${params}#历史原表`);
 });
-const currentHref = computed(() => withBase(`/monsters/?${new URLSearchParams({ floor: selected.value.identity.floor })}#天关防御参数表`));
+const currentHref = computed(() => withBase(`/monsters/defence?${new URLSearchParams({ floor: selected.value.identity.floor })}#天关防御参数表`));
 const explanation = computed(() => {
   const delta = active.value.delta;
   if (delta === null) return "缺少可配对数值，不计算差值。";

@@ -15,6 +15,8 @@ import json
 import re
 from pathlib import Path
 
+from library_pet_links import PetLinks
+
 ROOT = Path(__file__).resolve().parent.parent
 PLAY = Path("/Users/cheny/play/▲幻灵游侠优化资源▲/▲幻灵游侠优化资源▲/幻灵7大宝典")
 OUT = ROOT / "docs" / "guide" / "library"
@@ -100,7 +102,7 @@ def clean_lines(lines: list[str]) -> list[str]:
 
 # ── 正文精修：词条加粗 / 数值加粗 / 编号成列 / 提示容器 / 超长段拆句 ──
 TERM_RE = re.compile(r"^([^，。；：:！？\s]{1,8})[：:]\s*(.{4,})$")
-NUM_ITEM_RE = re.compile(r"^(\d{1,2})[、.．)）]\s*(.+)$")
+NUM_ITEM_RE = re.compile(r"^(\d{1,3})[、.．)）]\s*(.+)$")
 TIP_RE = re.compile(r"^(PS|ps|注意|提示|提醒|切记)")
 
 
@@ -119,7 +121,7 @@ def enrich_bd(lines):
     def flush_ol():
         nonlocal ol
         if ol:
-            out.append("\n".join(f"{i}. {t}" for i, t in enumerate(ol, 1)))
+            out.append("\n".join(f"{number}. {text}" for number, text in ol))
             ol = []
 
     for raw in lines:
@@ -133,46 +135,30 @@ def enrich_bd(lines):
             continue
         m = NUM_ITEM_RE.match(t)
         if m:
-            ol.append(bold_nums(m.group(2)))
+            number = int(m.group(1))
+            if ol and number != ol[-1][0] + 1:
+                flush_ol()
+                # Markdown merges adjacent lists even across blank lines.
+                out.append("<!-- 分段编号 -->")
+            ol.append((number, bold_nums(m.group(2))))
             continue
         flush_ol()
         tm = TERM_RE.match(t)
-        if tm:
-            tail = tm.group(2)
-            if len(tail) > 150:
-                import re as _re
-                parts = [q for q in _re.split(r"(?<=[。！？；])", tail) if q.strip()]
-                buf = ""
-                for q in parts:
-                    if len(buf) + len(q) > 110 and buf:
-                        out.append(f"**{tm.group(1)}**：{bold_nums(buf)}" if buf is parts[0] else bold_nums(buf))
-                        buf = q
-                    else:
-                        buf += q
-                if buf:
-                    out.append(bold_nums(buf))
-            else:
-                out.append(f"**{tm.group(1)}**：{bold_nums(tail)}")
-            continue
-        # 数值流水（锻造记录等：数字密、句读少）→ 等宽代码块
-        if len(t) > 120 and len(re.findall(r"\d{2,5}", t)) >= 6 and t.count("。") <= 1:
-            out.append("```\n" + t + "\n```")
-            continue
-        # 超长段按句拆分（150 字以上）
-        if len(t) > 150:
-            import re as _re
-            parts = [p for p in _re.split(r"(?<=[。！？；])", t) if p.strip()]
-            buf = ""
-            for p in parts:
-                if len(buf) + len(p) > 110 and buf:
-                    out.append(bold_nums(buf))
-                    buf = p
-                else:
-                    buf += p
-            if buf:
-                out.append(bold_nums(buf))
-            continue
-        out.append(bold_nums(t))
+        text = tm.group(2) if tm else t
+        paragraphs = [text]
+        if len(text) > 150:
+            paragraphs = []
+            chunk = ""
+            for sentence in re.split(r"(?<=[。！？；])", text):
+                if chunk and len(chunk) + len(sentence) > 110:
+                    paragraphs.append(chunk)
+                    chunk = ""
+                chunk += sentence
+            if chunk:
+                paragraphs.append(chunk)
+        for index, paragraph in enumerate(paragraphs):
+            label = f"**{tm.group(1)}**：" if tm and index == 0 else ""
+            out.append(label + bold_nums(paragraph))
     flush_ol()
     if tips:
         out.append("::: info 玩家提示\n" + "\n".join(f"- {t}" for t in tips) + "\n:::")
@@ -205,12 +191,8 @@ def categorize(title: str, first_line: str) -> str:
 
 
 def main():
-    codex_names = {}
-    try:
-        codex = json.load(open(DATA / "pet-codex.json"))
-        codex_names = {e["name"]: e["id"] for e in codex if len(e["name"]) >= 2}
-    except Exception:
-        pass
+    pets = json.loads((DATA / "pet-codex.json").read_text())
+    pet_links = PetLinks({pet["name"]: pet["id"] for pet in pets})
 
     # ── 现有文库的去重集（只认基础 lib-*，bd-* 是本脚本自身产物会重建）──
     existing = json.load(open(DATA / "library.json"))
@@ -260,19 +242,7 @@ def main():
         paras = enrich_bd([escape_md(l) for l in e["content"]])
         body_md = "\n\n".join(paras)
 
-        linked = set()
-        lines = body_md.split("\n")
-        for i, ln in enumerate(lines):
-            if len(linked) >= 120:
-                break
-            if ln.startswith(("\\", "#", "|", "<", ">", "`", "[")):
-                continue
-            for pname, pid in codex_names.items():
-                if pname in linked or pname not in ln:
-                    continue
-                lines[i] = ln = ln.replace(pname, f"[{pname}](/pets/{pid})", 1)
-                linked.add(pname)
-        body_md = "\n".join(lines)
+        body_md = pet_links.link(body_md, limit=120, skip=("\\", "#", "|", "<", ">", "`", "["))
 
         md = (
             f"---\ntitle: {json.dumps(e['title'], ensure_ascii=False)}"

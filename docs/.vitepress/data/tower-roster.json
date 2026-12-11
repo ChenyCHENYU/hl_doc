@@ -1,0 +1,942 @@
+[
+  {
+    "floor": 1,
+    "level": 50,
+    "monsters": [
+      "厚皮鳄"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 2,
+    "level": 100,
+    "monsters": [
+      "硬骨鳄"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 3,
+    "level": 150,
+    "monsters": [
+      "欢欢熊"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 4,
+    "level": 200,
+    "monsters": [
+      "密密熊"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 5,
+    "level": 250,
+    "monsters": [
+      "凤舞"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 6,
+    "level": 300,
+    "monsters": [
+      "独行"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 7,
+    "level": 350,
+    "monsters": [
+      "兰荫荫"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 8,
+    "level": 400,
+    "monsters": [
+      "跷跷鼠"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 9,
+    "level": 450,
+    "monsters": [
+      "橡皮鼠"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 10,
+    "level": 500,
+    "monsters": [
+      "阿泰"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 11,
+    "level": 550,
+    "monsters": [
+      "阿达"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 12,
+    "level": 600,
+    "monsters": [
+      "阿斗"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 13,
+    "level": 650,
+    "monsters": [
+      "摇爷"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 14,
+    "level": 700,
+    "monsters": [
+      "愣头青"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 15,
+    "level": 750,
+    "monsters": [
+      "迷惑"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 16,
+    "level": 800,
+    "monsters": [
+      "迷茫"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 17,
+    "level": 850,
+    "monsters": [
+      "小妖"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 18,
+    "level": 900,
+    "monsters": [
+      "阿泰"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 19,
+    "level": 950,
+    "monsters": [
+      "阿达"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 20,
+    "level": 1000,
+    "monsters": [
+      "阿斗"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 21,
+    "level": 1000,
+    "monsters": [
+      "厚皮鳄"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 22,
+    "level": 1050,
+    "monsters": [
+      "硬骨鳄"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 23,
+    "level": 1100,
+    "monsters": [
+      "乐乐雄"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 24,
+    "level": 1150,
+    "monsters": [
+      "蜜蜜熊"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 25,
+    "level": 1200,
+    "monsters": [
+      "凤舞"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 26,
+    "level": 1250,
+    "monsters": [
+      "独行"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 27,
+    "level": 1300,
+    "monsters": [
+      "兰萌萌"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 28,
+    "level": 1350,
+    "monsters": [
+      "跷跷鼠"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 29,
+    "level": 1400,
+    "monsters": [
+      "橡皮鼠"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 30,
+    "level": 1450,
+    "monsters": [
+      "阿泰"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 31,
+    "level": 1500,
+    "monsters": [
+      "阿达"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 32,
+    "level": 1550,
+    "monsters": [
+      "阿斗"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 33,
+    "level": 1600,
+    "monsters": [
+      "摇爷"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 34,
+    "level": 1650,
+    "monsters": [
+      "愣头青"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 35,
+    "level": 1700,
+    "monsters": [
+      "迷惑"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 36,
+    "level": 1750,
+    "monsters": [
+      "迷茫"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 37,
+    "level": 1800,
+    "monsters": [
+      "小妖"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 38,
+    "level": 1850,
+    "monsters": [
+      "露露鸟"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 39,
+    "level": 1900,
+    "monsters": [
+      "努努鸟"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 40,
+    "level": 2000,
+    "monsters": [
+      "嘟嘟鸟"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 41,
+    "level": 2050,
+    "monsters": [
+      "大刀"
+    ],
+    "element": "土",
+    "note": "人防大约要3100不掉血"
+  },
+  {
+    "floor": 42,
+    "level": 2100,
+    "monsters": [
+      "中刀"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 43,
+    "level": 2150,
+    "monsters": [
+      "黛刀"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 44,
+    "level": 2200,
+    "monsters": [
+      "骑士龟"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 45,
+    "level": 2250,
+    "monsters": [
+      "铁甲龟"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 46,
+    "level": 2300,
+    "monsters": [
+      "匆匆"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 47,
+    "level": 2350,
+    "monsters": [
+      "西皮"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 48,
+    "level": 2400,
+    "monsters": [
+      "旺旺"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 49,
+    "level": 2450,
+    "monsters": [
+      "拽刺头"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 50,
+    "level": 2500,
+    "monsters": [
+      "呆刺头"
+    ],
+    "element": "金",
+    "note": ""
+  },
+  {
+    "floor": 51,
+    "level": 2550,
+    "monsters": [
+      "酷毙象"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 52,
+    "level": 2600,
+    "monsters": [
+      "衰呆象"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 53,
+    "level": 2650,
+    "monsters": [
+      "迷你象"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 54,
+    "level": 2700,
+    "monsters": [
+      "草莽兔"
+    ],
+    "element": "土",
+    "note": "人防约3300不掉血"
+  },
+  {
+    "floor": 55,
+    "level": 2750,
+    "monsters": [
+      "御林免"
+    ],
+    "element": "土",
+    "note": ""
+  },
+  {
+    "floor": 56,
+    "level": 2800,
+    "monsters": [
+      "红刀"
+    ],
+    "element": "水",
+    "note": "人防大约要4300不掉血"
+  },
+  {
+    "floor": 57,
+    "level": 2850,
+    "monsters": [
+      "绿甲"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 58,
+    "level": 2900,
+    "monsters": [
+      "蓝牙"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 59,
+    "level": 2950,
+    "monsters": [
+      "白毛象"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 60,
+    "level": 3000,
+    "monsters": [
+      "懒懒象"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 61,
+    "level": 3050,
+    "monsters": [
+      "戛戛"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 62,
+    "level": 3100,
+    "monsters": [
+      "欧欧"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 63,
+    "level": 3150,
+    "monsters": [
+      "鲁鲁"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 64,
+    "level": 3200,
+    "monsters": [
+      "淘淘"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 65,
+    "level": 3250,
+    "monsters": [
+      "蒙蒙"
+    ],
+    "element": "木",
+    "note": ""
+  },
+  {
+    "floor": 66,
+    "level": 3300,
+    "monsters": [
+      "盈盈"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 67,
+    "level": 3350,
+    "monsters": [
+      "琳琳"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 68,
+    "level": 3400,
+    "monsters": [
+      "珍珍"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 69,
+    "level": 3450,
+    "monsters": [
+      "工兵蚁"
+    ],
+    "element": "土",
+    "note": "人防大约要6000不掉血"
+  },
+  {
+    "floor": 70,
+    "level": 3500,
+    "monsters": [
+      "羽衣"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 71,
+    "level": 3550,
+    "monsters": [
+      "霓裳"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 72,
+    "level": 3600,
+    "monsters": [
+      "灵衫"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 73,
+    "level": 3650,
+    "monsters": [
+      "粉衣仙子"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 74,
+    "level": 3700,
+    "monsters": [
+      "绿衣仙子"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 75,
+    "level": 3750,
+    "monsters": [
+      "白衣仙子"
+    ],
+    "element": "水",
+    "note": ""
+  },
+  {
+    "floor": 76,
+    "level": 3800,
+    "monsters": [
+      "嗷日犬"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 77,
+    "level": 3850,
+    "monsters": [
+      "追影犬"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 78,
+    "level": 3900,
+    "monsters": [
+      "啮风犬"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 79,
+    "level": 3950,
+    "monsters": [
+      "堕落天狼"
+    ],
+    "element": "火",
+    "note": "人防至少8000"
+  },
+  {
+    "floor": 80,
+    "level": 4000,
+    "monsters": [
+      "奇变天狼"
+    ],
+    "element": "火",
+    "note": ""
+  },
+  {
+    "floor": 81,
+    "level": 4050,
+    "monsters": [
+      "幻变天狼",
+      "拂叶鸠",
+      "乌漆龙"
+    ],
+    "element": "",
+    "note": "此关起打3战过1关"
+  },
+  {
+    "floor": 82,
+    "level": 4100,
+    "monsters": [
+      "拂叶鸠",
+      "刚雷狒",
+      "羽衣"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 83,
+    "level": 4150,
+    "monsters": [
+      "浴露鸠",
+      "吼雷狒",
+      "霓裳"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 84,
+    "level": 4200,
+    "monsters": [
+      "觅雾鸠",
+      "奔雷狒",
+      "灵衫"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 85,
+    "level": 4250,
+    "monsters": [
+      "雪凤凰",
+      "中岳神猿",
+      "粉衣仙子"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 86,
+    "level": 4300,
+    "monsters": [
+      "火凤凰",
+      "西岳神猿",
+      "绿衣仙子"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 87,
+    "level": 4350,
+    "monsters": [
+      "蓝凤凰",
+      "东岳神猿",
+      "白衣仙子"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 88,
+    "level": 4400,
+    "monsters": [
+      "刚雷狒",
+      "乌漆龙",
+      "嗷日犬"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 89,
+    "level": 4450,
+    "monsters": [
+      "吼雷狒",
+      "黄金龙",
+      "追影犬"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 90,
+    "level": 4500,
+    "monsters": [
+      "奔雷狒"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 91,
+    "level": 4550,
+    "monsters": [
+      "中岳神猿",
+      "黑龙使",
+      "堕落天狼"
+    ],
+    "element": "",
+    "note": "天狼需要防御至少9350"
+  },
+  {
+    "floor": 92,
+    "level": 4600,
+    "monsters": [
+      "西岳神猿",
+      "黄龙使",
+      "奇变天狼"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 93,
+    "level": 4650,
+    "monsters": [
+      "东岳神猿",
+      "青龙使",
+      "幻变天狼"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 94,
+    "level": 4700,
+    "monsters": [
+      "黑漆龙",
+      "羽衣",
+      "拂叶鸠"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 95,
+    "level": 4750,
+    "monsters": [
+      "黄金龙",
+      "霓裳",
+      "浴露鸠"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 96,
+    "level": 4800,
+    "monsters": [
+      "暴蓝龙",
+      "灵衫",
+      "觅雾鸠"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 97,
+    "level": 4850,
+    "monsters": [
+      "黑龙使",
+      "粉衣仙子",
+      "雪凤凰"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 98,
+    "level": 4900,
+    "monsters": [
+      "黄龙使",
+      "绿衣仙子",
+      "火凤凰"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 99,
+    "level": 4950,
+    "monsters": [
+      "青龙使",
+      "白衣仙子",
+      "蓝凤凰"
+    ],
+    "element": "",
+    "note": ""
+  },
+  {
+    "floor": 100,
+    "level": 8000,
+    "monsters": [
+      "至尊宝",
+      "红发妖姬",
+      "幻云兽",
+      "火妖精",
+      "赤龙"
+    ],
+    "element": "",
+    "note": ""
+  }
+]

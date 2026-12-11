@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useRouter } from "vitepress";
+import { usePageQuery } from "../query-state";
 import codex from "../../data/pet-codex.json";
 import { buildEvolutionGraph, computeLineages, EVO_ELEMENTS, type EvoPet, type Lineage } from "../evolution";
 import PetArt from "./PetArt.vue";
@@ -7,17 +9,23 @@ import PetQuickView from "./PetQuickView.vue";
 
 const all = computeLineages(codex as EvoPet[]);
 const special = buildEvolutionGraph(codex as EvoPet[]).edges.filter((edge) => edge.kind === "historical_special");
-const TABS = ["全部", "金", "木", "水", "火", "土"];
-const active = ref("全部");
+const tabs = [{ code: "", label: "全部" }, ...Object.entries(EVO_ELEMENTS).map(([code, { label }]) => ({ code, label }))];
+const active = ref("");
 const keyword = ref("");
+usePageQuery(useRouter(), [active, keyword], {
+  keys: ["element", "q"],
+  read(params) {
+    const element = params.get("element") ?? "";
+    active.value = Object.hasOwn(EVO_ELEMENTS, element) ? element : "";
+    keyword.value = params.get("q") ?? "";
+  },
+  write: () => ({ element: active.value, q: keyword.value }),
+});
 const quickView = ref<InstanceType<typeof PetQuickView> | null>(null);
 
 const shown = computed<Lineage[]>(() => {
   let list = all;
-  if (active.value !== "全部") {
-    const code = Object.entries(EVO_ELEMENTS).find(([, v]) => v.label === active.value)?.[0];
-    if (code) list = list.filter((l) => l.element === code);
-  }
+  if (active.value) list = list.filter(l => l.element === active.value);
   const k = keyword.value.trim();
   if (k) {
     list = list.filter((l) => l.chain.some((p) => p.name.includes(k)));
@@ -25,9 +33,8 @@ const shown = computed<Lineage[]>(() => {
   return list;
 });
 const shownSpecial = computed(() => {
-  const element = Object.entries(EVO_ELEMENTS).find(([, value]) => value.label === active.value)?.[0];
   const k = keyword.value.trim();
-  return special.filter((edge) => (!element || edge.from.element === element)
+  return special.filter((edge) => (!active.value || edge.from.element === active.value)
     && (!k || edge.from.name.includes(k) || edge.targetName.includes(k)));
 });
 const shownPetIds = computed(() => Array.from(new Set([
@@ -48,15 +55,15 @@ function tier(i: number, len: number): string {
     <div class="pc-toolbar">
       <div class="pc-tabs">
         <button
-          v-for="t in TABS"
-          :key="t"
+          v-for="tab in tabs"
+          :key="tab.code"
           class="pc-tab"
           type="button"
-          :aria-pressed="active === t"
-          :class="{ active: active === t }"
-          @click="active = t"
+          :aria-pressed="active === tab.code"
+          :class="{ active: active === tab.code }"
+          @click="active = tab.code"
         >
-          {{ t }}
+          {{ tab.label }}
         </button>
       </div>
       <input v-model="keyword" class="item-search pc-search" type="search" placeholder="按宠物名搜系谱（如：狼 / 晶刚）" aria-label="按宠物名筛选系谱" />

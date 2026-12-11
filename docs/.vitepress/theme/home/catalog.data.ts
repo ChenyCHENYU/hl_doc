@@ -1,7 +1,7 @@
 import { defineLoader } from "vitepress";
 import codex from "../../data/pet-codex.json" with { type: "json" };
 import library from "../../data/library.json" with { type: "json" };
-import tower from "../../data/tower-defense.json" with { type: "json" };
+import tower from "../../data/tower-roster.json" with { type: "json" };
 import attributes from "../../data/pet-stats-2026.json" with { type: "json" };
 import gallery from "../../data/gallery.json" with { type: "json" };
 import { items } from "../../data/items.ts";

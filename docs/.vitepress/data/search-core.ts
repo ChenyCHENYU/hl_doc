@@ -82,7 +82,7 @@ const defenceField = "([金木水火土](?:系)?(?:宠(?:物)?)?(?:防御|防)|�
 const stepPhrase = new RegExp(`^([火水木])(?:(?:属性)?任务第?${ordinal}(?:步|关)?|行令第?${ordinal}(?:步|号)?)$|^神木令第?${ordinal}(?:步|号)?$`);
 const floorPhrase = new RegExp(`^(?:(2016)天关|天关)?第?${ordinal}(?:关|层)?${defenceField}?$`);
 
-function readOrdinal(value: string): number {
+export function readOrdinal(value: string): number {
   if (/^\d+$/.test(value)) return Number(value);
   const digits = value.replaceAll("〇", "零").replaceAll("两", "二");
   if (/^[零一二三四五六七八九]{1,3}$/.test(digits)) {
@@ -179,6 +179,7 @@ function intentScore(item: IndexedEntry, intent: SearchIntent | undefined): numb
     const historical = item.entry.url.startsWith("/monsters/archive-2016");
     if (item.entry.group === "天关" && item.aliases.includes(`天关${floor}`)) {
       const damage = item.entry.url.includes("tab=damage");
+      if (item.entry.url.includes("view=roster")) return !intent.archive && !intent.field ? (intent.number >= 79 ? 360 : 340) : 0;
       if (intent.field && !item.entry.towerValues?.[intent.field]) return 0;
       if (intent.field === "最大伤害") return damage ? 375 : 0;
       return !intent.archive && !historical ? 350 : historical ? 315 : 0;

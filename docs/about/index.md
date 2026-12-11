@@ -24,7 +24,7 @@ import { data } from "../.vitepress/theme/home/catalog.data";
 | 2.5 客户端帮助与公开配置 | [游戏内宝典](/guide/)、[物品大全](/items/)、[地图与 NPC](/maps/atlas) |
 | 《幻灵玩家宝典 V1.0》和游戏内新编宝典 | [玩家文库](/guide/library/) |
 | 玩家图鉴、重塑价格表与 2026 图鉴文稿 | [宠物图鉴](/pets/)及[重塑价格](/pets/prices) |
-| 玩家优化资料包、任务原文与实操文稿 | [任务攻略](/quests/)、[养成进阶](/advanced/)、[天关防御表](/monsters/) |
+| 玩家优化资料包、任务原文与实操文稿 | [任务攻略](/quests/)、[养成进阶](/advanced/)、[天关防御表](/monsters/defence) |
 | [幻灵游侠官方指南](https://hl.99.com/guide/) | 交叉校验版本与规则 |
 
 完整对照、历史差异及待核项目可查[资料源索引](/guide/archive-index)。

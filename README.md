@@ -21,6 +21,7 @@ pnpm preview
 | 物品条目 | 游戏客户端 `ini/ItemNote.ini`（GBK） | `pnpm extract:items` 重建 `docs/.vitepress/data/items.ts` |
 | 帮助目录 | 客户端 `help/guide.js` | 手工维护 `docs/.vitepress/data/helpToc.ts` |
 | 客户端装备、货架、地图与 NPC | 本地客户端公开配置及资料码表 | `python3 scripts/extract-client-catalog.py` 重建 `client-catalog.json` |
+| 百层天关守关阵容 | 《幻灵玩家宝典》单人百层原稿，按 HTML 原始行读取 100 关 | 重建玩家文库时同步生成 `tower-roster.json` 和原稿对照页 |
 | 历史天关 | 2016 实测工作簿的 XLSX 副本 | `python3 scripts/extract-tower-archive.py <xlsx 副本路径>` 重建 `tower-2016.json` |
 | 宠物规则 | 客户端 `help/help06/10.htm` | 手工维护 `docs/.vitepress/data/pets.ts` |
 | 宠物图片 | `EXCEL文件/宠物图鉴.xlsx` 内嵌 310 图 | `python3 scripts/extract-pet-images.py` 重建 `assets/hl/pets/` + `data/pet-images.json` |

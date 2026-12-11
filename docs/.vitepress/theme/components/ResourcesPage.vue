@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
+import { useRouter } from "vitepress";
+import { usePageQuery } from "../query-state";
 import { assetUrl } from "../assets";
 import catalog from "../../data/resource-catalog.json";
 import gallery from "../../data/gallery.json";
@@ -26,6 +28,15 @@ const items = gallery as GalleryItem[];
 const STATUS_TABS = ["全部", "已上线", "仅编目", "史料收录", "不收录"];
 const activeStatus = ref("全部");
 const keyword = ref("");
+usePageQuery(useRouter(), [activeStatus, keyword], {
+  keys: ["status", "q"],
+  read(params) {
+    const status = params.get("status") ?? "";
+    activeStatus.value = STATUS_TABS.includes(status) ? status : "全部";
+    keyword.value = params.get("q") ?? "";
+  },
+  write: () => ({ status: activeStatus.value === "全部" ? null : activeStatus.value, q: keyword.value }),
+});
 const activeImage = ref(-1);
 const lightbox = computed(() => items[activeImage.value]);
 const galleryDialog = ref<HTMLDialogElement | null>(null);
@@ -35,7 +46,7 @@ const missingSkins = ref(new Set<string>());
 const destinations: Record<string, string> = {
   "幻灵7大宝典/": "/guide/library/",
   "【2026五系图鉴大全】/": "/pets/",
-  "天关防御参数.xlsx": "/monsters/",
+  "天关防御参数.xlsx": "/monsters/defence",
   "重塑宠物价格.xlsx": "/pets/prices",
   "宠物进化表2026.png": "/advanced/charts#evolution-2026",
   "招系数排名.png": "/advanced/charts#skill-coefficients",
@@ -177,7 +188,7 @@ function src(item: GalleryItem): string {
       </ul>
     </section>
 
-    <dialog ref="galleryDialog" class="gallery-dialog" aria-labelledby="gallery-title" @close="afterClose" @click.self="galleryDialog?.close()" @keydown.left.prevent="moveImage(-1)" @keydown.right.prevent="moveImage(1)">
+    <dialog ref="galleryDialog" class="gallery-dialog" :aria-labelledby="lightbox ? 'gallery-title' : undefined" @close="afterClose" @click.self="galleryDialog?.close()" @keydown.left.prevent="moveImage(-1)" @keydown.right.prevent="moveImage(1)">
       <div v-if="lightbox" class="gallery-dialog-inner">
         <header><h2 id="gallery-title" class="ignore-header">{{ lightbox.label }}</h2><button autofocus type="button" @click="galleryDialog?.close()">关闭</button></header>
         <RetryImage

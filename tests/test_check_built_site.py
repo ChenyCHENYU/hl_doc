@@ -14,6 +14,26 @@ spec.loader.exec_module(audit)
 
 
 class SiteAuditTests(unittest.TestCase):
+    def test_page_structure_requires_unique_heading_ids_and_resolvable_labels(self):
+        def check(markup):
+            return audit.check_page_structure({'/resources/index.html': audit.Page(markup)})
+        self.assertFalse(check('<h1 id="a">资源</h1><p id="b"></p><nav aria-labelledby="a b"></nav>'))
+        self.assertEqual(len(check('<h1 id="a"></h1><h1 id="a"></h1><nav aria-describedby="missing"></nav>')), 3)
+
+    def test_sidebar_detects_duplicate_selections_and_ignores_other_navigation(self):
+        def audit_links(links):
+            body = '<nav id="VPSidebarNav">' + ''.join(
+                f'<div class="VPSidebarItem is-link {marker}"><a href="{href}" {aria}>选项</a></div>'
+                for href, marker, aria in links
+            ) + '</nav><nav><a href="/monsters/" aria-current="page">面包屑</a></nav>'
+            page = '/monsters/index.html'
+            return audit.check_sidebar({page: audit.Page(body)}, {page, '/monsters/defence.html'})
+        current = ('/monsters/', 'is-active', 'aria-current="page"')
+        self.assertFalse(audit_links([current, ('/monsters/defence', '', '')]))
+        self.assertTrue(audit_links([current, ('/monsters/?view=defence', 'is-active', '')]))
+        self.assertTrue(audit_links([('/monsters/', '', 'aria-current="page"')]))
+        self.assertTrue(audit_links([('/monsters/', 'is-active', '')]))
+
     def test_accepts_same_page_anchors_extensionless_paths_and_relative_assets(self):
         pages = {
             '/guide/index.html': audit.Page('''

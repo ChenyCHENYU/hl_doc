@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { useRoute } from "vitepress";
 import library from "../../data/library.json";
 
 interface LibEntry {
@@ -9,6 +10,7 @@ interface LibEntry {
 }
 
 const props = defineProps<{ cat: string; topic: string }>();
+const route = useRoute();
 
 const STATIC: Record<string, { label: string; href: string }[]> = {
   人物相关: [
@@ -21,7 +23,7 @@ const STATIC: Record<string, { label: string; href: string }[]> = {
     { label: "重塑价格表", href: "/pets/prices" },
   ],
   战斗相关: [
-    { label: "天关防御参数表", href: "/monsters/" },
+    { label: "天关防御参数表", href: "/monsters/defence" },
     { label: "招系数排名图表", href: "/advanced/charts" },
   ],
   帮派相关: [
@@ -48,7 +50,6 @@ const KEYWORDS: Record<string, string[]> = {
 
 const relatedLib = computed(() => {
   const kws = KEYWORDS[props.cat] ?? [];
-  const topicChars = new Set(props.topic.split(""));
   return (library as LibEntry[])
     .map((e) => {
       let score = 0;
@@ -59,10 +60,12 @@ const relatedLib = computed(() => {
     .filter((x) => x.score >= 3)
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
-    .map((x) => ({ label: `文库 · ${x.e.title.slice(0, 16)}`, href: `/guide/library/${x.e.slug}` }));
+    .map((x) => ({ label: `文库 · ${x.e.title}`, href: `/guide/library/${x.e.slug}` }));
 });
 
-const all = computed(() => [...(STATIC[props.cat] ?? []), ...relatedLib.value]);
+const pagePath = (path: string) => path.replace(/\.html$/, "").replace(/\/$/, "");
+const all = computed(() => [...(STATIC[props.cat] ?? []), ...relatedLib.value]
+  .filter(entry => pagePath(entry.href) !== pagePath(route.path)));
 </script>
 
 <template>
@@ -71,7 +74,7 @@ const all = computed(() => [...(STATIC[props.cat] ?? []), ...relatedLib.value]);
     <div class="tr-grid">
       <a v-for="r in all" :key="r.href + r.label" :href="r.href" class="tr-link">
         <span>{{ r.label }}</span>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14M12 5l7 7-7 7" />
         </svg>
       </a>
@@ -96,7 +99,7 @@ const all = computed(() => [...(STATIC[props.cat] ?? []), ...relatedLib.value]);
 
 .tr-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
   gap: 8px;
 }
 
@@ -120,6 +123,7 @@ const all = computed(() => [...(STATIC[props.cat] ?? []), ...relatedLib.value]);
   color: var(--vp-c-brand-1);
   transform: translateY(-1px);
 }
+.tr-link span { overflow-wrap: anywhere; }
 
 .tr-link svg {
   flex-shrink: 0;

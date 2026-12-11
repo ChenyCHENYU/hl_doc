@@ -10,7 +10,7 @@ import MapAtlas from '../.vitepress/theme/components/MapAtlas.vue'
 
 # 地图与 NPC 档案
 
-查旧地图编号、区域和 NPC 或怪物的关联记录。同名角色可能在多张地图出现，表中会分别列出。要找已经核对的练级坐标和防御参考，可查看 [地图与练级](/maps/) 和 [天关防御表](/monsters/)。
+查旧地图编号、区域和 NPC 或怪物的关联记录。同名角色可能在多张地图出现，表中会分别列出。要找已经核对的练级坐标和防御参考，可查看 [地图与练级](/maps/) 和 [天关防御表](/monsters/defence)。
 
 <MapAtlas />
 

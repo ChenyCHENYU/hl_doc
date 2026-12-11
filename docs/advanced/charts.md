@@ -11,7 +11,7 @@ description: 查看五行生克、宠物进化、武功系数、开荒装备和�
 | --- | --- | --- |
 | 五行生克、炉位和配料 | [五行位置图](#elements) · [乾坤五行炉](#qiankun) · [八卦炉](#bagua) · [任务物品锻造](#quest-forging) | [五行生克说明](/guide/topics/help45) · [炼化规则](/guide/topics/help23) |
 | 宠物形态、进化路径 | [原版形态图](#evolution-original) · [2026 进化表](#evolution-2026) | [可搜索的进化系谱](/pets/evolutions) · [宠物重塑价格](/pets/prices) |
-| 招式系数与开荒配装 | [武功系数排名](#skill-coefficients) · [开荒装备指南](#starter-equipment) | [自创武功](/guide/wugong) · [天关防御表](/monsters/) |
+| 招式系数与开荒配装 | [武功系数排名](#skill-coefficients) · [开荒装备指南](#starter-equipment) | [自创武功](/guide/wugong) · [天关防御表](/monsters/defence) |
 
 <a id="锻造相生相克及五行位置图"></a>
 

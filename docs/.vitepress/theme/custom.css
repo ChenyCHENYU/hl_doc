@@ -208,19 +208,15 @@ html.pet-preview-open { overflow: hidden; }
   background: rgba(240, 201, 78, 0.08) !important;
 }
 
-/* ================================================================
-   Sidebar Hover — 侧边栏项悬停微交互
-   ================================================================ */
-.VPSidebarItem .item {
-  transition: background-color 0.2s ease, transform 0.15s ease !important;
-  border-radius: 6px !important;
+/* Keep the current-page marker distinct from pointer and keyboard feedback. */
+.VPSidebarItem > .item { border-radius: 6px; }
+.VPSidebarItem:not(.is-active) > .item:hover {
+  background: var(--vp-c-default-soft);
 }
-.VPSidebarItem .item:hover {
-  background-color: rgba(184, 134, 11, 0.04) !important;
-  transform: translateX(2px);
-}
-.dark .VPSidebarItem .item:hover {
-  background-color: rgba(240, 201, 78, 0.06) !important;
+.VPSidebarItem:not(.is-active) > .item:hover .text { color: var(--vp-c-text-1); }
+.VPSidebarItem > .item > a:focus-visible {
+  outline: 2px solid var(--vp-c-text-1);
+  outline-offset: 2px;
 }
 
 /* ================================================================

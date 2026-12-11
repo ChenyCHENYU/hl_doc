@@ -12,6 +12,7 @@ export const featuredSearches: SearchEntry[] = [
   { group: "攻略", title: "玩法图表", url: "/advanced/charts", detail: "浏览炉位、宠物进化、武功系数与装备原图。", aliases: ["图表", "玩法图", "攻略图表"], primary: true },
   { group: "攻略", title: "2026 宠物进化表", url: "/advanced/charts#evolution-2026", detail: "打开原图对照各系宠物的进化次序。", aliases: ["宠物进化表2026", "进化表", "宠物进化图"], primary: true },
   { group: "物品", title: "物品大全", url: "/items/", detail: "按名称检索物品及用途。", aliases: ["道具", "装备", "物品"], primary: true },
-  { group: "天关", title: "天关防御参数表", url: "/monsters/#天关防御参数表", detail: "按关卡查怪物属性、人防参考与各系宠防。", aliases: ["天关", "练宠天关", "天关防御"], primary: true },
+  { group: "天关", title: "百层天关守关阵容", url: "/monsters/?view=roster#百层天关", detail: "逐关查单人天关 1–100 关的怪物和等级。", aliases: ["单人天关", "百层天关", "天关阵容", "天关怪物"], primary: true },
+  { group: "天关", title: "天关防御参数表", url: "/monsters/defence", detail: "按关卡查怪物属性、人防参考与各系宠防。", aliases: ["天关", "练宠天关", "天关防御"], primary: true },
   { group: "文库", title: "玩家文库", url: "/guide/library/", detail: "查游戏内宝典与玩家经验。", aliases: ["文库", "宝典"], primary: true },
 ];

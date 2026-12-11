@@ -54,7 +54,7 @@ const libraryLinks: Record<string, ReadingLink[]> = {
   宠物练级: [{ title: "地图与练级", link: "/maps/", description: "核对练级地图、常见怪物、坐标和防御参考。" }],
   宠物分布: [{ title: "宠物图鉴", link: "/pets/", description: "按宠物名核对旧图鉴出处和其他获取方式。" }],
   任务与飞升: [{ title: "任务攻略", link: "/quests/", description: "按任务查看 NPC、坐标、交付物和飞升条件。" }],
-  战斗与PK: [{ title: "天关防御表", link: "/monsters/", description: "按关卡或怪物名查攻击和防御参考。" }],
+  战斗与PK: [{ title: "天关防御表", link: "/monsters/defence", description: "按关卡或怪物名查攻击和防御参考。" }],
 };
 
 const normalize = (path: string) => path.replace(/\/$/, "") || "/";

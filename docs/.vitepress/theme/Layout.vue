@@ -28,9 +28,8 @@ const authors = computed(() => Array.isArray(frontmatter.value.authors)
 const sectionHome = computed(() => {
   const path = routePath.value;
   const section = siteSections.find(entry => new RegExp(entry.activeMatch).test(path));
-  const parent = ["/guide/library", "/advanced", "/items"].find(prefix =>
-    path === prefix || path.startsWith(prefix + "/"));
-  return (parent ? section?.entries.find(entry => entry.link === parent + "/") : undefined) ?? section?.entries[0];
+  return section?.entries.filter(entry => entry.link.endsWith("/") &&
+    (path + "/").startsWith(entry.link)).sort((a, b) => b.link.length - a.link.length)[0];
 });
 const readingPage = computed(() =>
   /^\/(quests\/.+|advanced\/manxing-.+|guide\/(library|topics)\/.+|about|community\/guestbook)$/.test(routePath.value));

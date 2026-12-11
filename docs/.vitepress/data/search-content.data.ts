@@ -25,7 +25,8 @@ function groupFor(url: string): SearchGroup {
   if (url.startsWith("/guide/library/")) return "文库";
   if (/^\/guide\/(topics|cards)\//.test(url)) return "专题";
   if (/^\/(quests|advanced)\//.test(url)) return "攻略";
-  if (/^\/(maps|monsters)\//.test(url)) return "地图";
+  if (url.startsWith("/monsters/")) return "天关";
+  if (url.startsWith("/maps/")) return "地图";
   if (url.startsWith("/pets/")) return "宠物";
   if (url.startsWith("/items/")) return "物品";
   return "站内";

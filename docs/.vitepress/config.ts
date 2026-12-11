@@ -144,7 +144,7 @@ export default defineConfig({
     nav: siteSections.map(({ key, title, activeMatch }) => ({ text: title, activeMatch, items: sidebarEntries(key) })),
     sidebar: {
       "/guide/": [
-        { text: "总览", items: [{ text: "分类总览", link: "/guide/" }, { text: "人物称号", link: "/guide/titles" }, { text: "自创武功", link: "/guide/wugong" }, { text: "资料源索引", link: "/guide/archive-index" }, { text: "全部栏目", link: "/guide/catalog" }] },
+        { text: "总览", items: [{ text: "分类总览", link: "/guide/" }, { text: "资料源索引", link: "/guide/archive-index" }, { text: "全部栏目", link: "/guide/catalog" }] },
         ...helpSidebarGroups,
         { text: "玩家文库", items: [{ text: "文库总览", link: "/guide/library/" }] },
       ],
@@ -172,8 +172,8 @@ export default defineConfig({
         {
           text: "怪物手册",
           items: [
-            { text: "总览", link: "/monsters/" },
-            { text: "天关防御参数", link: "/monsters/#天关防御参数表" },
+            { text: "百层天关守关阵容", link: "/monsters/" },
+            { text: "天关防御参数", link: "/monsters/defence" },
             { text: "2016 天关档案", link: "/monsters/archive-2016" },
           ],
         },

@@ -1,54 +1,69 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { useRouter } from "vitepress";
+import { computed, onMounted, ref, watch } from "vue";
+import { useRouter, withBase } from "vitepress";
+import TowerRecords from "./TowerRecords.vue";
+import roster from "../../data/tower-roster.json";
 import tower from "../../data/tower-defense.json";
 import { usePageQuery } from "../query-state";
 import { normalizeTowerLookup } from "../tower-lookup";
 
-interface TowerRow {
-  mode: string;
-  floor: string;
-  level: string;
-  monster: string;
-  element: string;
-  maxAtk: string;
-  defHuman: string;
-  defEarth: string;
-  defFire: string;
-  defWater: string;
-  defWood: string;
-  defMetal: string;
-  agi: string;
-}
-
-const rows = tower as TowerRow[];
+type TowerRow = (typeof tower)[number];
+const rows = tower;
 const keyword = ref("");
+const props = withDefaults(defineProps<{ view?: "roster" | "defence" }>(), { view: "roster" });
+const router = useRouter();
 const query = computed(() => normalizeTowerLookup(keyword.value));
-const limit = ref(40);
-usePageQuery(useRouter(), [keyword], {
-  keys: ["floor", "q"],
-  read(params) { keyword.value = params.get("floor") || params.get("q") || ""; },
+
+usePageQuery(router, [keyword], {
+  keys: ["floor", "q", "view"],
+  read(params) {
+    keyword.value = params.get("floor") || params.get("q") || "";
+  },
   write() {
     const value = query.value;
-    return /^\d+$/.test(value) ? { floor: value } : { q: value };
+    return { ...(/^\d+$/.test(value) ? { floor: value } : { q: value }), view: props.view === "roster" && value ? "roster" : null };
   },
 });
-watch(keyword, () => { limit.value = 40; });
 
-const EL: Record<string, string> = { 金: "#d4af37", 木: "#5cae7d", 水: "#5b9bd5", 火: "#e0664f", 土: "#c4875a" };
-const detailColumns = [
-  ["level", "等级"], ["maxAtk", "最大攻击（含阵）"], ["agi", "敏捷（含阵）"],
-  ["defMetal", "金宠防御"], ["defWood", "木宠防御"], ["defWater", "水宠防御"],
-  ["defFire", "火宠防御"], ["defEarth", "土宠防御"],
+function sectionHref(view: "roster" | "defence") {
+  const params = new URLSearchParams(router.route.query);
+  params.delete("view");
+  if (view === "roster" && (params.has("floor") || params.has("q"))) params.set("view", "roster");
+  const search = params.size ? `?${params}` : "";
+  return withBase((view === "roster" ? "/monsters/" : "/monsters/defence.html") + search);
+}
+
+// Existing bookmarks predate the dedicated defence page. Replace their history
+// entry, retaining the floor/filter so Back returns to the page the reader left.
+function followLegacyDefenceLink() {
+  if (props.view !== "roster" || router.route.data.relativePath !== "monsters/index.md") return;
+  const params = new URLSearchParams(router.route.query);
+  const view = params.get("view");
+  const oldAnchor = router.route.hash === "#天关防御参数表";
+  const hasFilter = params.has("floor") || params.has("q");
+  const value = params.get("floor") || params.get("q") || "";
+  if (view === "defence" || (!view && (hasFilter || oldAnchor) && !(Number(value) > 81))) {
+    void router.go(sectionHref("defence") + (oldAnchor ? "#天关防御参数表" : ""), { replace: true });
+  }
+}
+onMounted(followLegacyDefenceLink);
+watch(() => [router.route.query, router.route.hash], followLegacyDefenceLink, { flush: "post" });
+
+const rosterRows = roster.map(row => ({
+  floor: String(row.floor), level: String(row.level), monster: row.monsters.join("、"),
+  element: row.element, note: row.floor === 90 ? "原稿仅列奔雷狒" : row.note,
+}));
+const rosterColumns = [["level", "等级"], ["element", "原载五行"], ["note", "玩家备注"]] as const;
+const defenceColumns = [
+  ["level", "等级"], ["element", "五行"], ["maxAtk", "最大攻击（含阵）"], ["defHuman", "人防需求"],
+  ["defMetal", "金防"], ["defWood", "木防"], ["defWater", "水防"],
+  ["defFire", "火防"], ["defEarth", "土防"], ["agi", "敏捷（含阵）"],
 ] as const;
-
 const filtered = computed(() => {
-  const k = query.value;
-  if (!k) return rows;
-  return rows.filter((r) => r.monster.includes(k) || r.element.includes(k) || r.floor === k);
+  const source = props.view === "roster" ? rosterRows : tower;
+  const key = query.value;
+  return source.filter(row => !key || row.floor === key || row.monster.includes(key) || row.element === key);
 });
-const visible = computed(() => filtered.value.slice(0, limit.value));
-
 const numbered = rows.filter((row) => /^\d+$/.test(row.floor)).sort((a, b) => Number(a.floor) - Number(b.floor));
 const lastFloor = Number(numbered.at(-1)?.floor || 1);
 const numberOrNull = (value: string) => value.trim() && Number.isFinite(Number(value)) ? Number(value) : null;
@@ -87,12 +102,26 @@ const atkLines = trend("maxAtk");
 
 <template>
   <div class="pc-wrap field-ui">
-    <div class="pc-toolbar">
-      <p class="item-count" role="status" style="margin: 0">共 {{ rows.length }} 条，找到 {{ filtered.length }} 条</p>
-      <input v-model="keyword" class="item-search pc-search" type="search" placeholder="如：10 / 厚皮鳄 / 火" aria-label="筛选天关关数、怪物或属性" />
+    <div class="roster-tools">
+      <nav class="pc-tabs" aria-label="天关资料种类">
+        <a v-for="tab in (['roster', 'defence'] as const)" :key="tab" class="pc-tab"
+          :class="{active: view === tab}" :aria-current="view === tab ? 'page' : undefined" :href="sectionHref(tab)">
+          {{ tab === 'roster' ? '百关守关阵容' : '攻防参数' }}
+        </a>
+      </nav>
+      <input v-model="keyword" class="item-search" type="search" placeholder="查关数、怪物或五行" aria-label="筛选天关关数、怪物或五行" />
     </div>
+    <p v-if="view === 'roster'" class="item-count">取自《幻灵玩家宝典》。第 81 关起，原稿记为三战过一关。<a href="/guide/library/lib-099">查看百关原始记录 →</a></p>
+    <p v-else class="item-count">《天关防御参数》记有 1–81 关及铜人殿，攻防数值到第 78 关。</p>
+    <TowerRecords :rows="filtered" :columns="view === 'roster' ? rosterColumns : defenceColumns" :filter="query"
+      :caption="view === 'roster' ? '单人天关守关阵容' : '关卡攻防参数'" />
+    <p v-if="!filtered.length" role="status">当前资料没有匹配记录。
+      <a v-if="view === 'defence' && rosterRows.some(r => r.floor === query || r.monster.includes(query))"
+        :href="sectionHref('roster')" class="pc-tab">查看对应守关阵容</a>
+    </p>
+    <p v-if="['79','80','81'].includes(query)" class="item-count">第 {{ query }} 关等级有两种记录。玩家宝典为 {{ rosterRows.find(r => r.floor === query)?.level }} 级，防御参数表为 {{ tower.find(r => r.floor === query)?.level }} 级。</p>
 
-    <details class="tower-overview" :open="!query">
+    <details v-if="view === 'defence'" class="tower-overview">
       <summary>关卡趋势与统计</summary>
       <div class="dash-cards">
         <div class="dash-card"><b>{{ numbered.length }}</b><span>编号关卡</span></div>
@@ -109,61 +138,6 @@ const atkLines = trend("maxAtk");
       </p>
     </details>
 
-    <div v-if="visible.length" class="lookup-scroll tower-table" role="region" aria-label="天关防御表" tabindex="0">
-    <table>
-      <thead>
-        <tr>
-          <th>关数</th>
-          <th>等级</th>
-          <th>怪物</th>
-          <th>属性</th>
-          <th>最大攻击（含阵）</th>
-          <th>人防需求</th>
-          <th>金防</th>
-          <th>木防</th>
-          <th>水防</th>
-          <th>火防</th>
-          <th>土防</th>
-          <th>敏捷（含阵）</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="r in visible" :key="r.floor + r.monster">
-          <td class="pp-sys">{{ r.floor }}</td>
-          <td>{{ r.level }}</td>
-          <td class="pp-name">{{ r.monster }}</td>
-          <td><span class="tower-el" :style="{ borderColor: EL[r.element] }">{{ r.element }}</span></td>
-          <td>{{ r.maxAtk || "—" }}</td>
-          <td class="pp-hot">{{ r.defHuman || "—" }}</td>
-          <td>{{ r.defMetal || "—" }}</td>
-          <td>{{ r.defWood || "—" }}</td>
-          <td>{{ r.defWater || "—" }}</td>
-          <td>{{ r.defFire || "—" }}</td>
-          <td>{{ r.defEarth || "—" }}</td>
-          <td>{{ r.agi || "—" }}</td>
-        </tr>
-      </tbody>
-    </table>
-    </div>
-
-    <ul v-if="visible.length" class="tower-cards" aria-label="天关防御结果">
-      <li v-for="r in visible" :key="r.floor + r.monster">
-        <details :open="filtered.length === 1">
-          <summary>
-            <strong>{{ /^\d+$/.test(r.floor) ? `第 ${r.floor} 关` : r.floor }} · {{ r.monster }}</strong>
-            <span>{{ r.element }} · 人防 {{ r.defHuman || "待补" }}</span>
-          </summary>
-          <dl>
-            <div v-for="[key, label] in detailColumns" :key="key"><dt>{{ label }}</dt><dd>{{ r[key] || "待补" }}</dd></div>
-          </dl>
-        </details>
-      </li>
-    </ul>
-    <p v-if="!filtered.length" class="item-count">没有匹配的关卡。可以输入关数、怪物名称或五行。</p>
-
-    <p v-if="filtered.length > limit" class="item-count">
-      <button type="button" class="pc-tab" @click="limit += 40">加载更多（还剩 {{ filtered.length - limit }} 条）</button>
-    </p>
   </div>
 </template>
 
@@ -171,29 +145,9 @@ const atkLines = trend("maxAtk");
 .tower-overview { margin: 0 0 12px; }
 .tower-overview summary { display: list-item; width: fit-content; min-height: 36px; padding-block: 4px; color: var(--field-accent); cursor: pointer; }
 .tower-overview .dash-cards { margin-top: 6px; }
-.tower-table :is(th, td) { padding: 7px 9px; }
-.tower-table td { white-space: nowrap; }
-.tower-el {
-  display: inline-block;
-  color: var(--field-ink);
-  font-size: 12px;
-  font-weight: 700;
-  border: 1px solid;
-  border-radius: 6px;
-  padding: 0 8px;
-}
-.vp-doc .tower-cards { display: none; }
-@media (max-width: 640px) {
-  .pc-search { font-size: 16px; }
-  .tower-table { display: none; }
-  .vp-doc .tower-cards { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
-  .tower-cards li { margin: 0; border: 1px solid var(--vp-c-divider); border-radius: 10px; background: var(--vp-c-bg-soft); }
-  .tower-cards summary { min-height: 44px; padding: 8px 11px; cursor: pointer; }
-  .tower-cards summary span { display: block; padding-inline-start: 18px; color: var(--vp-c-text-2); font-size: 13px; }
-  .tower-cards dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 7px; padding: 0 11px 11px; margin: 0; }
-  .tower-cards dt { color: var(--vp-c-text-2); font-size: 12px; }
-  .tower-cards dd { margin: 0; font-variant-numeric: tabular-nums; }
-}
+.roster-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.roster-tools .pc-tab { text-decoration: none; }
+.roster-tools input { flex: 1 1 170px; margin: 0; font-size: 16px; }
 </style>
 
 <style>

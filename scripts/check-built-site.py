@@ -30,8 +30,15 @@ class Page(HTMLParser):
     def __init__(self, source: str) -> None:
         super().__init__()
         self.anchors = set()
+        self.ids = Counter()
+        self.label_ids = set()
+        self.heading_count = 0
         self.references = set()
         self.first_heading = []
+        self.sidebar_links = []
+        self.sidebar_current = []
+        self.sidebar_active = 0
+        self._in_sidebar = False
         self._heading = False
         self._saw_heading = False
         self.feed(source)
@@ -39,8 +46,23 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
+        if tag == 'nav' and values.get('id') == 'VPSidebarNav':
+            self._in_sidebar = True
+        if self._in_sidebar:
+            classes = values.get('class', '').split()
+            if all(name in classes for name in ('VPSidebarItem', 'is-link', 'is-active')):
+                self.sidebar_active += 1
+            if tag == 'a' and values.get('href'):
+                self.sidebar_links.append(values['href'])
+                if values.get('aria-current') == 'page':
+                    self.sidebar_current.append(values['href'])
         if values.get('id'):
             self.anchors.add(values['id'])
+            self.ids[values['id']] += 1
+        for attr in ('aria-labelledby', 'aria-describedby'):
+            self.label_ids.update(values.get(attr, '').split())
+        if tag == 'h1':
+            self.heading_count += 1
         if tag == 'a' and values.get('name'):
             self.anchors.add(values['name'])
         if tag in LOCAL_REFERENCES and (reference := values.get(LOCAL_REFERENCES[tag])):
@@ -50,6 +72,8 @@ class Page(HTMLParser):
             self._saw_heading = True
 
     def handle_endtag(self, tag):
+        if tag == 'nav':
+            self._in_sidebar = False
         if tag == 'h1':
             self._heading = False
 
@@ -103,6 +127,30 @@ def check_references(pages, files):
             elif target in pages and anchor and anchor not in pages[target].anchors:
                 errors[f'Missing anchor {anchor!r} in {target}, linked from {path}'] += 1
     return checked, errors
+
+
+def check_page_structure(pages):
+    errors = []
+    for path, page in pages.items():
+        if page.heading_count != 1:
+            errors.append(f'{path}: expected one primary heading, found {page.heading_count}')
+        for value, count in page.ids.items():
+            if count > 1:
+                errors.append(f'{path}: duplicate id {value!r}')
+        for value in sorted(page.label_ids - page.ids.keys()):
+            errors.append(f'{path}: missing accessible label or description {value!r}')
+    return errors
+
+
+def check_sidebar(pages, files):
+    errors = []
+    for path, page in pages.items():
+        matches = [href for href in page.sidebar_links
+                   if (target := resolve_reference(path, href, files)) and target[0] == path]
+        if len(matches) > 1 or page.sidebar_active != len(matches) or page.sidebar_current != matches:
+            errors.append(f'Sidebar mismatch on {path}: matching links {matches}, '
+                          f'visible active markers {page.sidebar_active}, aria-current {page.sidebar_current}')
+    return errors
 
 
 def check_expected_pages(pages, docs, codex):
@@ -187,13 +235,15 @@ def main() -> None:
     validate_codex(codex, load_registry())
     cutouts = check_pet_cutouts(codex)
     page_errors = check_expected_pages(pages, DOCS, codex)
+    page_errors.extend(check_page_structure(pages))
+    page_errors.extend(check_sidebar(pages, files))
     checked, broken = check_references(pages, files)
     if page_errors or broken:
         errors = [*page_errors, *sorted(broken)]
         for message in errors[:20]:
             print(message)
         raise SystemExit(f'Site verification failed: {len(errors)} page or reference failures.')
-    print(f'{len(pages)} built pages, {checked} page-local references, and {len(codex)} stable pet detail routes verified.')
+    print(f'{len(pages)} built pages and their sidebar selections, {checked} page-local references, and {len(codex)} stable pet detail routes verified.')
     if args.check_oss:
         check_oss_images(pages, cutouts)
 

@@ -1,7 +1,6 @@
 ---
 title: 2016 天关档案
 description: 查 2016 年天关 1–78 关的人防、五行宠防和玩家实测伤害，比较新旧表的差异。
-aside: false
 ---
 
 <script setup>
@@ -11,7 +10,7 @@ import TowerComparison from '../.vitepress/theme/components/TowerComparison.vue'
 
 # 2016 天关档案
 
-保留《2016 最新天关怪物攻击数据》里的 **1–78 关**。防御参考与实测伤害来自不同工作表，可按关数、怪物或五行筛选。
+保留《2016 最新天关怪物攻击数据》里的 **1–78 关**。第 79–100 关的守关阵容另见[百层天关](/monsters/?view=roster&floor=79#百层天关)，可直接跳到[第 100 关](/monsters/?view=roster&floor=100#百层天关)。
 
 ## 新旧资料对照
 
@@ -21,7 +20,7 @@ import TowerComparison from '../.vitepress/theme/components/TowerComparison.vue'
 
 ## 历史原表
 
-以下保留历史表的防御参考与实测伤害两个口径，可独立筛选。实测伤害不参与上方对照。
+可在防御参考与实测伤害之间切换，输入关数或怪物名直接定位，也可每十关翻阅。
 
 <TowerArchive />
 

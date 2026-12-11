@@ -1,6 +1,7 @@
 import pets from "./pet-codex.json";
 import { petAcquisition } from "./pet-acquisition";
 import { woodStages } from "./wood-quest";
+import roster from "./tower-roster.json";
 import tower from "./tower-defense.json";
 import flows from "./quest-flows.json";
 import { stages } from "./ascension";
@@ -133,9 +134,15 @@ export const quickSearchEntries: SearchEntry[] = [
       aliases: [String(item.id), ...(item.inventer ? [item.inventer] : [])],
     };
   }),
+  ...roster.map((row): SearchEntry => ({
+    group: "天关", key: `solo-floor-${row.floor}`, title: `天关 ${row.floor} · ${row.monsters.join("、")}`,
+    url: `/monsters/?view=roster&floor=${row.floor}#百层天关`,
+    detail: `单人天关守关阵容 · 玩家宝典 · ${row.level} 级`,
+    aliases: [`天关${row.floor}`, `第${row.floor}关`, ...row.monsters], text: row.note,
+  })),
   ...tower.map((row): SearchEntry => ({
     group: "天关", key: `floor-${row.mode}-${row.floor}-${row.monster}`,
-    title: `天关 ${row.floor} · ${row.monster}`, url: `/monsters/?floor=${encodeURIComponent(row.floor)}#天关防御参数表`,
+    title: `天关 ${row.floor} · ${row.monster}`, url: `/monsters/defence?floor=${encodeURIComponent(row.floor)}#天关防御参数表`,
     detail: [row.mode, row.element, row.defHuman && `人防参考 ${row.defHuman}`].filter(Boolean).join(" · "),
     towerValues: { "人防": row.defHuman, "最大攻击": row.maxAtk, "敏捷": row.agi,
       "金防": row.defMetal, "木防": row.defWood, "水防": row.defWater, "火防": row.defFire, "土防": row.defEarth },
