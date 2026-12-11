@@ -9,7 +9,7 @@ import { nextTick, reactive, ref } from "vue";
 const helper = ts.transpileModule(readFileSync(new URL("../docs/.vitepress/theme/query-state.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText.replace(/from ["']vue["']/, `from ${JSON.stringify(import.meta.resolve("vue"))}`);
-const { createPageQueryBinding, normalizeLookup, patchQuery } = await import(`data:text/javascript;base64,${Buffer.from(helper).toString("base64")}`);
+const { createPageQueryBinding, normalizeLookup, patchQuery, readResultLimit } = await import(`data:text/javascript;base64,${Buffer.from(helper).toString("base64")}`);
 
 function routerAt(href) {
   const initial = new URL(href, "https://example.test");
@@ -105,6 +105,15 @@ test("URL-derived inferred defaults do not rewrite the incoming navigation", asy
     assert.equal(tab.value, "equipment");
     assert.equal(router.navigations.length, 0);
   } finally { binding.stop(); }
+});
+
+test("shared lookup pages restore their result count within the valid range", () => {
+  assert.equal(readResultLimit("120", 60, 323), 120);
+  assert.equal(readResultLimit("483", 24, 483), 483);
+  assert.equal(readResultLimit("99999", 24, 483), 483);
+  for (const value of [null, "3", "-24", "1e4", "24.5", "all"]) {
+    assert.equal(readResultLimit(value, 24, 483), 24);
+  }
 });
 
 test("an unmounted or disabled bridge cannot rewrite another page", async () => {

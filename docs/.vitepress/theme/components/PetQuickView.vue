@@ -205,7 +205,6 @@ defineExpose({ open, openFromLink });
 .pet-preview-close:hover, .pet-preview-footer button:not(:disabled):hover { background: var(--field-tint); border-color: var(--field-accent); }
 .pet-preview :is(a, button, input):focus-visible { outline: 2px solid var(--field-accent); outline-offset: 3px; }
 .pet-preview .pet-preview-close:focus-visible { border-color: transparent; outline-offset: 0; }
-:global(html.pet-preview-open) { overflow: hidden; }
 @media (max-width: 600px) {
   .pet-preview { inset: auto 0 0; width: 100%; max-height: 94dvh; border-radius: 16px 16px 0 0; }
   .pet-preview-shell { max-height: 94dvh; }

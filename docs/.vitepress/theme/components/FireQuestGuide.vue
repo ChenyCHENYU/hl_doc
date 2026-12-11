@@ -8,8 +8,11 @@ import {
   fireProgressKey, parseFireProgress, readSavedFireProgress, type FireProgressStore,
 } from "../fire-progress";
 import CopyField from "./CopyField.vue";
+import PetQuickView from "./PetQuickView.vue";
 
 const materials = flows.fire.prep;
+const petPreview = ref<InstanceType<typeof PetQuickView> | null>(null);
+const firePetIds = [...new Set(Object.values(fireStagePets).flatMap(pets => pets.map(pet => pet.id)))];
 const sourceByStep = new Map(flows.fire.steps.map((step) => [step.n, step]));
 const materialByStep = new Map(materials.map(material => [fireMaterialSteps[material.term], material]));
 const validItems = { prep: new Set(materials.map(({ term }) => term)), steps: new Set(fireStages.map(({ n }) => n)) };
@@ -314,10 +317,10 @@ function refreshProgress(event: StorageEvent) {
               </p>
               <p class="step-reward"><b>本步拿到</b> 火行令 {{ step.n }}<span v-if="step.result && step.n !== 19"> · {{ step.result }}</span></p>
               <div v-if="step.n === 10 || fireStagePets[step.n]" class="fire-links" aria-label="本步相关资料">
-                <a v-if="step.n === 10" href="/maps/#ice-crystal">玉洁桥坐标与出现时段</a>
+                <a v-if="step.n === 10" :href="referenceAt('/maps/#ice-crystal', {}, step.n)">玉洁桥坐标与出现时段</a>
                 <a v-if="step.n === 10" :href="referenceAt('/maps/atlas', { tab: 'npc', map: '300039', q: '常枫' }, step.n)">常枫的地图档案</a>
                 <a v-if="step.n === 14" :href="referenceAt('/maps/atlas', { tab: 'npc', map: '500008', q: '小叮咚' }, step.n)">紫阳门的小叮咚</a>
-                <a v-for="pet in fireStagePets[step.n] ?? []" :key="pet.id" :href="referenceAt(`/pets/${pet.id}`, {}, step.n)">{{ pet.name }}图鉴</a>
+                <a v-for="pet in fireStagePets[step.n] ?? []" :key="pet.id" :href="referenceAt(`/pets/${pet.id}`, {}, step.n)" class="vp-raw" aria-haspopup="dialog" @click="petPreview?.openFromLink($event, pet.id)">{{ pet.name }}图鉴</a>
               </div>
               <details v-if="materialByStep.has(step.n)" class="step-source">
                 <summary>查材料 · {{ materialByStep.get(step.n)?.term }}</summary>
@@ -336,8 +339,8 @@ function refreshProgress(event: StorageEvent) {
       <p v-else role="status">19 步都已标记完成。</p>
     </section>
 
-    <section id="fire-permit" class="fire-followup">
-      <h2>取得风火令</h2>
+    <section class="fire-followup">
+      <h2 id="fire-permit">取得风火令</h2>
       <p>拿到第 19 枚火行令后，到断壁找悠然老人，选择魅影或碧云的考验。</p>
       <ul>
         <li><strong>魅影</strong>在守侯洞窟（29,52）。旧攻略记载，需登记至少 18 只火系宠物，完成送信和白玉扇支线，最后带 800 级以上、忠诚 100 的幻变天狼出征。</li>
@@ -345,6 +348,7 @@ function refreshProgress(event: StorageEvent) {
       </ul>
       <p><a href="/guide/library/bd-315">火任务后续原文</a> · <a href="https://hl.99.com/guide/task/45.shtml">官方旧攻略</a> · <a href="/quests/ascension#asc-stage-turn5">返回五转条件</a></p>
     </section>
+    <PetQuickView ref="petPreview" :pet-ids="firePetIds" />
   </div>
 </template>
 

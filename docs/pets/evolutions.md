@@ -1,12 +1,14 @@
 ---
 title: 进化系谱大全
-aside: false
 ---
+
+<script setup>
+import EvolutionExplorer from "../.vitepress/theme/components/EvolutionExplorer.vue";
+</script>
 
 # 进化系谱大全
 
-由宠物图鉴数据（`evolveNormal` 字段）推导的**真实进化系谱**：32 条链路覆盖五行全部线系，
-每条含一至四级进化节点、终级目标与非法进化分支。支持按五行筛选、按宠物名搜索系谱。
+按五行或宠物名查找正常进化路线和历史特殊关系。点击路线中的宠物即可在当前页查看属性和获取方式。
 
 <TopicHeader cat="宠物图鉴" src="进化系谱 · 数据推导" />
 

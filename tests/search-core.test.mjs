@@ -8,7 +8,7 @@ const read = (name) => readFileSync(new URL(name, dir), "utf8");
 const { outputText } = ts.transpileModule(read("search-core.ts"), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 });
-const { matchSearch, indexEntry, isDirectSearchMatch, highlights, compactSearchText, searchExcerpt } = await import(
+const { matchSearch, indexEntry, isDirectSearchMatch, selectDirectSearchMatch, highlights, compactSearchText, searchExcerpt } = await import(
   `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
 );
 
@@ -36,9 +36,21 @@ const entries = [
   }))),
   ...catalog.shops.map((shop) => ({
     title: shop.name, group: "物品", url: `/items/shops?shop=${shop.id}`, detail: `${shop.items.length} 项商品`,
-    stockNames: shop.items.map((id) => equipment.get(id)?.name).filter(Boolean),
+    stockItems: shop.items.map((id) => equipment.get(id)).filter(Boolean),
   })),
-  ...pets.map((pet) => ({ group: "宠物", title: pet.name, url: `/pets/${pet.id}`, detail: pet.type, primary: true })),
+  ...pets.map((pet) => ({
+    group: "宠物", title: pet.name, url: `/pets/${pet.id}`, detail: pet.type, primary: true,
+    petId: pet.id, petNames: pet.price ? [pet.price.name] : [],
+    petAcquisition: {
+      reshape: pet.price ? `可用灵石重塑获得。特惠价 ${pet.price.special} 灵石。` : "",
+      archive: pet.source,
+    },
+    text: [
+      pet.evolveNormal && `图鉴正常进化指向 ${pet.evolveNormal}`,
+      pet.evolveIllegal && `旧图鉴特殊进化指向 ${pet.evolveIllegal}`,
+    ].filter(Boolean).join(" · "),
+  })),
+  { title: "神木令 3 · 鲁鲁", group: "攻略", url: "/quests/wood#wood-step-3", detail: "青风原（68,39），取紫金葫芦并换灵之绿叶。" },
   ...tower.map((row) => ({
     group: "天关", title: `天关 ${row.floor} · ${row.monster}`, detail: row.mode,
     text: row.defWater ? `水防 ${row.defWater}` : "",
@@ -121,10 +133,36 @@ test("buying intent leads with real shop stock and a selected product, while loo
     assert.equal(shop.title, "锻造屋", query);
     assert.equal(deepLink.pathname, "/items/shops");
     assert.equal(deepLink.searchParams.get("shop"), "1");
-    assert.equal(deepLink.searchParams.get("q"), "乌云剑");
+    assert.equal(deepLink.searchParams.get("q"), "300");
     assert.ok(isDirectSearchMatch(shop, query));
+    assert.equal(selectDirectSearchMatch(results, query), shop);
     assert.ok(!isDirectSearchMatch(results.find((entry) => entry.title === "乌云剑"), query));
   }
+});
+
+test("several matching shops and same-name equipment require choosing a real listing", () => {
+  const query = "镇妖囊在哪买";
+  const results = search(query);
+  assert.equal(selectDirectSearchMatch(results, query), null);
+  const options = results.filter((entry) => isDirectSearchMatch(entry, query));
+  assert.deepEqual(options.map(({ url, detail }) => [url, detail]), [
+    ["/items/shops?shop=21&q=584", "档案货架有 镇妖囊 · 物品编号 584 · 需求 270 级"],
+    ["/items/shops?shop=81&q=593", "档案货架有 镇妖囊 · 物品编号 593 · 需求 330 级"],
+  ]);
+  assert.equal(selectDirectSearchMatch(search("装备编号584在哪买"), "装备编号584在哪买")?.url,
+    "/items/shops?shop=21&q=584");
+  assert.equal(selectDirectSearchMatch(search("消淤散在哪买"), "消淤散在哪买"), null);
+});
+
+test("a historical evolution target is related content rather than a pet identity", () => {
+  const query = "电精魄";
+  const results = search(query);
+  const blue = results.find((entry) => entry.title === "蓝大嘴");
+  assert.equal(blue?.url, "/pets/8");
+  assert.match(searchExcerpt(blue, query), /旧图鉴特殊进化指向 电精魄/);
+  assert.equal(isDirectSearchMatch(blue, query), false);
+  assert.equal(selectDirectSearchMatch(results, query), null);
+  assert.equal(selectDirectSearchMatch(search("蓝大嘴"), "蓝大嘴")?.url, "/pets/8");
 });
 
 test("coordinate searches, traditional names, and exact pet names retain their search meaning", () => {
@@ -140,4 +178,26 @@ test("highlights include the numeric words or floor title the player actually se
     { text: "天关 50", hit: true }, { text: " · 呆刺头", hit: false },
   ]);
   assert.deepEqual(highlights("水行令 6", "水任务第六步"), [{ text: "水行令 6", hit: true }]);
+});
+
+test("pet questions resolve a pet identity and show the relevant acquisition answer", () => {
+  for (const [query, path, expected] of [
+    ["请问水晶儿怎么获得？", "/pets/48", /4088 灵石/],
+    ["晶天使多少灵石", "/pets/50", /3988 灵石/],
+    ["竞光犬重塑价", "/pets/202", /3988 灵石/],
+    ["幻晶刚重塑需要多少灵石", "/pets/54", /价格表未收录/],
+    ["幻晶刚怎么进化", "/pets/54", /进化系谱/],
+  ]) {
+    const hit = search(query)[0];
+    assert.equal(hit?.url, path, query);
+    assert.ok(isDirectSearchMatch(hit, query), query);
+    assert.match(searchExcerpt(hit, query), expected, query);
+  }
+});
+
+test("spoken wood task queries link to the exact stage", () => {
+  for (const query of ["神木令3", "木任务第三步怎么过", "木行令三"]) {
+    assert.deepEqual(search(query).map(item => item.url), ["/quests/wood#wood-step-3"], query);
+  }
+  assert.deepEqual(search("神木令30"), []);
 });

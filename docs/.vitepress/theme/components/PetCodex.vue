@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRouter } from "vitepress";
 import codex from "../../data/pet-codex.json";
 import stats2026 from "../../data/pet-stats-2026.json";
+import { petAcquisition } from "../../data/pet-acquisition";
 import { computeLineages } from "../evolution";
 import { CONFIRMED_PET_STAT_ALIASES, findPetStat, type PetStat } from "../pet-stats";
-import { usePageQuery } from "../query-state";
+import { readResultLimit, usePageQuery } from "../query-state";
 import PetArt from "./PetArt.vue";
 import PetQuickView from "./PetQuickView.vue";
 
@@ -20,7 +21,7 @@ interface PetEntry {
   source: string;
   note: string;
   image: { file: string; ossKey: string; url: string } | null;
-  price: { sys: string; original: string; discount: string; special: string } | null;
+  price: { sys: string; name: string; original: string; discount: string; special: string } | null;
 }
 
 const pets = codex as PetEntry[];
@@ -53,18 +54,25 @@ const TABS = [
 
 const activeTab = ref("all");
 const keyword = ref("");
-const limit = ref(60);
+const pageSize = 60;
+const limit = ref(pageSize);
+const cards = ref<HTMLElement>();
 const quickView = ref<InstanceType<typeof PetQuickView> | null>(null);
 const router = useRouter();
 
-usePageQuery(router, [activeTab, keyword], {
-  keys: ["element", "q"],
+usePageQuery(router, [activeTab, keyword, limit], {
+  keys: ["element", "q", "show"],
   read(params) {
     const element = params.get("element");
     activeTab.value = TABS.find((tab) => tab.key === element)?.key ?? "all";
     keyword.value = params.get("q") ?? "";
+    limit.value = readResultLimit(params.get("show"), pageSize, pets.length);
   },
-  write: () => ({ element: activeTab.value === "all" ? null : activeTab.value, q: keyword.value.trim() }),
+  write: () => ({
+    element: activeTab.value === "all" ? null : activeTab.value,
+    q: keyword.value.trim(),
+    show: limit.value > pageSize ? String(limit.value) : null,
+  }),
 });
 
 const filtered = computed(() => {
@@ -73,7 +81,8 @@ const filtered = computed(() => {
     if (activeTab.value !== "all" && p.element !== activeTab.value) return false;
     if (!k) return true;
     const aliases = CONFIRMED_PET_STAT_ALIASES.filter((alias) => alias.codexName === p.name && alias.element === p.element);
-    return [p.name, p.type, p.source, p.evolveNormal, p.evolveIllegal, ...aliases.map((alias) => alias.sourceName)]
+    const acquisition = petAcquisition(p);
+    return [p.name, p.type, p.price?.name, acquisition.reshape, acquisition.archive, p.evolveNormal, p.evolveIllegal, ...aliases.map((alias) => alias.sourceName)]
       .some((value) => value?.normalize("NFKC").toLowerCase().includes(k));
   });
 });
@@ -81,9 +90,18 @@ const filtered = computed(() => {
 const visible = computed(() => filtered.value.slice(0, limit.value));
 const orderedPetIds = computed(() => filtered.value.map((pet) => pet.id));
 
-watch([activeTab, keyword], () => {
-  limit.value = 60;
-});
+function selectElement(element: string) {
+  if (element === activeTab.value) return;
+  activeTab.value = element;
+  limit.value = pageSize;
+}
+
+async function showMore() {
+  const firstNew = visible.value.length;
+  limit.value = Math.min(limit.value + pageSize, filtered.value.length);
+  await nextTick();
+  cards.value?.querySelectorAll("a")[firstNew]?.focus();
+}
 
 let linkedPet: string | null = null;
 let codexPath = "";
@@ -133,19 +151,19 @@ function clearLinkPreview(manual: boolean) {
           :key="tab.key"
           type="button"
           :aria-pressed="activeTab === tab.key"
-          @click="activeTab = tab.key"
+          @click="selectElement(tab.key)"
         >
           {{ tab.label }}
         </button>
       </div>
-      <input v-model="keyword" type="search" aria-label="搜索宠物" placeholder="宠物名、类型、出处或进化形态" />
+      <input v-model="keyword" type="search" aria-label="搜索宠物" placeholder="宠物名、获取方式或进化形态" @input="limit = pageSize" />
     </div>
 
     <p class="codex-result" aria-live="polite">
       找到 {{ filtered.length }} 条，显示 {{ visible.length }} 条
     </p>
 
-    <div v-if="visible.length" class="codex-cards">
+    <div v-if="visible.length" ref="cards" class="codex-cards">
       <a
         v-for="p in visible"
         :key="p.id"
@@ -161,13 +179,13 @@ function clearLinkPreview(manual: boolean) {
           <strong>{{ p.name }}</strong>
           <span>{{ p.type && !/^？+$/.test(p.type) ? p.type : "类型待补" }}</span>
         </div>
-        <span v-if="p.price" class="codex-card-price">可重塑</span>
+        <span v-if="p.price" class="codex-card-price">灵石重塑</span>
       </a>
     </div>
     <p v-else class="codex-empty">没有匹配的宠物，试试切换属性或调整关键词。</p>
 
     <p v-if="filtered.length > limit" class="codex-more">
-      <button type="button" @click="limit += 60">加载更多（还剩 {{ filtered.length - limit }} 条）</button>
+      <button type="button" @click="showMore">加载更多（还剩 {{ filtered.length - limit }} 条）</button>
     </p>
 
     <PetQuickView ref="quickView" :pet-ids="orderedPetIds" @close="clearLinkPreview" />

@@ -1,12 +1,8 @@
+import { stages } from "./ascension";
+
 export interface MortalTitle {
   range: string;
   title: string;
-}
-
-export interface Ascension {
-  turn: string;
-  good: { title: string; req: string };
-  evil: { title: string; req: string };
 }
 
 export const mortalTitles: MortalTitle[] = [
@@ -20,33 +16,20 @@ export const mortalTitles: MortalTitle[] = [
   { range: "1100 – 1200 级", title: "武神" },
 ];
 
-export const ascensions: Ascension[] = [
-  {
-    turn: "一转",
-    good: { title: "散仙", req: "800 – 1200 级飞升" },
-    evil: { title: "散仙", req: "800 – 1200 级飞升（正邪同源）" },
-  },
-  {
-    turn: "二转",
-    good: { title: "地仙", req: "散仙入仙" },
-    evil: { title: "夜叉", req: "散仙入魔" },
-  },
-  {
-    turn: "三转",
-    good: { title: "天仙", req: "1000 级 + 800-1250 级忠诚 100 绿衣仙子（玉露丹 → 青云仙子）" },
-    evil: { title: "阿修罗", req: "1000 级 + 800-1250 级忠诚 100 黄龙使（天魔散 → 地狱飞龙）" },
-  },
-  {
-    turn: "四转",
-    good: { title: "大罗金仙", req: "完成某一系宠物图鉴" },
-    evil: { title: "魔神", req: "完成某一系宠物图鉴" },
-  },
-  {
-    turn: "五转",
-    good: { title: "天神", req: "完成一种属性任务，按七种职业要求飞升" },
-    evil: { title: "魔尊", req: "完成一种属性任务，按七种职业要求飞升" },
-  },
-];
+const clientTitles: Record<string, { immortal: string; demon: string }> = {
+  turn1: { immortal: "散仙", demon: "散仙" },
+  turn2: { immortal: "地仙", demon: "夜叉王" },
+  turn3: { immortal: "天仙", demon: "阿修罗王" },
+  turn4: { immortal: "大罗金仙", demon: "魔神" },
+  turn5: { immortal: "天神", demon: "魔尊" },
+};
+
+export const titleStages = stages.filter(({ key }) => key in clientTitles).map(({ key, turn }) => ({
+  key,
+  turn,
+  ...clientTitles[key],
+  href: `/quests/ascension#asc-stage-${key}`,
+}));
 
 export interface GodJob {
   name: string;

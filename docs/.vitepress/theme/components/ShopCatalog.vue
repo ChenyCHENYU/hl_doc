@@ -94,4 +94,10 @@ usePageQuery(useRouter(), [keyword, shopFilter], {
 .shop-stock-label { float: inline-end; font-variant-numeric: tabular-nums; }
 .shop-shelf .lookup-scroll { margin: 0 12px 12px; }
 .shop-reserve, .shop-empty { margin: 0 12px 12px; color: var(--field-muted); font-size: 14px; }
+@media (max-width: 640px) {
+  .shop-tools input, .shop-tools select { font-size: 16px; }
+  .shop-shelf table { table-layout: fixed; }
+  .shop-shelf :is(th, td) { padding: 6px; white-space: normal; overflow-wrap: anywhere; }
+  .shop-shelf :is(th, td):first-child { width: 36%; }
+}
 </style>

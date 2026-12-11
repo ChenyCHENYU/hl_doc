@@ -3,7 +3,9 @@ import { computed, nextTick, ref } from "vue";
 import { assetUrl } from "../assets";
 import catalog from "../../data/resource-catalog.json";
 import gallery from "../../data/gallery.json";
+import skinSamples from "../../data/skin-samples.json";
 import { galleryAnchor, resourceAnchor } from "../../data/resource-anchors";
+import RetryImage from "./RetryImage.vue";
 
 interface CatalogEntry {
   name: string;
@@ -15,6 +17,7 @@ interface CatalogEntry {
 interface GalleryItem {
   file: string;
   title: string;
+  label: string;
 }
 
 const entries = catalog as CatalogEntry[];
@@ -26,13 +29,32 @@ const keyword = ref("");
 const activeImage = ref(-1);
 const lightbox = computed(() => items[activeImage.value]);
 const galleryDialog = ref<HTMLDialogElement | null>(null);
-const galleryError = ref(false);
 const missingImages = ref(new Set<string>());
+const loadedImages = ref(new Map<string, string>());
+const missingSkins = ref(new Set<string>());
+const destinations: Record<string, string> = {
+  "幻灵7大宝典/": "/guide/library/",
+  "【2026五系图鉴大全】/": "/pets/",
+  "天关防御参数.xlsx": "/monsters/",
+  "重塑宠物价格.xlsx": "/pets/prices",
+  "宠物进化表2026.png": "/advanced/charts#evolution-2026",
+  "招系数排名.png": "/advanced/charts#skill-coefficients",
+  "开荒装备.png": "/advanced/charts#starter-equipment",
+  "乾坤五行炉.jpg / 八卦炉.jpg": "/advanced/charts#qiankun",
+  "火任务.jpg": "/quests/fire",
+  "水任务、火属性任务、全部飞升、新宠终极规则、公式及回归文稿": "/quests/",
+  "进化幻化公式及装备介绍.txt": "/quests/formula",
+  "幻灵高清壁纸/": "#resource-gallery",
+  "幻灵游侠界面皮肤/": "#skin-samples",
+  "四色排骨.png / 女角色.png": "#resource-gallery",
+  "手机玩幻灵的方法及回归的切入点.txt": "/quests/return",
+};
 let galleryTrigger: HTMLElement | null = null;
 
 async function openImage(index: number, event: MouseEvent) {
+  if (!galleryDialog.value?.showModal || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
   galleryTrigger = event.currentTarget as HTMLElement;
-  galleryError.value = false;
   activeImage.value = index;
   await nextTick();
   galleryDialog.value?.showModal();
@@ -46,8 +68,12 @@ function afterClose() {
 function moveImage(offset: number) {
   const next = activeImage.value + offset;
   if (next < 0 || next >= items.length) return;
-  galleryError.value = false;
   activeImage.value = next;
+}
+
+function restoreImage(item: GalleryItem, url: string) {
+  loadedImages.value.set(item.file, url);
+  missingImages.value.delete(item.file);
 }
 
 const filtered = computed(() => {
@@ -81,6 +107,7 @@ function src(item: GalleryItem): string {
     <nav class="res-jump" aria-label="资源库入口">
       <a href="#resource-index">查看资料编目</a>
       <a href="#resource-gallery">查看壁纸画廊</a>
+      <a v-if="skinSamples.length" href="#skin-samples">查看客户端皮肤</a>
       <a href="/guide/archive-index">资料源索引</a>
       <a href="/guide/catalog">全部栏目</a>
     </nav>
@@ -114,7 +141,7 @@ function src(item: GalleryItem): string {
       </thead>
       <tbody>
         <tr v-for="e in filtered" :id="resourceAnchor(e.name)" :key="e.name">
-          <td class="pp-name">{{ e.name }}</td>
+          <td class="pp-name"><a v-if="destinations[e.name]" :href="destinations[e.name]">{{ e.name }}</a><template v-else>{{ e.name }}</template></td>
           <td class="pp-sys">{{ e.type }}</td>
           <td>
             <span class="res-tag" :class="'st-' + e.status">{{ e.status }}</span>
@@ -126,23 +153,39 @@ function src(item: GalleryItem): string {
     </div>
     <p v-else role="status">这个分类没有匹配的资源。</p>
 
-    <h2 id="resource-gallery" class="gal-title">幻灵画廊 · 高清壁纸</h2>
-    <p class="item-count">来自《▲幻灵游侠优化资源▲》壁纸包，点击看大图；正式环境经 OSS 分发。</p>
+    <h2 id="resource-gallery" class="gal-title">幻灵画廊</h2>
+    <p class="item-count">《幻灵游侠优化资源》中的高清壁纸、玩家制作插画和游戏截图。点击图片可打开原图。</p>
     <div class="gal-grid">
       <figure v-for="(g, index) in items" :id="galleryAnchor(g.file)" :key="g.file" class="gal-item">
-        <button class="gal-frame" type="button" :aria-label="`查看大图：${g.title}`" aria-haspopup="dialog" @click="openImage(index, $event)">
-          <img v-if="!missingImages.has(g.file)" :src="src(g)" alt="" loading="lazy" decoding="async" @error="missingImages.add(g.file)" />
-          <span v-else class="gal-unavailable">暂缺原图</span>
-        </button>
-        <figcaption>{{ g.title }}</figcaption>
+        <a class="gal-frame" :href="src(g)" target="_blank" rel="noopener" :aria-label="`查看大图：${g.label}`" aria-haspopup="dialog" @click="openImage(index, $event)">
+          <img v-if="!missingImages.has(g.file)" :src="loadedImages.get(g.file) || src(g)" alt="" loading="lazy" decoding="async" @error="missingImages.add(g.file)" />
+          <span v-else class="gal-unavailable">图片加载失败，点此重试</span>
+        </a>
+        <figcaption>{{ g.label }}</figcaption>
       </figure>
     </div>
 
+    <section v-if="skinSamples.length" class="skin-samples">
+      <h2 id="skin-samples" class="gal-title">客户端皮肤样本</h2>
+      <p class="item-count">对照 {{ skinSamples.length }} 套经典皮肤的原始聊天按钮纹样。</p>
+      <ul>
+        <li v-for="sample in skinSamples" :key="sample.name" :id="`skin-${sample.name}`">
+          <img v-if="!missingSkins.has(sample.file)" :src="assetUrl(sample.file)" alt="" loading="lazy" width="30" height="30" @error="missingSkins.add(sample.file)" />
+          <span v-else class="skin-unavailable" role="img" aria-label="皮肤预览暂不可用">—</span>
+          <span>{{ sample.name }}</span>
+        </li>
+      </ul>
+    </section>
+
     <dialog ref="galleryDialog" class="gallery-dialog" aria-labelledby="gallery-title" @close="afterClose" @click.self="galleryDialog?.close()" @keydown.left.prevent="moveImage(-1)" @keydown.right.prevent="moveImage(1)">
       <div v-if="lightbox" class="gallery-dialog-inner">
-        <header><h2 id="gallery-title">{{ lightbox.title }}</h2><button autofocus type="button" @click="galleryDialog?.close()">关闭</button></header>
-        <img v-if="!galleryError" :key="lightbox.file" :src="src(lightbox)" :alt="lightbox.title" @error="galleryError = true" />
-        <p v-else>这张图暂时无法加载。</p>
+        <header><h2 id="gallery-title" class="ignore-header">{{ lightbox.label }}</h2><button autofocus type="button" @click="galleryDialog?.close()">关闭</button></header>
+        <RetryImage
+          :key="lightbox.file"
+          :src="loadedImages.get(lightbox.file) || src(lightbox)"
+          :alt="lightbox.label"
+          @loaded="restoreImage(lightbox, $event)"
+        />
         <footer class="gallery-pagination">
           <button type="button" :disabled="activeImage === 0" @click="moveImage(-1)">上一张</button>
           <span aria-live="polite">{{ activeImage + 1 }} / {{ items.length }}</span>
@@ -154,6 +197,10 @@ function src(item: GalleryItem): string {
 </template>
 
 <style scoped>
+.skin-samples ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; padding: 0; list-style: none; }
+.skin-samples li { display: flex; align-items: center; gap: 9px; margin: 0; padding: 7px 10px; border: 1px solid var(--field-line); border-radius: 7px; background: var(--field-bg); }
+.skin-samples li img { flex: none; border-radius: 4px; object-fit: contain; }
+.skin-unavailable { display: grid; width: 30px; height: 30px; flex: none; place-items: center; color: var(--field-muted); }
 .lookup-scroll tr[id], .gal-item[id] { scroll-margin-top: calc(var(--vp-nav-height, 64px) + 16px); }
 .lookup-scroll tr:target { background: var(--field-tint); }
 .gal-item:target { outline: 2px solid var(--field-accent); outline-offset: 3px; }
@@ -187,7 +234,7 @@ function src(item: GalleryItem): string {
 }
 
 .res-tag.st-仅编目 {
-  color: #9a7410;
+  color: var(--field-accent);
   border-color: rgba(184, 134, 11, 0.4);
   background: rgba(184, 134, 11, 0.08);
 }
@@ -205,8 +252,8 @@ function src(item: GalleryItem): string {
 
 .gal-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr));
+  gap: 12px;
   margin: 16px 0 28px;
 }
 
@@ -226,6 +273,7 @@ function src(item: GalleryItem): string {
   display: flex;
   align-items: center;
   justify-content: center;
+  text-decoration: none;
   transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
 }
 
@@ -250,10 +298,12 @@ figcaption {
   margin-top: 8px;
   text-align: center;
   font-size: 12.5px;
-  color: var(--vp-c-text-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--field-muted);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 720px) {
+  .gal-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); }
 }
 
 .gallery-dialog { position: fixed; inset: 0; margin: auto; width: min(940px, 100% - 24px); max-height: 90dvh; overflow: auto; color: var(--field-ink); background: var(--field-paper); border-radius: 14px; border: 1px solid var(--field-line); padding: 0; }
@@ -262,7 +312,7 @@ figcaption {
 .gallery-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .gallery-dialog header h2 { font-size: 17px; border: 0; margin: 0; padding: 0; }
 .gallery-dialog header button { min-height: 36px; padding: 0 10px; border-radius: 6px; background: var(--field-tint); }
-.gallery-dialog img { display: block; margin: auto; max-height: 67dvh; width: auto; object-fit: contain; }
+.gallery-dialog :deep(img) { display: block; margin: auto; max-height: 67dvh; width: auto; object-fit: contain; }
 .gallery-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 9px; }
 .gallery-pagination button { border: 1px solid var(--field-line); border-radius: 7px; min-height: 36px; padding-inline: 9px; }
 .gallery-pagination button:disabled { opacity: .45; }

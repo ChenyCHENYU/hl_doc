@@ -1,6 +1,6 @@
 ---
 title: 任务攻略
-description: 水火属性任务、仙魔飞升、投胎、宠物规则及回归指引。
+description: 木、水、火属性任务、仙魔飞升、投胎、宠物规则及回归指引。
 aside: false
 ---
 
@@ -15,6 +15,7 @@ const sections = [
       { title: "仙魔飞升指南", link: "/quests/ascension", description: "从凡人到五转，分仙魔两道核对条件" },
       { title: "火属性任务", link: "/quests/fire", description: "备料、限时事项和火行令清单，可勾选进度" },
       { title: "水属性任务", link: "/quests/water", description: "水行令、苦行龟、毒药与兽玉" },
+      { title: "木属性任务", link: "/quests/wood", description: "逐步查神木令 1–18、坐标和仙木令分支" },
     ],
   },
   {

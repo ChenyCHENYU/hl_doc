@@ -1,86 +1,117 @@
 [
  {
   "file": "hl/gallery/2026-552a.png",
-  "title": "2026"
+  "title": "2026",
+  "label": "2026 · 云山侠客"
  },
  {
   "file": "hl/gallery/downloaded-image (1)-a8e.jpg",
-  "title": "downloaded-image (1)"
+  "title": "downloaded-image (1)",
+  "label": "云山双侠"
  },
  {
   "file": "hl/gallery/downloaded-image (10)-124b.jpg",
-  "title": "downloaded-image (10)"
+  "title": "downloaded-image (10)",
+  "label": "游侠角色合影"
  },
  {
   "file": "hl/gallery/downloaded-image (11)-3a4e.jpg",
-  "title": "downloaded-image (11)"
+  "title": "downloaded-image (11)",
+  "label": "蓝底绿宠"
  },
  {
   "file": "hl/gallery/downloaded-image (12)-e088.jpg",
-  "title": "downloaded-image (12)"
+  "title": "downloaded-image (12)",
+  "label": "绿底飞鸟"
  },
  {
   "file": "hl/gallery/downloaded-image (13)-6e36.jpg",
-  "title": "downloaded-image (13)"
+  "title": "downloaded-image (13)",
+  "label": "蓝白宠物图案"
  },
  {
   "file": "hl/gallery/downloaded-image (14)-a13.jpg",
-  "title": "downloaded-image (14)"
+  "title": "downloaded-image (14)",
+  "label": "橙色节日插画"
  },
  {
   "file": "hl/gallery/downloaded-image (15)-1664.jpg",
-  "title": "downloaded-image (15)"
+  "title": "downloaded-image (15)",
+  "label": "群岛全景"
  },
  {
   "file": "hl/gallery/downloaded-image (16)-7e7d.jpg",
-  "title": "downloaded-image (16)"
+  "title": "downloaded-image (16)",
+  "label": "红帽飞行少女"
  },
  {
   "file": "hl/gallery/downloaded-image (17)-af5b.jpg",
-  "title": "downloaded-image (17)"
+  "title": "downloaded-image (17)",
+  "label": "蓝色巫师宠物"
  },
  {
   "file": "hl/gallery/downloaded-image (18)-f09f.jpg",
-  "title": "downloaded-image (18)"
+  "title": "downloaded-image (18)",
+  "label": "黄色梦乡宠物"
  },
  {
   "file": "hl/gallery/downloaded-image (2)-2525.jpg",
-  "title": "downloaded-image (2)"
+  "title": "downloaded-image (2)",
+  "label": "林间古树"
  },
  {
   "file": "hl/gallery/downloaded-image (3)-cbe8.jpg",
-  "title": "downloaded-image (3)"
+  "title": "downloaded-image (3)",
+  "label": "喷泉庭院"
  },
  {
   "file": "hl/gallery/downloaded-image (4)-e5e9.jpg",
-  "title": "downloaded-image (4)"
+  "title": "downloaded-image (4)",
+  "label": "椰树海岸"
  },
  {
   "file": "hl/gallery/downloaded-image (5)-3e4d.jpg",
-  "title": "downloaded-image (5)"
+  "title": "downloaded-image (5)",
+  "label": "花瓣与绿宠"
  },
  {
   "file": "hl/gallery/downloaded-image (6)-c144.jpg",
-  "title": "downloaded-image (6)"
+  "title": "downloaded-image (6)",
+  "label": "水上城镇"
  },
  {
   "file": "hl/gallery/downloaded-image (7)-8136.jpg",
-  "title": "downloaded-image (7)"
+  "title": "downloaded-image (7)",
+  "label": "蓝天仙子"
  },
  {
   "file": "hl/gallery/downloaded-image (8)-aa9e.jpg",
-  "title": "downloaded-image (8)"
+  "title": "downloaded-image (8)",
+  "label": "绿野萌宠"
  },
  {
   "file": "hl/gallery/downloaded-image (9)-2ea4.jpg",
-  "title": "downloaded-image (9)"
+  "title": "downloaded-image (9)",
+  "label": "草原与河湾"
  },
  {
   "file": "hl/gallery/downloaded-image-ff40.jpg",
-  "title": "downloaded-image"
+  "title": "downloaded-image",
+  "label": "海岸角色群像"
  },
  {
   "file": "hl/gallery/泳池派对-5878.png",
-  "title": "泳池派对"
+  "title": "泳池派对",
+  "label": "泳池派对"
+ },
+ {
+  "file": "hl/gallery/skeleton-warrior-evolution-0937aca14b.png",
+  "title": "四色排骨 · 宠物进化截图",
+  "label": "四色排骨 · 宠物进化截图"
+ },
+ {
+  "file": "hl/gallery/player-character-illustration-b4ddac530e.png",
+  "title": "女角色 · 玩家制作插画",
+  "label": "女角色 · 玩家制作插画"
  }
 ]

@@ -1,7 +1,10 @@
 ---
 title: 从 0 到五转 · 仙魔飞升全指南
-aside: false
 ---
+
+<script setup>
+import AscensionGuide from "../.vitepress/theme/components/AscensionGuide.vue";
+</script>
 
 # 从 0 到五转 · 仙魔飞升全指南
 

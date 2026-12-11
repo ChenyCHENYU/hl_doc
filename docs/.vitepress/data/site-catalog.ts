@@ -19,11 +19,13 @@ export const siteSections: SiteSection[] = [
     description: "查任务步骤、飞升条件和进阶养成。",
     activeMatch: "^/(quests|advanced)(/|$)",
     entries: [
-      { title: "任务攻略", link: "/quests/", description: "水火任务、五转路线、回归指引和版本规则" },
+      { title: "任务攻略", link: "/quests/", description: "木、水、火任务，五转路线和回归指引" },
       { title: "仙魔飞升指南", link: "/quests/ascension", description: "从凡人到五转，核对人物、出征宠和药品条件" },
       { title: "养成进阶", link: "/advanced/", description: "满属性理论、锻造、幻化和玩家实操" },
+      { title: "玩法图表", link: "/advanced/charts", description: "查宠物进化、五行锻造、招式系数及开荒装备原图" },
       { title: "火属性任务", link: "/quests/fire", description: "材料、限时事项和火行令清单" },
       { title: "水属性任务", link: "/quests/water", description: "水行令路线、苦行龟、毒药和兽玉" },
+      { title: "木属性任务", link: "/quests/wood", description: "神木令 1–18 的 NPC、坐标和仙木令分支" },
       { title: "旧版飞升与投胎", link: "/quests/ascend", description: "旧版路线、红利公式和版本勘误" },
     ],
   },
@@ -33,7 +35,7 @@ export const siteSections: SiteSection[] = [
     description: "按名字查属性、出处、价格和进化。",
     activeMatch: "^/(pets|items)(/|$)",
     entries: [
-      { title: "宠物图鉴", link: "/pets/", description: "五行、抓取出处、成长和详情弹窗" },
+      { title: "宠物图鉴", link: "/pets/", description: "按五行查成长、进化和获取方式" },
       { title: "进化系谱", link: "/pets/evolutions", description: "查看普通进化和非法进化分支" },
       { title: "重塑价格", link: "/pets/prices", description: "灵石、折扣和历史充值档位参考" },
       { title: "物品大全", link: "/items/", description: "按物品名查用途和来源" },

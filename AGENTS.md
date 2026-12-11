@@ -27,9 +27,11 @@
 | `data/pet-images.json` + `assets/hl/pets/` | `python3 scripts/extract-pet-images.py`（GIF 自动转首帧 PNG） |
 | `data/pet-codex.json`、`data/pet-prices.json` | `python3 scripts/extract-pet-codex.py`；`--check` 只核对。已发布的宠物编号由 `data/pet-id-registry.json` 固定，新身份先明确分配未用过的编号 |
 | `data/pet-images-2026.json` + codex 补图/立绘字段 | `python3 scripts/extract-docx-pet-images.py`（须在 extract-pet-codex.py 之后） |
+| `data/pet-cutouts.json` + `assets/hl/pets/cutouts/` | `python3 scripts/extract-pet-cutouts.py`（需 Pillow，沿用本地归档原图） |
 | `docs/guide/topics/`、`cards/`、`data/help-*.json` | `python3 scripts/extract-help.py` |
 | `docs/guide/library/`、`data/library*.json` | `python3 scripts/extract-baodian-exe.py` |
 | `docs/advanced/*` | `python3 scripts/extract-advanced-docs.py` |
+| `data/chart-sizes.json` | `python3 scripts/extract-chart-sizes.py`（需 Pillow，读取归档图表的原尺寸） |
 | `docs/quests/*` | `python3 scripts/extract-quest-guides.py` |
 | `data/tower-defense.json`、`data/pet-stats-2026.json`、`data/pet-stats-2026-audit.json` | `python3 scripts/extract-optimize-res.py`；五系属性按原表保留出处和解析状态 |
 | `data/tower-2016.json` | 将《2016最新天关怪物攻击数据.xls》另存为 XLSX 副本，再运行 `python3 scripts/extract-tower-archive.py <副本路径>` |

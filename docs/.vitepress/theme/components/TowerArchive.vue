@@ -3,9 +3,11 @@ import { computed, ref } from "vue";
 import { useRouter } from "vitepress";
 import archive from "../../data/tower-2016.json";
 import { usePageQuery } from "../query-state";
+import { normalizeTowerLookup } from "../tower-lookup";
 
 const mode = ref<"defence" | "damage">("defence");
 const query = ref("");
+const lookup = computed(() => normalizeTowerLookup(query.value));
 const columns = {
   defence: [
     ["maxAtk", "最大攻击（含阵）"], ["defHuman", "人防"], ["defMetal", "金防"], ["defWood", "木防"],
@@ -18,7 +20,7 @@ const columns = {
 };
 
 const rows = computed(() => {
-  const key = query.value.normalize("NFKC").trim();
+  const key = lookup.value;
   return (archive[mode.value] as Record<string, string>[]).filter((row) =>
     !key || row.floor === key || row.monster.includes(key) || row.element === key);
 });
@@ -30,8 +32,8 @@ usePageQuery(useRouter(), [query, mode], {
     mode.value = params.get("tab") === "damage" ? "damage" : "defence";
   },
   write() {
-    const value = query.value.normalize("NFKC").trim();
-    return { ...( /^\d+$/.test(value) ? { floor: value } : { q: value }), tab: mode.value === "damage" ? "damage" : null };
+    const value = lookup.value;
+    return { ...(/^\d+$/.test(value) ? { floor: value } : { q: value }), tab: mode.value === "damage" ? "damage" : null };
   },
 });
 </script>
@@ -43,7 +45,7 @@ usePageQuery(useRouter(), [query, mode], {
         <button class="pc-tab" type="button" :class="{ active: mode === 'defence' }" :aria-pressed="mode === 'defence'" @click="mode = 'defence'">防御参考</button>
         <button class="pc-tab" type="button" :class="{ active: mode === 'damage' }" :aria-pressed="mode === 'damage'" @click="mode = 'damage'">实测伤害</button>
       </div>
-      <input v-model="query" class="item-search" type="search" aria-label="搜索 2016 年天关档案" placeholder="关数、怪物或五行" />
+      <input v-model="query" class="item-search" type="search" aria-label="搜索 2016 年天关档案" placeholder="如第 50 关、呆刺头、水系" />
     </div>
     <p class="item-count" role="status">找到 {{ rows.length }} 关。</p>
     <div v-if="rows.length" class="lookup-scroll archive-table" role="region" aria-label="历史天关参数表" tabindex="0">
@@ -59,7 +61,7 @@ usePageQuery(useRouter(), [query, mode], {
     </div>
     <ul v-if="rows.length" class="archive-cards" aria-label="历史天关结果">
       <li v-for="row in rows" :key="row.floor">
-        <details>
+        <details :open="rows.length === 1">
           <summary>
             <strong>第 {{ row.floor }} 关 · {{ row.monster }}</strong>
             <span>{{ row.element }} · {{ mode === "defence" ? `人防 ${row.defHuman || "待补"}` : `最大伤害 ${row.maximum || "待补"}` }}</span>
@@ -81,6 +83,7 @@ usePageQuery(useRouter(), [query, mode], {
 .tower-archive table { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .vp-doc .archive-cards { display: none; }
 @media (max-width: 640px) {
+  .archive-tools input { font-size: 16px; }
   .archive-table { display: none; }
   .vp-doc .archive-cards { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
   .archive-cards li { margin: 0; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field-bg); }

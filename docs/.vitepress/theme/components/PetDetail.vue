@@ -1,23 +1,29 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, shallowRef, type Component } from "vue";
 import { useData, withBase } from "vitepress";
 import codex from "../../data/pet-codex.json";
 import stats2026 from "../../data/pet-stats-2026.json";
 import library from "../../data/library.json";
+import { petAcquisition } from "../../data/pet-acquisition";
 import { formatPetPriceYuan, readPetPrice } from "../../data/pet-price-format";
 import { EVO_ELEMENTS, getPetEvolution, type EvoPet } from "../evolution";
 import { findPetStat, petStatSources, trustedRadarValues, type PetStat } from "../pet-stats";
 import PetArt from "./PetArt.vue";
+import type PetQuickView from "./PetQuickView.vue";
 
 const props = defineProps<{ id?: string | number; inDialog?: boolean }>();
 const emit = defineEmits<{ select: [id: number] }>();
 const { params } = useData();
+const previewComponent = shallowRef<Component>();
+const quickView = shallowRef<InstanceType<typeof PetQuickView>>();
 const pet = computed(
   () => (codex as any[]).find((p) => String(p.id) === String(props.id ?? params.value.id)) ?? null
 );
 
 const EL = EVO_ELEMENTS;
 const price = computed(() => pet.value?.price ?? null);
+const acquisition = computed(() => pet.value ? petAcquisition(pet.value) : null);
+const priceHref = computed(() => withBase(`/pets/prices?${new URLSearchParams({ q: price.value?.name ?? pet.value?.name ?? "" })}#price-catalog-title`));
 const discount = computed(() => {
   const value = readPetPrice(price.value?.discount);
   return value != null && value <= 1
@@ -26,6 +32,9 @@ const discount = computed(() => {
 });
 
 const evolution = computed(() => pet.value ? getPetEvolution(codex as EvoPet[], pet.value.id) : null);
+const predecessors = computed(() => [...new Map((evolution.value?.normal ?? [])
+  .flatMap(lineage => lineage.edges.filter(edge => edge.to?.id === pet.value?.id))
+  .map(edge => [edge.from.id, edge.from])).values()]);
 const statMatch = computed(() => pet.value ? findPetStat(stats2026 as PetStat[], pet.value)
   : { record: null, status: "missing", note: "" });
 const stat = computed(() => statMatch.value.record);
@@ -48,10 +57,23 @@ const related = computed(() => {
     .slice(0, 4);
 });
 
-function selectChainPet(event: MouseEvent, id: number) {
-  if (!props.inDialog || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+async function selectChainPet(event: MouseEvent, id: number) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (typeof HTMLDialogElement === "undefined" || typeof HTMLDialogElement.prototype.showModal !== "function") return;
   event.preventDefault();
-  emit("select", id);
+  if (props.inDialog) {
+    emit("select", id);
+    return;
+  }
+  const opener = event.currentTarget as HTMLAnchorElement;
+  try {
+    const { default: Preview } = await import("./PetQuickView.vue");
+    previewComponent.value = Preview;
+    await nextTick();
+    await quickView.value?.open(id, opener);
+  } catch {
+    window.location.assign(opener.href);
+  }
 }
 
 const R = 50;
@@ -98,12 +120,14 @@ const radarLabels = computed(() =>
     <div class="pd-head">
       <PetArt class="pd-img" size="portrait" :image="pet.image" :color="EL[pet.element]?.color" :glyph="EL[pet.element]?.label" :alt="pet.name" />
       <div class="pd-main">
-        <h1 v-if="!inDialog" class="pd-name">{{ pet.name }}</h1>
-        <div class="pd-badges">
-          <span v-if="!inDialog" class="pd-badge">{{ pet.sheet }}</span>
-          <span class="pd-badge type">
-            {{ typeDiffers ? oldType ? `旧图鉴 · ${oldType}` : "旧图鉴未记载类型" : oldType || "类型待核" }}
-          </span>
+        <div class="pd-head-meta">
+          <h1 v-if="!inDialog" class="pd-name">{{ pet.name }}</h1>
+          <div class="pd-badges">
+            <span v-if="!inDialog" class="pd-badge">{{ pet.sheet }}</span>
+            <span class="pd-badge type">
+              {{ typeDiffers ? oldType ? `旧图鉴 · ${oldType}` : "旧图鉴未记载类型" : oldType || "类型待核" }}
+            </span>
+          </div>
         </div>
 
         <div v-if="stat" class="pd-2026">
@@ -133,64 +157,88 @@ const radarLabels = computed(() =>
           </template>
         </p>
 
-        <div v-if="price" class="pd-price">
+        <div v-if="price && acquisition?.reshape" class="pd-price">
           <div class="pd-price-stones">
-            <div><b>重塑特惠</b> <strong>{{ price.special || "—" }}</strong> 灵石</div>
+            <div><b>灵石重塑</b> <strong>{{ price.special || "—" }}</strong> 灵石特惠参考</div>
             <span>原价 {{ price.original || "—" }} 灵石 · {{ discount }}</span>
           </div>
           <div v-if="readPetPrice(price.charge50) != null || readPetPrice(price.charge10) != null" class="pd-price-reference">
             <span>旧表人民币参考</span>
             <span>50 元档 {{ formatPetPriceYuan(price.charge50) }}</span>
             <span>10 元档 {{ formatPetPriceYuan(price.charge10) }}</span>
-            <a href="/pets/prices">看换算说明</a>
+            <a :href="priceHref">查该宠物价格</a>
           </div>
         </div>
       </div>
     </div>
 
     <div class="pd-sec">
-      <component :is="inDialog ? 'h3' : 'h2'">进化系谱</component>
-      <div v-for="lineage in evolution?.normal" :key="lineage.id" class="pd-chain">
-        <template v-for="(p, i) in lineage.chain" :key="p.id">
-          <a :href="`/pets/${p.id}`" class="pd-chain-node" :class="{ me: p.id === pet.id, 'vp-raw': inDialog }" :aria-current="p.id === pet.id ? 'true' : undefined" @click="selectChainPet($event, p.id)">
-            <PetArt size="thumbnail" :image="p.image" :color="EL[p.element]?.color" :glyph="EL[p.element]?.label" />
-            <i>{{ p.name }}</i>
-            <em>{{ p.id === pet.id ? "当前宠物" : i === 0 ? "起点" : "正常节点" }}</em>
-          </a>
-          <span v-if="i < lineage.chain.length - 1" class="pd-chain-arrow">正常 &#10142;</span>
-        </template>
-        <span v-if="lineage.cyclic" class="pd-stat-note">原表存在循环关系，待核对。</span>
-      </div>
+      <component :is="inDialog ? 'h3' : 'h2'" :id="inDialog ? undefined : 'pet-evolution'">进化系谱</component>
+      <template v-for="lineage in evolution?.normal" :key="lineage.id">
+        <ol class="pd-chain" role="list" aria-label="正常进化顺序" :style="{ '--chain-count': lineage.chain.length }">
+          <li v-for="(p, i) in lineage.chain" :key="p.id">
+            <a :href="`/pets/${p.id}`" class="pd-chain-node vp-raw" :class="{ me: p.id === pet.id }" :aria-haspopup="inDialog ? undefined : 'dialog'" :aria-current="p.id === pet.id ? 'true' : undefined" @click="selectChainPet($event, p.id)">
+              <PetArt size="thumbnail" :image="p.image" :color="EL[p.element]?.color" :glyph="EL[p.element]?.label" />
+              <strong>{{ p.name }}</strong>
+              <small>{{ p.id === pet.id ? "当前宠物" : i === 0 ? "起点" : i === lineage.chain.length - 1 ? "链尾" : `第 ${i} 阶` }}</small>
+            </a>
+            <span v-if="i < lineage.chain.length - 1" class="pd-chain-arrow" aria-hidden="true">→</span>
+          </li>
+        </ol>
+        <p v-if="lineage.cyclic" class="pd-stat-note">原表存在循环关系，待核对。</p>
+      </template>
       <div v-if="evolution?.special.length" class="pd-special">
         <p class="pd-special-title">历史特殊关系</p>
         <div v-for="edge in evolution.special" :key="edge.id" class="pd-special-row">
-          <a :href="`/pets/${edge.from.id}`" :class="{ 'vp-raw': inDialog, me: edge.from.id === pet.id }" @click="selectChainPet($event, edge.from.id)">{{ edge.from.name }}</a>
+          <a :href="`/pets/${edge.from.id}`" class="vp-raw" :class="{ me: edge.from.id === pet.id }" @click="selectChainPet($event, edge.from.id)">{{ edge.from.name }}</a>
           <span>特殊 →</span>
-          <a v-if="edge.to" :href="`/pets/${edge.to.id}`" :class="{ 'vp-raw': inDialog, me: edge.to.id === pet.id }" @click="selectChainPet($event, edge.to.id)">{{ edge.to.name }}</a>
+          <a v-if="edge.to" :href="`/pets/${edge.to.id}`" class="vp-raw" :class="{ me: edge.to.id === pet.id }" @click="selectChainPet($event, edge.to.id)">{{ edge.to.name }}</a>
           <span v-else>{{ edge.targetName }}（目标档案待核）</span>
         </div>
       </div>
       <p v-for="edge in evolution?.unresolved" :key="edge.id" class="pd-stat-note">{{ edge.from.name }} → {{ edge.targetName }}：正常进化目标档案待核。</p>
-      <p class="pd-source">关系据图鉴“正常进化”“非法进化”两列整理；历史特殊关系不代表现行规则。</p>
-      <a href="/pets/evolutions" class="pd-chain-more">全部系谱 &#8250;</a>
+      <div class="pd-chain-footer">
+        <p class="pd-source">关系据图鉴“正常进化”“非法进化”两列整理。历史特殊关系请对照游戏内规则。</p>
+        <a href="/pets/evolutions" class="pd-chain-more">查看全部系谱 <span aria-hidden="true">→</span></a>
+      </div>
     </div>
 
     <div class="pd-sec">
-      <component :is="inDialog ? 'h3' : 'h2'">详细资料</component>
+      <component :is="inDialog ? 'h3' : 'h2'" :id="inDialog ? undefined : 'pet-acquisition'">获取方式</component>
       <div class="pd-rows">
-        <div class="pd-row"><span>抓取出处</span><p>{{ pet.source || "暂无可靠出处" }}</p></div>
+        <div v-if="acquisition?.reshape" class="pd-row">
+          <span>灵石重塑</span>
+          <p>
+            {{ acquisition.reshape }}实际消耗请以游戏内重塑界面为准。
+            <template v-if="price?.name && price.name !== pet.name">价格表写作「{{ price.name }}」。</template>
+            <a :href="priceHref">查价格表</a>
+          </p>
+        </div>
+        <div v-if="predecessors.length" class="pd-row">
+          <span>正常进化</span>
+          <p>图鉴记载可由
+            <template v-for="(parent, index) in predecessors" :key="parent.id">
+              <template v-if="index > 0">、</template>
+              <a :href="`/pets/${parent.id}`" class="vp-raw" @click="selectChainPet($event, parent.id)">{{ parent.name }}</a>
+            </template>
+            进化。
+          </p>
+        </div>
+        <div v-if="acquisition?.archive" class="pd-row"><span>旧图鉴出处</span><p>{{ acquisition.archive }}</p></div>
+        <p v-if="!acquisition?.reshape && !acquisition?.archive && !predecessors.length" class="pd-stat-note">现有资料暂未确认这个形态的获取方式。</p>
         <div v-if="pet.note" class="pd-row"><span>备注</span><p>{{ pet.note }}</p></div>
       </div>
     </div>
 
     <div v-if="related.length" class="pd-sec">
-      <component :is="inDialog ? 'h3' : 'h2'">出现在这些攻略里</component>
+      <component :is="inDialog ? 'h3' : 'h2'" :id="inDialog ? undefined : 'pet-guides'">出现在这些攻略里</component>
       <div class="pd-related">
         <a v-for="r in related" :key="r.slug" :href="`/guide/library/${r.slug}`" class="pd-rel-card">
           <b>{{ r.title }}</b><span>{{ r.cat }}</span>
         </a>
       </div>
     </div>
+    <component :is="previewComponent" v-if="previewComponent" ref="quickView" />
   </div>
   <div v-else>
     <p>未找到该宠物，<a href="/pets/">返回图鉴</a>。</p>
@@ -199,6 +247,7 @@ const radarLabels = computed(() =>
 
 <style scoped>
 .pd {
+  container-type: inline-size;
   margin: 18px 0 32px;
 }
 
@@ -210,6 +259,7 @@ const radarLabels = computed(() =>
 
 .pd-crumb {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   font-size: 13px;
   color: var(--vp-c-text-3);
@@ -227,14 +277,20 @@ const radarLabels = computed(() =>
 
 .pd-head {
   display: grid;
-  grid-template-columns: minmax(150px, 225px) minmax(0, 1fr);
+  grid-template-columns: clamp(116px, 22%, 182px) minmax(0, 1fr);
   align-items: start;
-  gap: 24px;
+  gap: clamp(12px, 3cqw, 26px);
   margin-bottom: 28px;
 }
 
-.pd--dialog .pd-head { grid-template-columns: minmax(110px, 156px) minmax(0, 1fr); gap: 16px; margin-bottom: 14px; }
+.pd--dialog .pd-head { grid-template-columns: clamp(110px, 20%, 154px) minmax(0, 1fr); margin-bottom: 14px; }
+.pd-img { width: 100%; align-self: start; }
+.pd-head:not(:has(.pd-2026, .pd-price)) {
+  grid-template-columns: clamp(94px, 16%, 126px) minmax(0, 1fr);
+  align-items: center;
+}
 .pd--dialog .pd-badges { margin-bottom: 8px; }
+.pd--dialog .pd-head:not(:has(.pd-2026, .pd-price)) .pd-badges { margin-bottom: 0; }
 
 .pd-name {
   margin: 0 0 10px;
@@ -382,64 +438,75 @@ const radarLabels = computed(() =>
   font-size: 18px;
   font-weight: 700;
   color: var(--vp-c-text-1);
-  margin: 26px 0 12px;
+  margin: 0 0 12px;
+  scroll-margin-top: 100px;
+}
+.pd-sec { border-top: 1px solid var(--field-line); padding-top: 16px; margin-top: 24px; }
+
+.pd .pd-chain {
+  --chain-gap: clamp(13px, 3.4cqw, 36px);
+  display: grid;
+  grid-template-columns: repeat(var(--chain-count), minmax(0, 104px));
+  gap: var(--chain-gap);
+  padding: 0;
+  margin: 0 0 12px;
+  list-style: none;
 }
 
-.pd-chain {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
+.pd .pd-chain > li { position: relative; display: grid; margin: 0; min-width: 0; }
 .pd-chain-node {
-  width: 88px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: stretch;
   border-radius: 10px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--field-line);
+  background: var(--field-bg);
   text-decoration: none;
-  overflow: hidden;
-  transition: transform 0.15s, border-color 0.15s;
+  overflow-wrap: anywhere;
+  transition: border-color 0.15s, background 0.15s;
 }
 
-.pd-chain-node:hover {
-  transform: translateY(-2px);
+.pd-chain-node:hover, .pd-chain-node:focus-visible {
+  border-color: var(--field-accent);
+  background: var(--field-tint);
 }
 
 .pd-chain-node.me {
-  border-color: var(--vp-c-brand-1);
-  box-shadow: 0 0 0 1px var(--vp-c-brand-soft);
+  border-color: var(--field-accent);
+  background: var(--field-tint);
 }
 
-.pd-chain-node i {
-  display: block;
+.pd-chain-node strong {
   text-align: center;
-  font-style: normal;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--vp-c-text-1);
-  padding-top: 4px;
+  line-height: 1.45;
+  color: var(--field-ink);
+  padding: 0 3px;
 }
 
-.pd-chain-node em {
-  display: block;
+.pd-chain-node small {
   text-align: center;
-  font-style: normal;
-  font-size: 12px;
-  color: var(--vp-c-text-3);
-  padding-bottom: 6px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--field-muted);
+  padding: 3px 3px 7px;
 }
 
-.pd-chain-node.me em {
-  color: var(--vp-c-brand-1);
+.pd-chain-node.me small {
+  color: var(--field-accent);
   font-weight: 700;
 }
 
 .pd-chain-arrow {
-  color: var(--vp-c-brand-1);
-  font-size: 11px;
-  white-space: nowrap;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 100%;
+  width: var(--chain-gap);
+  transform: translateY(-50%);
+  text-align: center;
+  line-height: 1;
+  color: var(--field-accent);
 }
 
 .pd-special { margin: 12px 0; padding: 10px 12px; border: 1px dashed var(--field-line); border-radius: 9px; }
@@ -449,22 +516,9 @@ const radarLabels = computed(() =>
 .pd-special-row a.me { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 .pd-special-row > span { color: var(--field-muted); }
 
-.pd-chain-more {
-  font-size: 12.5px;
-  color: var(--vp-c-brand-1);
-  text-decoration: none;
-  margin-left: 6px;
-}
-
-.pd-illegal {
-  margin: 10px 0 0;
-  font-size: 12.5px;
-  color: var(--vp-c-text-3);
-}
-
-.pd-illegal b {
-  color: var(--vp-c-text-2);
-}
+.pd-chain-footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.pd-chain-footer .pd-source { margin: 0; }
+.pd-chain-more { font-size: 13px; color: var(--field-accent); text-decoration: none; }
 
 .pd-rows {
   display: grid;
@@ -473,7 +527,7 @@ const radarLabels = computed(() =>
 
 .pd-row {
   display: grid;
-  grid-template-columns: 5em minmax(0, 1fr);
+  grid-template-columns: minmax(5.75em, max-content) minmax(0, 1fr);
   gap: 10px;
   font-size: 14px;
   line-height: 1.8;
@@ -482,6 +536,7 @@ const radarLabels = computed(() =>
 .pd-row span {
   font-weight: 700;
   color: var(--vp-c-brand-1);
+  white-space: nowrap;
 }
 
 .pd-row p {
@@ -522,29 +577,21 @@ const radarLabels = computed(() =>
   color: var(--vp-c-text-3);
 }
 
-@media (max-width: 760px) {
-  .pd-head {
-    grid-template-columns: 1fr;
-  }
-
-  .pd-img { max-width: 180px; }
-
-  .pd-2026-body { flex-wrap: wrap; gap: 10px; }
-  .pd-radar { width: 100px; height: 100px; }
+@container (max-width: 560px) {
+  .pd .pd-head, .pd .pd-head:not(:has(.pd-2026, .pd-price)) { grid-template-columns: 78px minmax(0, 1fr); gap: 10px; }
+  .pd-main { display: contents; }
+  .pd-head-meta { align-self: center; }
+  .pd .pd-badges { margin-bottom: 0; }
+  .pd-2026, .pd-price, .pd-stat-note { grid-column: 1 / -1; margin: 0; }
+  .pd-2026-body { gap: 9px; }
+  .pd-radar { width: 86px; height: 86px; }
+  .pd-2026-rows div { gap: 6px; }
+  .pd-sec { margin-top: 20px; }
 }
 
-@media (max-width: 600px) {
-  .pd--dialog .pd-head {
-    grid-template-columns: 78px minmax(0, 1fr);
-    gap: 8px;
-  }
-  .pd--dialog .pd-main { display: contents; }
-  .pd--dialog .pd-img { max-width: none; }
-  .pd--dialog .pd-badges { margin: 0; align-self: center; }
-  .pd--dialog .pd-2026, .pd--dialog .pd-price { grid-column: 1 / -1; margin: 0; }
-  .pd--dialog .pd-2026-body:has(.pd-radar) { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 7px; align-items: center; }
-  .pd--dialog .pd-radar { width: 86px; height: 86px; }
-  .pd--dialog .pd-2026-rows div { gap: 5px; }
+@container (max-width: 320px) {
+  .pd-2026-body { flex-direction: column; align-items: start; }
+  .pd-radar { align-self: center; }
 }
 
 /* 网格 1fr 列默认 min-width:auto，长名字/徽章会把 .pd-main 顶出容器（移动端 4px 溢出） */

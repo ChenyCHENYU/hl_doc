@@ -1,18 +1,14 @@
 <script setup lang="ts">
 import { nextTick, ref, shallowRef } from "vue";
 import { EVO_ELEMENTS } from "../evolution";
+import { assetUrl } from "../assets";
 import { siteSections } from "../../data/site-catalog";
 import PetArt from "../components/PetArt.vue";
 import PortalSearch from "../components/PortalSearch.vue";
 import type PetQuickView from "../components/PetQuickView.vue";
 import { data } from "./catalog.data";
 
-const shortcuts = [
-  { label: "火任务", url: "/quests/fire" },
-  { label: "宠物图鉴", url: "/pets/" },
-  { label: "飞升指南", url: "/quests/ascension" },
-  { label: "天关配装", url: "/monsters/" },
-];
+const heroArt = assetUrl("hl/gallery/official-character-wallpaper-b1d578c12a5c.jpg");
 
 const routes = [
   { glyph: "火", tone: "fire", title: "火属性任务", text: "查材料、限时事项与火行令路线。", url: "/quests/fire" },
@@ -59,17 +55,14 @@ function elementLabel(element: string) {
     <div class="portal-shell">
       <section class="portal-hero" aria-labelledby="portal-title">
         <div class="hero-copy">
-          <p class="hero-kicker">幻灵游侠 2.5 · 玩家资料站</p>
+          <p class="hero-kicker">幻灵游侠 2.5 玩家资料站</p>
           <h1 id="portal-title">幻灵宝典</h1>
-          <p class="hero-summary">查任务流程、宠物出处、成长配方和下一阶飞升条件。</p>
+          <p class="hero-summary">查任务路线、宠物获取方式、锻造配方和飞升条件。</p>
           <PortalSearch home />
-          <nav class="portal-suggestions" aria-label="常用资料">
-            <a v-for="item in shortcuts" :key="item.url" :href="item.url">{{ item.label }}</a>
-          </nav>
         </div>
         <figure class="portal-art">
-          <img src="/hero-bg.png" width="740" height="410" alt="幻灵游侠旧版插画，海岸边的飞毯与码头" fetchpriority="high" />
-          <figcaption>《幻灵游侠》旧版插画 · 天晴数码</figcaption>
+          <img :src="heroArt" width="1024" height="768" alt="《幻灵游侠》官方壁纸，三位游侠在蓝绿色星光中亮相" fetchpriority="high" />
+          <figcaption><a href="/resources/#resource-gallery">浏览画廊 <span aria-hidden="true">→</span></a><a href="https://hl.99.com/download/wallpaper.shtml" target="_blank" rel="noopener noreferrer">官方壁纸出处 <span aria-hidden="true">↗</span></a></figcaption>
         </figure>
       </section>
 
@@ -82,7 +75,7 @@ function elementLabel(element: string) {
 
       <section class="portal-section" aria-labelledby="route-title">
         <div class="portal-heading">
-          <h2 id="route-title">今天要做什么？</h2>
+          <h2 id="route-title">常用玩法</h2>
           <a href="/quests/">全部任务攻略 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="route-grid">
@@ -154,32 +147,64 @@ function elementLabel(element: string) {
 
 <style scoped>
 .portal-home { color: var(--field-ink); background: var(--field-bg); }
-.portal-shell { width: min(1160px, 100% - 64px); margin: auto; }
-.portal-hero { display: grid; grid-template-columns: 1.04fr 1fr; align-items: center; gap: clamp(23px, 5vw, 68px); padding: 42px 0 33px; }
+.portal-shell {
+  width: min(78rem, calc(100% - 2 * var(--wiki-page-gutter)));
+  margin-inline: auto;
+}
+.portal-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 5vw, 70px);
+  padding: clamp(26px, 4vw, 52px) 0 30px;
+}
 .hero-copy, .portal-art { min-width: 0; }
-.hero-kicker { margin: 0; color: var(--field-accent); font-size: 13px; font-weight: 650; }
-.hero-copy h1 { margin: 11px 0 9px; font-family: var(--field-serif); font-size: clamp(48px, 5.8vw, 81px); line-height: 1.15; letter-spacing: -.035em; font-weight: 800; }
-.hero-summary { margin: 0 0 20px; color: var(--field-muted); font-size: 16px; line-height: 1.65; }
-.portal-suggestions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
-.portal-suggestions a { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 11px; font-size: 13px; color: var(--field-ink); background: var(--field-tint); border-radius: 999px; }
-.portal-suggestions a:hover { color: var(--field-accent); }
-.portal-art { margin: 0; }
-.portal-art img { width: 100%; height: auto; aspect-ratio: 740 / 410; display: block; object-fit: cover; border-radius: 13px; border: 1px solid var(--field-line); }
-.portal-art figcaption { margin: 6px 1px 0; color: var(--field-muted); font-size: 12px; }
-.portal-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 0 28px; padding: 10px 0; border-block: 1px solid var(--field-line); }
-.portal-stats div { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; padding: 7px 5px; text-align: center; }
+.hero-copy { padding-block: clamp(8px, 2.5vw, 32px) 0; }
+.hero-kicker { margin: 0; color: var(--field-accent); font-size: 13px; font-weight: 680; letter-spacing: .06em; }
+.hero-copy h1 {
+  margin: 10px 0 12px;
+  font-family: var(--field-serif);
+  font-size: clamp(44px, 5vw, 72px);
+  line-height: 1.14;
+  letter-spacing: -.035em;
+  font-weight: 800;
+}
+.hero-summary { margin: 0 0 23px; color: var(--field-muted); font-size: 16px; line-height: 1.75; text-wrap: pretty; }
+.portal-art {
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 13px;
+  background: var(--field-paper);
+}
+.portal-art img {
+  display: block;
+  /* The official JPEG has a white strip in its first pixel column. */
+  width: calc(100% + 1px);
+  max-width: none;
+  margin-inline-start: -1px;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+  object-position: center top;
+}
+.portal-art figcaption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 15px; padding: 9px 13px; color: var(--field-muted); font-size: 12px; }
+.portal-art a { flex: none; color: var(--field-accent); }
+.portal-art a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.portal-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 0 32px; padding: 12px 0; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field-paper); }
+.portal-stats div { display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; padding: 6px 8px; text-align: center; }
 .portal-stats div + div { border-inline-start: 1px solid var(--field-line); }
-.portal-stats dd { margin: 0; font-size: clamp(21px, 2.5vw, 27px); font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.portal-stats dd { margin: 0; font-size: clamp(20px, 2.4vw, 26px); font-weight: 750; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .portal-stats dt { color: var(--field-muted); font-size: 13px; }
 .portal-stats dt a:hover { color: var(--field-accent); text-decoration: underline; text-underline-offset: 3px; }
-.portal-section { padding: 25px 0 28px; border-bottom: 1px solid var(--field-line); }
+.portal-section { padding: clamp(24px, 3vw, 38px) 0; border-bottom: 1px solid var(--field-line); }
 .portal-stats + .portal-section { padding-top: 0; }
 .portal-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; }
 .portal-heading h2 { margin: 0; color: var(--field-ink); font-family: var(--field-serif); font-size: clamp(23px, 2.6vw, 32px); font-weight: 800; line-height: 1.4; }
 .portal-heading > a { color: var(--field-accent); font-size: 13px; font-weight: 700; }
 .portal-heading > a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.route-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.route-card { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 13px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field-paper); }
+.route-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.route-card { display: flex; align-items: flex-start; gap: 12px; min-width: 0; padding: 15px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field-paper); }
 .route-card:hover { border-color: var(--field-accent); }
 .route-card[data-tone="fire"] { --route-color: var(--field-fire); }
 .route-card[data-tone="wood"] { --route-color: var(--field-wood); }
@@ -189,16 +214,16 @@ function elementLabel(element: string) {
 .route-copy strong, .collection strong { color: var(--field-ink); font-size: 15px; line-height: 1.45; }
 .route-copy > span, .collection small { color: var(--field-muted); font-size: 13px; line-height: 1.6; }
 .route-arrow, .collection-arrow { color: var(--field-accent); }
-.collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 12px; }
-.collection { padding: 5px 11px 4px; min-width: 0; border: 1px solid var(--field-line); border-radius: 9px; background: var(--field-paper); }
-.collection h3 { margin: 0; padding: 7px 0; color: var(--field-accent); font-size: 14px; }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.collection { padding: 6px 13px 5px; min-width: 0; border: 1px solid var(--field-line); border-radius: 9px; background: var(--field-paper); }
+.collection h3 { margin: 0; padding: 8px 0; color: var(--field-accent); font-size: 14px; }
 .collection ul, .portal-pets { margin: 0; padding: 0; list-style: none; }
 .collection li { border-top: 1px solid var(--field-line); }
 .collection a { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 53px; padding: 6px 3px; }
 .collection a:hover strong { color: var(--field-accent); }
 .collection strong, .collection small { display: block; }
-.portal-pets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.portal-pets a { display: grid; grid-template-areas: "art name" "art type"; grid-template-columns: minmax(0, 60px) minmax(0, 1fr); align-items: end; column-gap: 6px; min-height: 75px; padding: 5px 7px; background: var(--field-paper); border: 1px solid var(--field-line); border-radius: 9px; }
+.portal-pets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.portal-pets a { display: grid; grid-template-areas: "art name" "art type"; grid-template-columns: minmax(0, 54px) minmax(0, 1fr); align-items: end; column-gap: 8px; min-height: 68px; padding: 5px 8px; background: var(--field-paper); border: 1px solid var(--field-line); border-radius: 9px; }
 .portal-pets a:hover { border-color: var(--field-accent); }
 .pet-tile-art { grid-area: art; align-self: center; border-radius: 7px; }
 .portal-pets strong { grid-area: name; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
@@ -208,33 +233,35 @@ function elementLabel(element: string) {
 .portal-credit > a { flex: none; color: var(--field-accent); }
 .portal-credit p a { color: var(--field-accent); }
 .portal-credit a:hover { text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 950px) {
-  .portal-shell { width: calc(100% - 38px); }
-  .hero-copy h1 { font-size: clamp(43px, 7vw, 63px); }
+@media (max-width: 960px) {
   .portal-pets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (max-width: 680px) {
-  .portal-shell { width: calc(100% - 30px); }
-  .portal-hero { grid-template-columns: 1fr; gap: 15px; padding: 25px 0 15px; }
-  .hero-copy h1 { margin: 7px 0; }
-  .hero-summary { margin-bottom: 13px; }
-  .portal-suggestions a { min-height: 40px; }
-  .portal-art img { max-height: 115px; }
-  .portal-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 5px; margin-bottom: 20px; }
+@media (max-width: 760px) {
+  .portal-hero { gap: 19px; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); }
+  .hero-copy { padding-block-start: 0; }
+  .hero-summary { margin-bottom: 17px; }
+  .portal-stats { margin-bottom: 24px; }
+  .route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .route-card { padding: 10px; gap: 8px; }
+  .route-glyph { flex-basis: 30px; height: 32px; font-size: 15px; }
+}
+@media (max-width: 620px) {
+  .portal-hero { grid-template-columns: minmax(0, 1fr); gap: 22px; padding-block: 25px 21px; }
+  .hero-copy h1 { margin-block: 7px 10px; }
+  .portal-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 8px; margin-bottom: 24px; }
   .portal-stats div:nth-child(4) { border-inline-start: 0; }
-  .route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .route-card { padding: 9px 8px; gap: 6px; }
-  .route-glyph { flex-basis: 28px; height: 30px; font-size: 15px; }
-  .route-arrow { display: none; }
-  .route-copy strong { font-size: 14px; }
   .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .portal-pets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .portal-pets a { grid-template-columns: minmax(0, 48px) minmax(0, 1fr); min-height: 61px; padding: 3px 4px; }
+  .portal-pets a { grid-template-columns: minmax(0, 46px) minmax(0, 1fr); min-height: 59px; padding: 4px 6px; }
   .portal-credit { flex-wrap: wrap; }
 }
-@media (max-width: 354px) {
-  .route-grid { grid-template-columns: 1fr; }
-  .collection-grid { grid-template-columns: 1fr; }
+@media (max-width: 440px) {
+  .route-arrow { display: none; }
+  .route-copy strong { font-size: 14px; }
   .portal-pets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 354px) {
+  .route-grid { grid-template-columns: minmax(0, 1fr); }
+  .collection-grid { grid-template-columns: 1fr; }
 }
 </style>

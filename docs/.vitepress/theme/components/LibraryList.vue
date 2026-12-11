@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vitepress";
 import library from "../../data/library.json";
-import { normalizeLookup, usePageQuery } from "../query-state";
+import { normalizeLookup, readResultLimit, usePageQuery } from "../query-state";
 
 interface LibEntry {
   slug: string;
@@ -17,16 +17,21 @@ const activeCat = ref("全部");
 const keyword = ref("");
 const pageSize = 24;
 const limit = ref(pageSize);
-watch([activeCat, keyword], () => { limit.value = pageSize; });
+const cards = ref<HTMLElement>();
 
-usePageQuery(useRouter(), [activeCat, keyword], {
-  keys: ["cat", "q"],
+usePageQuery(useRouter(), [activeCat, keyword, limit], {
+  keys: ["cat", "q", "show"],
   read(params) {
     const requested = params.get("cat") ?? "全部";
     activeCat.value = cats.includes(requested) ? requested : "全部";
     keyword.value = params.get("q") ?? "";
+    limit.value = readResultLimit(params.get("show"), pageSize, entries.length);
   },
-  write: () => ({ cat: activeCat.value === "全部" ? null : activeCat.value, q: keyword.value.trim() }),
+  write: () => ({
+    cat: activeCat.value === "全部" ? null : activeCat.value,
+    q: keyword.value.trim(),
+    show: limit.value > pageSize ? String(limit.value) : null,
+  }),
 });
 
 const filtered = computed(() => {
@@ -38,6 +43,19 @@ const filtered = computed(() => {
   });
 });
 const visible = computed(() => filtered.value.slice(0, limit.value));
+
+function selectCategory(category: string) {
+  if (category === activeCat.value) return;
+  activeCat.value = category;
+  limit.value = pageSize;
+}
+
+async function showMore() {
+  const firstNew = visible.value.length;
+  limit.value = Math.min(limit.value + pageSize, filtered.value.length);
+  await nextTick();
+  cards.value?.querySelectorAll("a")[firstNew]?.focus();
+}
 
 const CAT_COLOR: Record<string, string> = {
   宠物练级: "#5cae7d",
@@ -75,17 +93,17 @@ const CAT_ICON: Record<string, string> = {
           type="button"
           :aria-pressed="activeCat === c"
           :class="{ active: activeCat === c }"
-          @click="activeCat = c"
+          @click="selectCategory(c)"
         >
           {{ c }}<span v-if="c !== '全部'" class="lib-tab-count">{{ entries.filter((e) => e.cat === c).length }}</span>
         </button>
       </div>
-      <input v-model="keyword" class="item-search pc-search" type="search" placeholder="搜索标题或主题" aria-label="搜索文库标题或主题" />
+      <input v-model="keyword" class="item-search pc-search" type="search" placeholder="搜索标题或主题" aria-label="搜索文库标题或主题" @input="limit = pageSize" />
     </div>
 
     <p class="item-count" role="status">找到 {{ filtered.length }} 篇 · 显示 {{ visible.length }} 篇 / 文库共 {{ entries.length }} 篇</p>
 
-    <div class="lib-grid">
+    <div ref="cards" class="lib-grid">
       <a v-for="e in visible" :key="e.slug" :href="`/guide/library/${e.slug}`" class="lib-card" :style="{ borderLeftColor: CAT_COLOR[e.cat] ?? 'var(--vp-c-divider)' }">
         <span class="lib-icon" aria-hidden="true" :style="{ borderColor: (CAT_COLOR[e.cat] ?? '#b8860b') + '55', background: (CAT_COLOR[e.cat] ?? '#b8860b') + '14' }">{{ CAT_ICON[e.cat] ?? "汇" }}</span>
         <div class="lib-body">
@@ -100,7 +118,7 @@ const CAT_ICON: Record<string, string> = {
         </svg>
       </a>
     </div>
-    <button v-if="visible.length < filtered.length" type="button" class="lib-more" @click="limit += pageSize">
+    <button v-if="visible.length < filtered.length" type="button" class="lib-more" @click="showMore">
       显示更多文章（还剩 {{ filtered.length - visible.length }} 篇）
     </button>
     <p v-else-if="!visible.length">未找到文章，可以换个词或切回「全部」。</p>

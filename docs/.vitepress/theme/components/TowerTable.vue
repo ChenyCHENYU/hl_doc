@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useRouter } from "vitepress";
 import tower from "../../data/tower-defense.json";
 import { usePageQuery } from "../query-state";
+import { normalizeTowerLookup } from "../tower-lookup";
 
 interface TowerRow {
   mode: string;
@@ -22,12 +23,13 @@ interface TowerRow {
 
 const rows = tower as TowerRow[];
 const keyword = ref("");
+const query = computed(() => normalizeTowerLookup(keyword.value));
 const limit = ref(40);
 usePageQuery(useRouter(), [keyword], {
   keys: ["floor", "q"],
   read(params) { keyword.value = params.get("floor") || params.get("q") || ""; },
   write() {
-    const value = keyword.value.normalize("NFKC").trim().replace(/^第?\s*(\d+)\s*关$/, "$1");
+    const value = query.value;
     return /^\d+$/.test(value) ? { floor: value } : { q: value };
   },
 });
@@ -41,7 +43,7 @@ const detailColumns = [
 ] as const;
 
 const filtered = computed(() => {
-  const k = keyword.value.normalize("NFKC").trim().replace(/^第?\s*(\d+)\s*关$/, "$1");
+  const k = query.value;
   if (!k) return rows;
   return rows.filter((r) => r.monster.includes(k) || r.element.includes(k) || r.floor === k);
 });
@@ -84,26 +86,28 @@ const atkLines = trend("maxAtk");
 </script>
 
 <template>
-  <div class="pc-wrap">
-    <div class="dash-cards">
-      <div class="dash-card"><b>{{ numbered.length }}</b><span>编号关卡</span></div>
-      <div class="dash-card"><b>{{ maxDef }}</b><span>最高人防需求</span></div>
-      <div v-if="defenceJump" class="dash-card"><b>第 {{ defenceJump.floor }} 关 · +{{ defenceJump.amount }}</b><span>最大相邻关人防增量</span></div>
-      <div v-if="peakAttack" class="dash-card"><b>第 {{ peakAttack.floor }} 关</b><span>已记录攻击峰值</span></div>
-    </div>
-
-    <svg viewBox="0 0 640 150" class="dash-chart" preserveAspectRatio="none" aria-hidden="true">
-      <polyline v-for="line in defLines" :key="line" :points="line" class="dash-line" />
-      <polyline v-for="line in atkLines" :key="line" :points="line" class="dash-line atk" />
-    </svg>
-    <p class="item-count" style="margin:0 0 6px">
-      <span class="lg gold">— 人防需求曲线</span> <span class="lg red">— 最大攻击曲线</span>（横轴 1–{{ lastFloor }} 关，缺失参数留空）
-    </p>
-
+  <div class="pc-wrap field-ui">
     <div class="pc-toolbar">
       <p class="item-count" role="status" style="margin: 0">共 {{ rows.length }} 条，找到 {{ filtered.length }} 条</p>
       <input v-model="keyword" class="item-search pc-search" type="search" placeholder="如：10 / 厚皮鳄 / 火" aria-label="筛选天关关数、怪物或属性" />
     </div>
+
+    <details class="tower-overview" :open="!query">
+      <summary>关卡趋势与统计</summary>
+      <div class="dash-cards">
+        <div class="dash-card"><b>{{ numbered.length }}</b><span>编号关卡</span></div>
+        <div class="dash-card"><b>{{ maxDef }}</b><span>最高人防需求</span></div>
+        <div v-if="defenceJump" class="dash-card"><b>第 {{ defenceJump.floor }} 关 · +{{ defenceJump.amount }}</b><span>最大相邻关人防增量</span></div>
+        <div v-if="peakAttack" class="dash-card"><b>第 {{ peakAttack.floor }} 关</b><span>已记录攻击峰值</span></div>
+      </div>
+      <svg viewBox="0 0 640 150" class="dash-chart" preserveAspectRatio="none" aria-hidden="true">
+        <polyline v-for="line in defLines" :key="line" :points="line" class="dash-line" />
+        <polyline v-for="line in atkLines" :key="line" :points="line" class="dash-line atk" />
+      </svg>
+      <p class="item-count">
+        <span class="lg gold">— 人防需求曲线</span> <span class="lg red">— 最大攻击曲线</span>（横轴 1–{{ lastFloor }} 关，缺失参数留空）
+      </p>
+    </details>
 
     <div v-if="visible.length" class="lookup-scroll tower-table" role="region" aria-label="天关防御表" tabindex="0">
     <table>
@@ -144,7 +148,7 @@ const atkLines = trend("maxAtk");
 
     <ul v-if="visible.length" class="tower-cards" aria-label="天关防御结果">
       <li v-for="r in visible" :key="r.floor + r.monster">
-        <details>
+        <details :open="filtered.length === 1">
           <summary>
             <strong>{{ /^\d+$/.test(r.floor) ? `第 ${r.floor} 关` : r.floor }} · {{ r.monster }}</strong>
             <span>{{ r.element }} · 人防 {{ r.defHuman || "待补" }}</span>
@@ -164,6 +168,11 @@ const atkLines = trend("maxAtk");
 </template>
 
 <style scoped>
+.tower-overview { margin: 0 0 12px; }
+.tower-overview summary { display: list-item; width: fit-content; min-height: 36px; padding-block: 4px; color: var(--field-accent); cursor: pointer; }
+.tower-overview .dash-cards { margin-top: 6px; }
+.tower-table :is(th, td) { padding: 7px 9px; }
+.tower-table td { white-space: nowrap; }
 .tower-el {
   display: inline-block;
   color: var(--field-ink);
@@ -175,6 +184,7 @@ const atkLines = trend("maxAtk");
 }
 .vp-doc .tower-cards { display: none; }
 @media (max-width: 640px) {
+  .pc-search { font-size: 16px; }
   .tower-table { display: none; }
   .vp-doc .tower-cards { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
   .tower-cards li { margin: 0; border: 1px solid var(--vp-c-divider); border-radius: 10px; background: var(--vp-c-bg-soft); }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { assetUrl } from "../assets";
+import RetryImage from "./RetryImage.vue";
 // 历史陈列馆 —— 32 位时代的幻灵工具生态
 // 仅作史料陈列：不提供下载、不含操作指引。
 
@@ -143,12 +144,11 @@ const TIMELINE: { year: string; text: string }[] = [
   { year: "2026", text: "社区 64 位适配推进，32 位工具链整体退场" },
 ];
 
-function img(file: string): string {
-  return assetUrl(`hl/misc/${file}`);
-}
-function hideBrokenImage(event: Event) {
-  if (event.target instanceof HTMLImageElement) event.target.hidden = true;
-}
+const figures = [
+  { file: "xiaojingling-intro.png", title: "小精灵功能介绍（业务传单）" },
+  { file: "business-intro.png", title: "定制服务业务介绍" },
+  { file: "ban-ip-reason.png", title: "封禁机制说明（封 IP 的原因）" },
+];
 </script>
 
 <template>
@@ -192,19 +192,11 @@ function hideBrokenImage(event: Event) {
 
     <section class="mu-sec">
       <h2 class="mu-sec-title"><span class="mu-sec-icon">证</span>纸面证据</h2>
-      <p class="mu-sec-intro">来自优化资源包的两张说明图与一份官方机制图，正式环境经 OSS 分发。</p>
+      <p class="mu-sec-intro">存档于优化资源包的两张说明图和一份封禁机制图。</p>
       <div class="mu-figures">
-        <figure class="mu-fig">
-          <img :src="img('xiaojingling-intro.png')" alt="小精灵辅助功能介绍" loading="lazy" @error="hideBrokenImage" />
-          <figcaption>小精灵功能介绍（业务传单）</figcaption>
-        </figure>
-        <figure class="mu-fig">
-          <img :src="img('business-intro.png')" alt="工具业务介绍" loading="lazy" @error="hideBrokenImage" />
-          <figcaption>定制服务业务介绍</figcaption>
-        </figure>
-        <figure class="mu-fig">
-          <img :src="img('ban-ip-reason.png')" alt="封IP的原因" loading="lazy" @error="hideBrokenImage" />
-          <figcaption>官方封禁机制说明（封 IP 的原因）</figcaption>
+        <figure v-for="figure in figures" :key="figure.file" class="mu-fig">
+          <RetryImage :src="assetUrl(`hl/misc/${figure.file}`)" :alt="figure.title" lazy />
+          <figcaption>{{ figure.title }}</figcaption>
         </figure>
       </div>
     </section>
@@ -412,7 +404,7 @@ function hideBrokenImage(event: Event) {
   overflow: hidden;
 }
 
-.mu-fig img {
+.mu-fig :deep(img) {
   display: block;
   width: 100%;
 }

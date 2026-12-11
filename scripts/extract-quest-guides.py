@@ -269,7 +269,6 @@ def return_guide_md() -> str:
     return """---
 title: 回归指引与客户端更新
 description: 查幻灵游侠 64 位客户端官方更新安排、旧客户端过渡安排和回归后的资料入口。
-aside: false
 ---
 
 # 回归指引与客户端更新
@@ -310,23 +309,36 @@ for src, title, slug in GUIDES:
     if slug == "ascend":
         extra = '\n> 本文保留旧稿的 120 级记录。另一份玩家整理写为 301 级，适用区服和日期待核对。 [一转条件对照](/quests/ascension#asc-stage-turn1)\n'
     if slug == "fire":
-        extra = '\n<AdvChart img="/hl-assets/hl/charts/fire-quest.jpg" title="火属性任务流程图" />\n'
+        extra = '\n## 火属性任务流程图 {#fire-chart}\n\n<AdvChart img="/hl-assets/hl/charts/fire-quest.jpg" title="火属性任务流程图" />\n'
     body_md = to_md(text)
     if slug == "ascend":
         body_md = ascend_md(text)
     if slug in ("water", "fire"):
         flows[slug] = {"title": title, **parse_flow(text)}
-        component = '<FireQuestGuide />' if slug == "fire" else f'<QuestFlow flow="{slug}" />'
+        component_name = "FireQuestGuide" if slug == "fire" else "QuestFlow"
+        component = f"<{component_name} />" if slug == "fire" else '<QuestFlow flow="water" />'
         source = "> 来源：《▲幻灵游侠优化资源▲》玩家资料包，原文GBK文本整理。\n\n"
-        opening = "" if slug == "fire" else f'<TopicHeader cat="任务攻略" src="{src.name}" />\n\n' + source
+        opening = ""
+        page_title = title + " - 幻灵宝典任务攻略"
+        description = ""
+        if slug == "water":
+            page_title = "水属性任务"
+            description = "\ndescription: 查 24 枚水行令的获取步骤、交付材料和碧水令支线。"
+            opening = (
+                "按顺序收集 24 枚水行令，再完成霸王令支线取得碧水令。"
+                "途中需要交付苦行龟、超强毒药和兽玉。\n\n"
+            )
+        # The collapsed transcript should not contribute entries to the main page outline.
+        body_md = re.sub(r"^#{2,3} (.+)$", r"**\1**", body_md, flags=re.M)
         md = (
-            f"---\ntitle: {title} - 幻灵宝典任务攻略\naside: false\n---\n\n"
-            f"# {'火属性任务' if slug == 'fire' else title}\n\n"
+            f"---\ntitle: {page_title}{description}\n---\n\n"
+            f'<script setup>\nimport {component_name} from "../.vitepress/theme/components/{component_name}.vue";\n</script>\n\n'
+            + f"# {'火属性任务' if slug == 'fire' else '水属性任务'}\n\n"
             + opening
             + f"{component}\n"
             + extra
             + "\n<details>\n<summary>原文参考（纯文本）</summary>\n\n"
-            + (source if slug == "fire" else "")
+            + source
             + body_md
             + "\n</details>\n"
             + f'\n<TopicRelated cat="任务攻略" topic="{title}" />\n'

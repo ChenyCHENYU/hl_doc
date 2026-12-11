@@ -9,9 +9,11 @@ export interface SearchEntry {
   aliases?: string[];
   key?: string;
   petId?: number;
+  petNames?: string[];
+  petAcquisition?: { reshape: string; archive: string };
   text?: string;
   primary?: boolean;
-  stockNames?: string[];
+  stockItems?: { id: number; name: string; level: number }[];
   towerValues?: Partial<Record<TowerField, string>>;
 }
 
@@ -57,7 +59,7 @@ export function indexEntry(entry: SearchEntry) {
     detail: compactSearchText(entry.detail),
     body: compactSearchText(entry.text ?? ""),
     coords: new Set(coords(cleanSearchText(`${entry.title} ${content} ${entry.aliases?.join(" ") ?? ""}`))),
-    stocks: entry.stockNames?.map((name) => ({ name, key: compactSearchText(name) })),
+    stocks: entry.stockItems?.map((stock) => ({ ...stock, key: compactSearchText(stock.name) })),
   };
 }
 
@@ -68,15 +70,16 @@ const conversationalTerms = new Set([
 ]);
 
 type SearchIntent =
-  | { kind: "step"; quest: "fire" | "water"; number: number }
+  | { kind: "step"; quest: "fire" | "water" | "wood"; number: number }
   | { kind: "floor"; number: number; archive: boolean; field?: TowerField }
   | { kind: "ascension"; number: number }
+  | { kind: "pet"; name: string; action: "acquire" | "reshape" | "evolve" }
   | { kind: "shop"; name: string };
 
 const hanDigits = "零一二三四五六七八九";
 const ordinal = "([0-9]{1,3}|[零〇一二两三四五六七八九十百]{1,6})";
 const defenceField = "([金木水火土](?:系)?(?:宠(?:物)?)?(?:防御|防)|人防(?:需求)?|最大攻击|最大伤害|敏捷)";
-const stepPhrase = new RegExp(`^([火水])(?:(?:属性)?任务第?${ordinal}(?:步|关)?|行令第?${ordinal}(?:步|号)?)$`);
+const stepPhrase = new RegExp(`^([火水木])(?:(?:属性)?任务第?${ordinal}(?:步|关)?|行令第?${ordinal}(?:步|号)?)$|^神木令第?${ordinal}(?:步|号)?$`);
 const floorPhrase = new RegExp(`^(?:(2016)天关|天关)?第?${ordinal}(?:关|层)?${defenceField}?$`);
 
 function readOrdinal(value: string): number {
@@ -99,9 +102,12 @@ function trimQuestion(value: string) {
     .replace(/(?<=.)(?:需要什么|要带什么|要什么|有什么要求|需要哪些材料|是多少|要多少|多少|怎么做|怎么过|怎么拿|如何完成|在哪里抓|在哪抓|哪里抓|在哪里|在哪|吗|呢|啊)$/, "");
 }
 
-function parseIntent(phrase: string): SearchIntent | undefined {
+function parseIntent(phrase: string, question: string): SearchIntent | undefined {
   const step = phrase.match(stepPhrase);
-  if (step) return { kind: "step", quest: step[1] === "火" ? "fire" : "water", number: readOrdinal(step[2] ?? step[3]) };
+  if (step) {
+    const quest = step[1] === "火" ? "fire" : step[1] === "水" ? "water" : "wood";
+    return { kind: "step", quest, number: readOrdinal(step[2] ?? step[3] ?? step[4]) };
+  }
 
   const floor = /天关|第|关|层/.test(phrase) ? phrase.match(floorPhrase) : null;
   if (floor) {
@@ -114,6 +120,19 @@ function parseIntent(phrase: string): SearchIntent | undefined {
 
   const shop = phrase.match(/^(.+?)(?:在哪里买(?:到|的)?|在哪买(?:到|的)?|哪里买(?:到|的)?|去哪买(?:到)?|怎么买|哪里有卖|哪个店卖)$|^(?:去哪里买|哪里买|在哪买|购买)(.+)$/);
   if (shop) return { kind: "shop", name: shop[1] ?? shop[2] };
+
+  const petQuestion = question
+    .replace(/^(?:请问|帮我(?:查一下|查查|看看|查)?)(?=.+)/, "")
+    .replace(/[吗呢啊呀]+$/, "");
+  const patterns = [
+    ["reshape", /^(.+?)(?:重塑(?:价格|价|需要多少灵石|要多少灵石|多少灵石|多少钱)?|(?:需要|要|花)?多少灵石|灵石价格|怎么重塑)$/],
+    ["acquire", /^(.+?)(?:从哪(?:里)?获得|怎么获得|如何获得|如何获取|怎么获取|去哪(?:里)?抓|在哪(?:里)?抓|哪(?:里)?抓|怎么抓|在哪(?:里)?捉|从哪来|怎么得(?:到)?|怎么弄到|哪里能抓到|获取方式|出处)$/],
+    ["evolve", /^(.+?)(?:进化路线|进化系谱|进化图|怎么进化|如何进化|进化成什么|由什么进化|怎么来的)$/],
+  ] as const;
+  for (const [action, pattern] of patterns) {
+    const match = petQuestion.match(pattern);
+    if (match) return { kind: "pet", action, name: match[1].replace(/(?:这只)?宠物$/, "") || match[1] };
+  }
 }
 
 function parseQuery(query: string) {
@@ -121,7 +140,7 @@ function parseQuery(query: string) {
   const coordinates = coords(value);
   const remainder = value.replace(coordinatePattern, " ");
   const collapsed = trimQuestion(remainder);
-  const intent = parseIntent(collapsed);
+  const intent = parseIntent(collapsed, compactSearchText(remainder));
   const phrase = intent?.kind === "shop" ? intent.name : collapsed;
   const words = (remainder.match(/[\p{Letter}\p{Number}]+/gu) ?? []).filter((word) => !conversationalTerms.has(word));
   const segmented = segmenter && !coordinates.length && words.length <= 1 && phrase.length > 3
@@ -171,17 +190,31 @@ function intentScore(item: IndexedEntry, intent: SearchIntent | undefined): numb
   if (intent.kind === "ascension") {
     return item.entry.group === "攻略" && item.entry.url.replace(/\.html(?=#|$)/, "") === `/quests/ascension#asc-stage-turn${intent.number}` ? 330 : 0;
   }
-  return item.stocks?.some((stock) => stock.key === intent.name) ? 350 : 0;
+  if (intent.kind === "pet") {
+    if (item.entry.group !== "宠物" || item.entry.petId == null) return 0;
+    if (item.title === intent.name) return 370;
+    return item.entry.petNames?.some(name => compactSearchText(name) === intent.name) ? 345 : 0;
+  }
+  return item.stocks?.some((stock) => stockMatches(stock, intent.name)) ? 350 : 0;
 }
 
-function shoppingDestination(item: IndexedEntry, intent: SearchIntent | undefined): SearchEntry {
-  if (intent?.kind !== "shop") return item.entry;
-  const stock = item.stocks?.find((candidate) => candidate.key === intent.name);
-  if (!stock) return item.entry;
+function stockMatches(stock: { id: number; key: string }, term: string) {
+  const id = term.match(/^(?:物品编号|装备编号|装备)?(\d+)$/)?.[1];
+  return id ? String(stock.id) === id : stock.key === term;
+}
+
+function shoppingDestinations(item: IndexedEntry, intent: SearchIntent | undefined): SearchEntry[] {
+  if (intent?.kind !== "shop") return [item.entry];
+  const stocks = item.stocks?.filter((stock) => stockMatches(stock, intent.name)) ?? [];
+  if (!stocks.length) return [item.entry];
   const [path, query] = item.entry.url.split("?");
-  const params = new URLSearchParams(query);
-  params.set("q", stock.name);
-  return { ...item.entry, url: `${path}?${params}`, detail: `档案货架有 ${stock.name} · ${item.entry.detail}` };
+  return stocks.map((stock) => {
+    const params = new URLSearchParams(query);
+    params.set("q", String(stock.id));
+    const stockDetail = [`档案货架有 ${stock.name}`, `物品编号 ${stock.id}`, stock.level > 0 && `需求 ${stock.level} 级`]
+      .filter(Boolean).join(" · ");
+    return { ...item.entry, url: `${path}?${params}`, detail: stockDetail };
+  });
 }
 
 export function matchSearch(index: IndexedEntry[], query: string, group?: SearchGroup): SearchEntry[] {
@@ -209,7 +242,7 @@ export function matchSearch(index: IndexedEntry[], query: string, group?: Search
     return [{ item, score: score + referenceBonus + primaryBonus - archivePenalty, order }];
   });
 
-  return scored.sort((a, b) => b.score - a.score || a.order - b.order).map(({ item }) => shoppingDestination(item, intent));
+  return scored.sort((a, b) => b.score - a.score || a.order - b.order).flatMap(({ item }) => shoppingDestinations(item, intent));
 }
 
 export function isDirectSearchMatch(entry: SearchEntry, query: string): boolean {
@@ -224,12 +257,29 @@ export function isDirectSearchMatch(entry: SearchEntry, query: string): boolean 
     ((entry.primary === true || (entry.group === "地图" && coordinates.length > 0)) && item.aliases.includes(phrase)));
 }
 
+export function selectDirectSearchMatch(entries: SearchEntry[], query: string): SearchEntry | null {
+  const [first, ...others] = entries;
+  if (!first || !isDirectSearchMatch(first, query)) return null;
+  const { intent } = parseQuery(query);
+  if (intent?.kind === "shop") {
+    return others.some((other) => other.stockItems?.some((stock) =>
+      stockMatches({ id: stock.id, key: compactSearchText(stock.name) }, intent.name))) ? null : first;
+  }
+  const title = compactSearchText(first.title);
+  return others.some((other) => other.group === first.group && compactSearchText(other.title) === title) ? null : first;
+}
+
 export function searchExcerpt(entry: SearchEntry, query: string, maxLength = 122) {
   const phrase = query.trim();
   const { phrase: normalized, terms, segmented, coordinates, intent } = parseQuery(phrase);
   const field = intent?.kind === "floor" ? intent.field : undefined;
   const fieldValue = field ? entry.towerValues?.[field] : undefined;
   if (fieldValue) return `${field} ${fieldValue} · ${entry.detail}`;
+  if (intent?.kind === "pet" && intentScore(indexEntry(entry), intent)) {
+    if (intent.action === "reshape") return entry.petAcquisition?.reshape || "现有重塑价格表未收录这一形态，可查看图鉴中的进化与获取线索。";
+    if (intent.action === "evolve") return "打开档案，查看这个形态所在的进化系谱。";
+    return entry.petAcquisition?.reshape || entry.petAcquisition?.archive || entry.detail;
+  }
   const full = [entry.detail, entry.text ?? ""].join(" ").trim();
   if (full.length <= maxLength) return full;
 
@@ -247,7 +297,7 @@ export function searchExcerpt(entry: SearchEntry, query: string, maxLength = 122
 
 export function highlights(text: string, query: string) {
   const { phrase, terms, segmented, coordinates, intent } = parseQuery(query);
-  const values = [...new Set([query.trim(), phrase, intent?.kind === "floor" ? intent.field ?? "" : "", ...terms, ...segmented])]
+  const values = [...new Set([query.trim(), phrase, intent?.kind === "floor" ? intent.field ?? "" : "", intent?.kind === "pet" ? intent.name : "", ...terms, ...segmented])]
     .filter((term) => term.length > 1)
     .sort((a, b) => b.length - a.length);
   const escaped = values.map((value) => value.replace(/[.*+?^$${}()|[\]\\]/g, "\\$&"));
@@ -256,7 +306,7 @@ export function highlights(text: string, query: string) {
     return `(?<![\\d.])${x}\\s*[,，、.。/／]\\s*${y}(?![\\d.])`;
   });
   const ordinalMatch = intent?.kind === "step" || intent?.kind === "floor"
-    ? `(?:${intent.kind === "floor" ? "天关(?:第)?" : intent.quest === "water" ? "水行令" : "火行令"})\\s*${intent.number}(?!\\d)` : "";
+    ? `(?:${intent.kind === "floor" ? "天关(?:第)?" : { water: "水行令", fire: "火行令", wood: "神木令" }[intent.quest]})\\s*${intent.number}(?!\\d)` : "";
   const parts = [ordinalMatch, ...escaped, ...points].filter(Boolean);
   if (!parts.length) return [{ text, hit: false }];
   return text.split(new RegExp(`(${parts.join("|")})`, "gi"))

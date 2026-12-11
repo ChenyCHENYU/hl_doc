@@ -16,7 +16,7 @@
    |---|---|
    | `TWIKOO_ENV_ID` | Twikoo 服务端地址（见下），如 `https://hl-twikoo-xxx.vercel.app` |
    | `TWIKOO_CLIENT_VERSION` | 评论前端版本，与所部署的 Twikoo 后端保持一致。默认沿用 1.6.44 |
-   | `DEPLOY_URL` | 正式域名，用于生成 sitemap。未配置时不生成 sitemap |
+   | `DEPLOY_URL` | 正式站完整地址，用于生成 sitemap、规范网址和分享网址。未配置时省略这三项 |
 
 4. 部署后绑定自定义域名（Settings → Domains）
 
@@ -47,7 +47,7 @@ Vercel 项目的根目录应能看到仓库根下的 `api/`，Vercel 从这里�
 
 ```bash
 OSS_AK_ID=.. OSS_AK_SECRET=.. node scripts/upload-oss.mjs --source assets/hl/pets --target hl/pets
-# charts / gallery / misc 同理，先 --dry-run 预览
+# charts / gallery / manxing / misc / skins 同理，先 --dry-run 预览
 ```
 
 本地 `assets/hl/` 的图片只在 dev/preview 生效；未上传前生产环境为占位提示，不留死图。
@@ -58,5 +58,5 @@ OSS_AK_ID=.. OSS_AK_SECRET=.. node scripts/upload-oss.mjs --source assets/hl/pet
 - [ ] 已为正式部署配置 `DEPLOY_URL`，并核对 sitemap 中的域名
 - [ ] 共享留言与文章讨论在预览部署均可读写，Twikoo 前后端版本一致
 - [ ] 如启用 QQ 通知，已验证群主动消息权限与固定提示，并核对失败时仍可在 Twikoo 后台查到评论
-- [ ] OSS 三目录（pets/charts/gallery + misc）已上传
+- [ ] 运行 `python3 scripts/check-built-site.py --check-oss` 核验发布页面和分页图鉴用到的 OSS 原图
 - [ ] 关于页联系方式已换成真实邮箱

@@ -11,7 +11,10 @@ const fourthCodex = [
 ];
 
 const quickReferences: Record<string, { label: string; path: string; query: Record<string, string> }[]> = {
-  mortal: [{ label: "苦行龟兑换原稿", path: "/guide/library/lib-111", query: {} }],
+  mortal: [
+    { label: "苦行龟图鉴", path: "/pets/118", query: {} },
+    { label: "苦行龟兑换原稿", path: "/guide/library/lib-111", query: {} },
+  ],
   turn1: [{ label: "苦行龟图鉴", path: "/pets/118", query: {} }],
   turn2: [
     { label: "张三丰地图档案", path: "/maps/atlas", query: { tab: "npc", q: "张三丰", map: "100035" } },
@@ -35,11 +38,11 @@ const quickReferences: Record<string, { label: string; path: string; query: Reco
     </nav>
 
     <ol class="asc-guide-stages">
-      <li v-for="s in stages" :id="`asc-stage-${s.key}`" :key="s.key" class="asc-guide-stage">
+      <li v-for="s in stages" :key="s.key" class="asc-guide-stage">
         <div class="asc-stage-card">
           <header class="asc-stage-heading">
             <span class="asc-stage-label">{{ s.turn }}</span>
-            <h2>{{ s.name }}</h2>
+            <h2 :id="`asc-stage-${s.key}`">{{ s.name }}</h2>
           </header>
           <p class="asc-stage-description">{{ s.desc }}</p>
 
@@ -92,8 +95,8 @@ const quickReferences: Record<string, { label: string; path: string; query: Reco
       </li>
     </ol>
 
-    <section id="asc-rules" class="asc-rules">
-      <h2>飞升周边规则</h2>
+    <section class="asc-rules">
+      <h2 id="asc-rules">飞升周边规则</h2>
       <dl class="asc-rule-list">
         <div v-for="rule in extraRules" :key="rule.k"><dt>{{ rule.k }}</dt><dd>{{ rule.v }}</dd></div>
       </dl>

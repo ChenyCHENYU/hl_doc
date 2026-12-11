@@ -2,11 +2,12 @@ import catalog from "./client-catalog.json";
 import towerArchive from "./tower-2016.json";
 import resources from "./resource-catalog.json";
 import gallery from "./gallery.json";
+import skinSamples from "./skin-samples.json";
 import { galleryAnchor, resourceAnchor } from "./resource-anchors";
 import type { SearchEntry } from "./search-core";
 
 const mapById = new Map(catalog.maps.map((map) => [map.id, map]));
-const equipmentById = new Map(catalog.equipment.map((item) => [item.id, item.name]));
+const equipmentById = new Map(catalog.equipment.map((item) => [item.id, item]));
 
 export const clientCatalogSearchEntries: SearchEntry[] = [
   ...catalog.equipment.map((item): SearchEntry => ({
@@ -15,14 +16,20 @@ export const clientCatalogSearchEntries: SearchEntry[] = [
     detail: [`装备编号 ${item.id}`, item.level && `需求 ${item.level} 级`, item.cost && `档案标价 ${item.cost}`].filter(Boolean).join(" · "),
     aliases: [String(item.id), `装备${item.id}`, `物品编号${item.id}`],
   })),
-  ...catalog.shops.map((shop): SearchEntry => ({
-    group: "物品", key: `shop-${shop.id}`, title: `${shop.name} · 货架 ${shop.id}`,
-    url: `/items/shops?shop=${shop.id}`,
-    detail: `客户端商店档案 · ${shop.items.length} 项商品`,
-    aliases: [shop.name, "商店", "货单"],
-    text: shop.items.map((id) => equipmentById.get(id)).filter(Boolean).join("、"),
-    stockNames: shop.items.flatMap((id) => equipmentById.get(id) ?? []),
-  })),
+  ...catalog.shops.map((shop): SearchEntry => {
+    const stockItems = shop.items.flatMap((id) => {
+      const item = equipmentById.get(id);
+      return item ? [{ id, name: item.name, level: item.level }] : [];
+    });
+    return {
+      group: "物品", key: `shop-${shop.id}`, title: `${shop.name} · 货架 ${shop.id}`,
+      url: `/items/shops?shop=${shop.id}`,
+      detail: `客户端商店档案 · ${stockItems.length} 项商品`,
+      aliases: [shop.name, "商店", "货单"],
+      text: stockItems.map(({ name }) => name).join("、"),
+      stockItems,
+    };
+  }),
   ...catalog.maps.map((map): SearchEntry => ({
     group: "地图", key: `map-${map.id}`, title: map.name,
     url: `/maps/atlas?tab=map&q=${map.id}`,
@@ -61,7 +68,13 @@ export const clientCatalogSearchEntries: SearchEntry[] = [
     text: resource.note,
   })),
   ...gallery.map((image): SearchEntry => ({
-    group: "站内", title: image.title, url: `/resources/#${galleryAnchor(image.file)}`,
-    detail: "幻灵画廊 · 壁纸",
+    group: "站内", title: image.label, url: `/resources/#${galleryAnchor(image.file)}`,
+    detail: "幻灵画廊 · 点图片可查看原图",
+    aliases: image.label === image.title ? undefined : [image.title],
+  })),
+  ...skinSamples.map((skin): SearchEntry => ({
+    group: "站内", title: `${skin.name} · 客户端皮肤`, url: `/resources/#skin-${skin.name}`,
+    detail: "资源库 · 原始聊天按钮样本",
+    aliases: [`${skin.name}皮肤`], primary: true,
   })),
 ];

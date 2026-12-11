@@ -6,6 +6,7 @@ import ReadingProgress from "./components/ReadingProgress.vue";
 import NotFound from "./components/NotFound.vue";
 import NavbarSearch from "./components/NavbarSearch.vue";
 import QuestReturn from "./components/QuestReturn.vue";
+import ReadingLinks from "./components/ReadingLinks.vue";
 import { siteSections } from "../data/site-catalog";
 import { authorByKey } from "../data/authors";
 import { feedbackLink } from "./feedback-reference";
@@ -31,17 +32,13 @@ const sectionHome = computed(() => {
     path === prefix || path.startsWith(prefix + "/"));
   return (parent ? section?.entries.find(entry => entry.link === parent + "/") : undefined) ?? section?.entries[0];
 });
-const contentMode = computed(() => {
-  const path = routePath.value;
-  if (/^\/(pets(\/(prices|evolutions))?|items(\/shops)?|maps\/atlas|monsters|resources|heroes|guide\/library|market|search)$/.test(path)) return "wide";
-  if (/^\/(quests\/.+|advanced\/manxing-.+|guide\/(library|topics)\/.+|pets\/\d+|maps|about|community\/guestbook)$/.test(path)) return "reading";
-  return "catalog";
-});
+const readingPage = computed(() =>
+  /^\/(quests\/.+|advanced\/manxing-.+|guide\/(library|topics)\/.+|about|community\/guestbook)$/.test(routePath.value));
 </script>
 
 <template>
   <ReadingProgress :enabled="discussionRoutes.test(routePath)" />
-  <div class="wiki-frame" :data-content-mode="contentMode">
+  <div class="wiki-frame" :class="{ 'wiki-reading': readingPage }">
     <Layout>
       <template #not-found>
         <NotFound />
@@ -63,6 +60,7 @@ const contentMode = computed(() => {
         <QuestReturn v-if="routePath !== '/'" />
       </template>
       <template #doc-after>
+        <ReadingLinks :path="routePath" />
         <AuthorCard v-for="author in authors" :key="author" :author="author" compact />
         <CommentBox v-if="showComments" :key="routePath" />
       </template>

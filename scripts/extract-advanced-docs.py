@@ -162,10 +162,17 @@ def doc_to_md(path: Path, title: str, out_name: str, author: str = ""):
 
 def txt_to_md(path: Path, title: str, out_name: str):
     text = path.read_bytes().decode("gbk", "ignore").strip()
-    raw_lines = [l for l in text.split("\n") if l.strip()]
-    short_ratio = sum(1 for l in raw_lines if len(l.strip()) <= 4) / max(len(raw_lines), 1)
-    if short_ratio > 0.5:
-        body = "```\n" + text + "\n```"
+    vertical_name = "齐\n天\n大\n圣"
+    intro, _, examples = text.partition("。")
+    if "中间的黑点" in intro and examples and not examples.replace(vertical_name, "").strip():
+        body = (
+            "## 人物或宠物名字竖排 {#vertical-names}\n\n"
+            "旧玩家笔记提到，可以用名称中的分隔符做出竖排效果。"
+            "现存文本只保留了换行，具体字符已无法从这份资料确认。\n\n"
+            "> 齐<br>天<br>大<br>圣\n\n"
+            "原稿《人或宠把名字竖起的方法》重复展示了同一个名字，"
+            "这里保留一组排版示意。"
+        )
     else:
         body = text
     content = f"---\ntitle: {title}\n---\n\n# {title}\n\n{body}\n"

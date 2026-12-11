@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Check the VitePress site after a build without opening external URLs."""
+"""Check every built VitePress page. Use --check-oss to verify public images."""
+import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import posixpath
 import re
 from urllib.parse import unquote, urlsplit
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 from pet_identity import DEFAULT_CODEX, load_registry, validate_codex
 
@@ -14,6 +18,8 @@ from pet_identity import DEFAULT_CODEX, load_registry, validate_codex
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / 'docs'
 DIST = DOCS / '.vitepress/dist'
+OSS_HOST = 'cheny-chenyu.oss-cn-chengdu.aliyuncs.com'
+PET_CUTOUTS = DOCS / '.vitepress/data/pet-cutouts.json'
 LOCAL_REFERENCES = {
     'a': 'href', 'area': 'href', 'link': 'href', 'img': 'src', 'script': 'src',
     'source': 'src', 'iframe': 'src',
@@ -123,7 +129,53 @@ def check_expected_pages(pages, docs, codex):
     return errors
 
 
+def check_pet_cutouts(codex):
+    mapping = json.loads(PET_CUTOUTS.read_text('utf-8'))
+    expected = {pet['image']['ossKey'] for pet in codex if pet['image']}
+    missing = sorted(expected - mapping.keys())
+    invalid = sorted(key for key, target in mapping.items()
+                     if not re.fullmatch(r'hl/pets/cutouts/[a-f0-9]{16}\.png', target))
+    if missing or invalid:
+        raise SystemExit(f'Pet cutout coverage failed. Missing: {missing}. Invalid: {invalid}.')
+    return {mapping[key] for key in expected}
+
+
+def check_oss_images(pages, cutouts):
+    usages = {}
+    for path, page in pages.items():
+        for reference in page.references:
+            if urlsplit(reference).hostname == OSS_HOST:
+                usages.setdefault(reference, path)
+    for key in cutouts:
+        usages.setdefault(f'https://{OSS_HOST}/{key}', '/pets/')
+
+    def check(item):
+        url, page = item
+        try:
+            request = Request(url, headers={'Range': 'bytes=0-63'})
+            with urlopen(request, timeout=12) as response:
+                if response.headers.get_content_maintype() == 'image' and response.read(1):
+                    return None
+                reason = 'response is empty or is not an image'
+        except HTTPError as error:
+            reason = f'HTTP {error.code}'
+        except (OSError, URLError) as error:
+            reason = str(error)
+        return f'{page} references {url} ({reason})'
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        failures = list(filter(None, pool.map(check, sorted(usages.items()))))
+    if failures:
+        for failure in failures[:20]:
+            print(failure)
+        raise SystemExit(f'OSS image verification failed: {len(failures)}/{len(usages)} unavailable.')
+    print(f'{len(usages)} unique public OSS images verified, including all paginated pet portraits.')
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check-oss', action='store_true', help='Check published OSS images over HTTPS')
+    args = parser.parse_args()
     files = {'/' + p.relative_to(DIST).as_posix(): p for p in DIST.rglob('*') if p.is_file()}
     if not files:
         raise SystemExit('No build output found. Run pnpm build first.')
@@ -133,6 +185,7 @@ def main() -> None:
     }
     codex = json.loads(DEFAULT_CODEX.read_text(encoding='utf-8'))
     validate_codex(codex, load_registry())
+    cutouts = check_pet_cutouts(codex)
     page_errors = check_expected_pages(pages, DOCS, codex)
     checked, broken = check_references(pages, files)
     if page_errors or broken:
@@ -141,6 +194,8 @@ def main() -> None:
             print(message)
         raise SystemExit(f'Site verification failed: {len(errors)} page or reference failures.')
     print(f'{len(pages)} built pages, {checked} page-local references, and {len(codex)} stable pet detail routes verified.')
+    if args.check_oss:
+        check_oss_images(pages, cutouts)
 
 
 if __name__ == '__main__':

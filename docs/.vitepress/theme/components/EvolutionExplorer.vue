@@ -39,7 +39,7 @@ const petCount = new Set([...all.flatMap((lineage) => lineage.chain.map((pet) =>
   ...special.flatMap((edge) => edge.to ? [edge.from.id, edge.to.id] : [edge.from.id])]).size;
 
 function tier(i: number, len: number): string {
-  return i === 0 ? "起点" : i === len - 1 ? "资料链尾" : "正常节点";
+  return i === 0 ? "起点" : i === len - 1 ? "资料链尾" : `第 ${i} 阶`;
 }
 </script>
 
@@ -65,25 +65,25 @@ function tier(i: number, len: number): string {
     <p class="item-count">
       {{ all.length }} 条正常系谱 · {{ special.length }} 条历史特殊关系 · 覆盖 {{ petCount }} 只宠物
     </p>
-    <h3 class="ex-heading">正常进化系谱 <small>当前 {{ shown.length }} 条</small></h3>
+    <h2 id="evolution-normal" class="ex-heading">正常进化系谱 <small class="ignore-header">当前 {{ shown.length }} 条</small></h2>
 
     <div v-for="l in shown" :key="l.id" class="ex-lineage" :style="{ '--el': EVO_ELEMENTS[l.element]?.color }">
       <span class="ex-badge">{{ EVO_ELEMENTS[l.element]?.label }}系</span>
-      <div class="ex-chain">
-        <template v-for="(p, i) in l.chain" :key="p.name + i">
+      <ol class="ex-chain" role="list" aria-label="正常进化顺序" :style="{ '--chain-count': l.chain.length }">
+        <li v-for="(p, i) in l.chain" :key="p.id">
           <a :href="`/pets/${p.id}`" aria-haspopup="dialog" class="ex-node vp-raw" :class="{ final: i === l.chain.length - 1 }" @click="quickView?.openFromLink($event, p.id)">
             <PetArt size="thumbnail" :image="p.image" :color="EVO_ELEMENTS[p.element]?.color" :glyph="EVO_ELEMENTS[p.element]?.label" />
             <span class="ex-name">{{ p.name }}</span>
             <span class="ex-tier">{{ tier(i, l.chain.length) }}</span>
           </a>
-          <span v-if="i < l.chain.length - 1" class="ex-arrow" aria-label="正常进化">&#10142;</span>
-        </template>
-      </div>
+          <span v-if="i < l.chain.length - 1" class="ex-arrow" aria-hidden="true">→</span>
+        </li>
+      </ol>
       <p v-if="l.cyclic" class="item-count">原表存在循环关系，待核对。</p>
     </div>
 
     <p v-if="!shown.length" class="item-count">没有匹配的正常系谱。</p>
-    <h3 class="ex-heading">历史特殊关系 <small>当前 {{ shownSpecial.length }} 条</small></h3>
+    <h2 id="evolution-special" class="ex-heading">历史特殊关系 <small class="ignore-header">当前 {{ shownSpecial.length }} 条</small></h2>
     <div class="ex-special-list">
       <div v-for="edge in shownSpecial" :key="edge.id" class="ex-special-row">
         <span>{{ EVO_ELEMENTS[edge.from.element]?.label }}系</span>
@@ -100,11 +100,9 @@ function tier(i: number, len: number): string {
 </template>
 
 <style scoped>
-.ex-wrap {
-  margin: 16px 0 32px;
-}
+.ex-wrap { container-type: inline-size; margin: 16px 0 32px; }
 
-.ex-heading { font-size: 17px; margin: 22px 0 12px; color: var(--field-ink); }
+.ex-wrap .ex-heading { font-size: 18px; margin: 22px 0 12px; padding-top: 14px; color: var(--field-ink); scroll-margin-top: 100px; }
 .ex-heading small { font-size: 12px; font-weight: 400; color: var(--field-muted); }
 .ex-special-list { display: grid; gap: 7px; }
 .ex-special-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; padding: 9px 12px; border: 1px dashed var(--field-line); border-radius: 8px; font-size: 13px; }
@@ -114,10 +112,10 @@ function tier(i: number, len: number): string {
 
 .ex-lineage {
   position: relative;
-  border: 1px solid var(--vp-c-divider);
+  border: 1px solid var(--field-line);
   border-radius: 14px;
-  background: var(--vp-c-bg-soft);
-  padding: 18px 18px 14px 64px;
+  background: var(--field-paper);
+  padding: 16px 16px 16px 63px;
   margin-bottom: 14px;
 }
 
@@ -138,26 +136,31 @@ function tier(i: number, len: number): string {
   background: color-mix(in srgb, var(--el) 10%, transparent);
 }
 
-.ex-chain {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+.ex-lineage .ex-chain {
+  --chain-gap: clamp(13px, 3.1cqw, 30px);
+  display: grid;
+  grid-template-columns: repeat(var(--chain-count), minmax(0, 104px));
+  gap: var(--chain-gap);
+  padding: 0;
+  margin: 0;
+  list-style: none;
 }
+.ex-chain > li { position: relative; display: grid; margin: 0; min-width: 0; }
 
 .ex-node {
-  width: 96px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
   border-radius: 10px;
-  border: 1px solid var(--vp-c-divider);
-  background: var(--vp-c-bg);
+  border: 1px solid var(--field-line);
+  background: var(--field-bg);
   text-decoration: none;
-  overflow: hidden;
-  transition: transform 0.15s, box-shadow 0.15s;
+  overflow-wrap: anywhere;
+  transition: background 0.15s, border-color 0.15s;
 }
 
-.ex-node:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--el) 55%, transparent);
+.ex-node:hover, .ex-node:focus-visible {
+  border-color: var(--el);
+  background: var(--field-tint);
 }
 
 .ex-node.final {
@@ -171,7 +174,8 @@ function tier(i: number, len: number): string {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--vp-c-text-1);
-  padding-top: 5px;
+  padding: 0 3px;
+  line-height: 1.45;
 }
 
 .ex-tier {
@@ -179,7 +183,8 @@ function tier(i: number, len: number): string {
   text-align: center;
   font-size: 12px;
   color: var(--vp-c-text-3);
-  padding-bottom: 6px;
+  padding: 3px 3px 6px;
+  line-height: 1.45;
 }
 
 .ex-node.final .ex-tier {
@@ -188,30 +193,21 @@ function tier(i: number, len: number): string {
 }
 
 .ex-arrow {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 100%;
+  width: var(--chain-gap);
+  transform: translateY(-50%);
+  text-align: center;
   color: var(--el);
   font-size: 15px;
-  flex-shrink: 0;
+  line-height: 1;
 }
 
-.ex-illegal {
-  margin-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ex-illegal-chip {
-  font-size: 12px;
-  color: var(--vp-c-text-3);
-  border: 1px dashed var(--vp-c-divider);
-  border-radius: 7px;
-  padding: 2px 8px;
-}
-
-@media (max-width: 700px) {
+@container (max-width: 475px) {
   .ex-lineage {
-    padding-left: 18px;
-    padding-top: 56px;
+    padding: 52px 12px 12px;
   }
+  .ex-badge { left: 12px; top: 11px; }
 }
 </style>

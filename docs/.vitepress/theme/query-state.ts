@@ -16,6 +16,11 @@ export function normalizeLookup(value: string) {
   return value.normalize("NFKC").toLowerCase().trim();
 }
 
+export function readResultLimit(value: string | null, initial: number, total: number) {
+  if (!value || !/^\d+$/.test(value)) return initial;
+  return Math.min(Math.max(initial, Number(value)), Math.max(total, initial));
+}
+
 /** Replace only this view's parameters; preserve unrelated parameters and hash. */
 export function patchQuery(query: string, keys: readonly string[], patch: QueryPatch) {
   if (Object.keys(patch).some((key) => !keys.includes(key))) {

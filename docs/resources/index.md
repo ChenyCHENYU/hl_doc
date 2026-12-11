@@ -1,11 +1,13 @@
 ---
 title: 资源库
-aside: false
 ---
+
+<script setup>
+import ResourcesPage from "../.vitepress/theme/components/ResourcesPage.vue";
+</script>
 
 # 资源库
 
-《▲幻灵游侠优化资源▲》玩家资料包全量编目：数据表格、图鉴、攻略、图表、壁纸已提取上线；
-游戏美化与工具类仅作目录登记（不提供二进制下载）；挂机/自动化类按站点边界不收录。
+这里汇总《幻灵游侠优化资源》中的图鉴、攻略、数据表、壁纸与截图。按资料名查出处，或直接前往[玩法图表](/advanced/charts)、[宠物图鉴](/pets/)和[资料源索引](/guide/archive-index)。游戏外观与历史工具可在编目中查看用途。
 
 <ResourcesPage />

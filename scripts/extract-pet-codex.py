@@ -80,6 +80,11 @@ ELEMENTS = {
     "任务物品锻造": "forge",
 }
 
+PRICE_SYSTEMS = {"metal": "金系", "wood": "木系", "water": "水系", "fire": "火系", "earth": "土系"}
+# 两份进化表均在火系列出「酷酷 → 竞光犬 → 龙卷天狼」。
+# 旧图鉴同一进化链写作「竟光犬」，已有编号与图鉴名继续沿用。
+PRICE_NAMES = {("fire", "竟光犬"): "竞光犬"}
+
 images = json.loads(IMG_MAP.read_text())
 img_by_key = {}
 for e in images:
@@ -111,7 +116,7 @@ for r, cells in rows.items():
         "charge50": cells.get(col_c50, ""),
         "charge10": cells.get(col_c10, ""),
     }
-    prices[p["name"]] = p
+    prices[(p["sys"], p["name"])] = p
     price_rows.append(p)
 
 PRICE_OUT = ROOT / "docs" / ".vitepress" / "data" / "pet-prices.json"
@@ -145,7 +150,7 @@ for sheet, rows in pet_sheets.items():
         if "客栈" in name or len(name) > 12:
             continue
         img = img_by_key.get((sheet, r)) or img_by_key.get((sheet, name))
-        price = prices.get(name)
+        price = prices.get((PRICE_SYSTEMS.get(element, ""), PRICE_NAMES.get((element, name), name)))
         entries.append(
             {
                 "id": resolve_id(pet_ids, element, name),

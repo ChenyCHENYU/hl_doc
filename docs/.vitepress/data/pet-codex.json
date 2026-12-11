@@ -5615,7 +5615,15 @@
   "source": "",
   "note": "",
   "image": null,
-  "price": null
+  "price": {
+   "sys": "火系",
+   "name": "竞光犬",
+   "original": "4860",
+   "discount": "0.82",
+   "special": "3988",
+   "charge50": "144.48524",
+   "charge10": "147.703703703704"
+  }
  },
  {
   "id": 203,
@@ -8668,7 +8676,7 @@
   "name": "小猪多特",
   "sheet": "土属性宠物",
   "element": "earth",
-  "type": "？？？",
+  "type": "平均型",
   "evolveIllegal": "",
   "evolveNormal": "北斗猪",
   "source": "老玩家应该有以前的存货，可以在玩家手里收购！水城灵石便利店4860灵石。",

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vitepress";
 import { maps, npcs } from "../../data/client-catalog.json";
-import { usePageQuery } from "../query-state";
+import { patchQuery, readResultLimit, usePageQuery } from "../query-state";
 
 const PAGE_SIZE = 45;
 const byMapId = new Map(maps.map((map) => [map.id, map]));
 const regions = [...new Set(maps.map((map) => map.region))];
+const unlabelledNpcRecords = npcs.filter(npc => !byMapId.get(npc.mapId)?.name);
+const unlabelledMapCount = new Set(unlabelledNpcRecords.map(npc => npc.mapId)).size;
 const npcCounts = new Map<number, number>();
 for (const npc of npcs) npcCounts.set(npc.mapId, (npcCounts.get(npc.mapId) ?? 0) + 1);
 
@@ -16,6 +18,8 @@ const region = ref("");
 const onlyMap = ref<number>();
 const onlyNpc = ref<number>();
 const limit = ref(PAGE_SIZE);
+const router = useRouter();
+const atlasParams = ["q", "tab", "map", "npc", "region", "show"] as const;
 
 function normalize(value: string) {
   return value.normalize("NFKC").toLowerCase().trim();
@@ -40,10 +44,12 @@ const npcResults = computed(() => npcs.filter((npc) => {
 }));
 
 const total = computed(() => tab.value === "map" ? mapResults.value.length : npcResults.value.length);
-watch([tab, keyword, region, onlyMap, onlyNpc], () => { limit.value = PAGE_SIZE; });
+function resetLimit() {
+  limit.value = PAGE_SIZE;
+}
 
-usePageQuery(useRouter(), [keyword, tab, region, onlyMap, onlyNpc], {
-  keys: ["q", "tab", "map", "npc", "region"],
+usePageQuery(router, [keyword, tab, region, onlyMap, onlyNpc, limit], {
+  keys: atlasParams,
   read(params) {
     keyword.value = params.get("q") ?? "";
     region.value = regions.includes(params.get("region") ?? "") ? params.get("region")! : "";
@@ -55,6 +61,7 @@ usePageQuery(useRouter(), [keyword, tab, region, onlyMap, onlyNpc], {
     const requested = params.get("tab");
     tab.value = requested === "map" || requested === "npc" ? requested
       : onlyMap.value != null || onlyNpc.value != null || (terms.value.length && !mapResults.value.length && npcResults.value.length) ? "npc" : "map";
+    limit.value = readResultLimit(params.get("show"), PAGE_SIZE, total.value);
   },
   write: () => ({
     q: keyword.value.trim(),
@@ -62,14 +69,17 @@ usePageQuery(useRouter(), [keyword, tab, region, onlyMap, onlyNpc], {
     map: onlyMap.value == null ? null : String(onlyMap.value),
     npc: onlyNpc.value == null ? null : String(onlyNpc.value),
     region: region.value,
+    show: limit.value > PAGE_SIZE ? String(limit.value) : null,
   }),
 });
 
-function openMapNpcs(id: number) {
-  onlyMap.value = id;
-  onlyNpc.value = undefined;
-  keyword.value = "";
-  tab.value = "npc";
+function mapNpcsHref(id: number) {
+  const search = patchQuery(router.route.query, atlasParams, {
+    tab: "npc",
+    map: String(id),
+    region: region.value,
+  });
+  return `/maps/atlas${search}#atlas-results`;
 }
 </script>
 
@@ -77,28 +87,32 @@ function openMapNpcs(id: number) {
   <div class="atlas field-ui">
     <div class="atlas-tools">
       <div class="pc-tabs" role="group" aria-label="选择资料类型">
-        <button class="pc-tab" type="button" :class="{ active: tab === 'map' }" :aria-pressed="tab === 'map'" @click="tab = 'map'">地图 {{ maps.length }}</button>
-        <button class="pc-tab" type="button" :class="{ active: tab === 'npc' }" :aria-pressed="tab === 'npc'" @click="tab = 'npc'">NPC 与怪物 {{ npcs.length }}</button>
+        <button class="pc-tab" type="button" :class="{ active: tab === 'map' }" :aria-pressed="tab === 'map'" @click="tab = 'map'; resetLimit()">地图 {{ maps.length }}</button>
+        <button class="pc-tab" type="button" :class="{ active: tab === 'npc' }" :aria-pressed="tab === 'npc'" @click="tab = 'npc'; resetLimit()">NPC 与怪物 {{ npcs.length }}</button>
       </div>
       <label class="atlas-search">
         <span class="atlas-label">搜索档案</span>
-        <input v-model="keyword" class="item-search" type="search" :placeholder="tab === 'map' ? '如 雪融谷、九曲回廊' : '如 银花婆婆、仙界接引使'" />
+        <input v-model="keyword" class="item-search" type="search" :placeholder="tab === 'map' ? '如 雪融谷、九曲回廊' : '如 银花婆婆、仙界接引使'" @input="resetLimit" />
       </label>
       <label>
         <span class="atlas-label">区域</span>
-        <select v-model="region">
+        <select v-model="region" @change="resetLimit">
           <option value="">全部区域</option>
           <option v-for="name in regions" :key="name" :value="name">{{ name }}</option>
         </select>
       </label>
     </div>
-    <div class="atlas-results">
+    <div id="atlas-results" class="atlas-results">
       <p class="item-count" role="status">找到 {{ total }} 条，当前显示 {{ Math.min(limit, total) }} 条。</p>
-      <button v-if="tab === 'npc' && onlyMap != null" type="button" class="pc-tab" @click="onlyMap = undefined">
+      <button v-if="tab === 'npc' && onlyMap != null" type="button" class="pc-tab" @click="onlyMap = undefined; resetLimit()">
         清除地图筛选 {{ byMapId.get(onlyMap)?.name ?? onlyMap }}
       </button>
-      <button v-if="tab === 'npc' && onlyNpc != null" type="button" class="pc-tab" @click="onlyNpc = undefined">清除角色编号 {{ onlyNpc }}</button>
+      <button v-if="tab === 'npc' && onlyNpc != null" type="button" class="pc-tab" @click="onlyNpc = undefined; resetLimit()">清除角色编号 {{ onlyNpc }}</button>
     </div>
+    <p v-if="tab === 'npc' && unlabelledMapCount" class="item-count atlas-coverage">
+      旧资料有 {{ unlabelledMapCount }} 个地图编号缺名称，涉及 {{ unlabelledNpcRecords.length }} 条角色记录，可按编号查。
+      <template v-if="region">已选区域只显示能核对区域的记录。</template>
+    </p>
     <div v-if="tab === 'map' && total" class="lookup-scroll atlas-table" role="region" aria-label="地图档案结果" tabindex="0">
       <table>
         <thead><tr><th>地图</th><th>区域</th><th>地图 ID</th><th>关联记录</th></tr></thead>
@@ -106,9 +120,9 @@ function openMapNpcs(id: number) {
           <tr v-for="map in mapResults.slice(0, limit)" :key="map.id">
             <th scope="row">{{ map.name }}</th><td>{{ map.region }}</td><td>{{ map.id }}</td>
             <td>
-              <button v-if="npcCounts.get(map.id)" type="button" class="atlas-link" @click="openMapNpcs(map.id)">
+              <a v-if="npcCounts.get(map.id)" class="atlas-link" :href="mapNpcsHref(map.id)" :aria-label="`查 ${map.name} 的 ${npcCounts.get(map.id)} 条角色记录`">
                 查同地图的 {{ npcCounts.get(map.id) }} 条记录
-              </button>
+              </a>
               <span v-else>—</span>
             </td>
           </tr>
@@ -133,7 +147,7 @@ function openMapNpcs(id: number) {
         <li v-for="map in mapResults.slice(0, limit)" :key="map.id">
           <strong>{{ map.name }}</strong>
           <small>{{ map.region || "区域待核对" }} · 地图 {{ map.id }}</small>
-          <button v-if="npcCounts.get(map.id)" type="button" class="atlas-link" @click="openMapNpcs(map.id)">查同地图的 {{ npcCounts.get(map.id) }} 条记录</button>
+          <a v-if="npcCounts.get(map.id)" class="atlas-link" :href="mapNpcsHref(map.id)" :aria-label="`查 ${map.name} 的 ${npcCounts.get(map.id)} 条角色记录`">查同地图的 {{ npcCounts.get(map.id) }} 条记录</a>
         </li>
       </template>
       <template v-else>
@@ -146,7 +160,7 @@ function openMapNpcs(id: number) {
     </ul>
     <p v-if="!total" class="atlas-empty">当前筛选没有结果。可以改查编号、切换区域，或换一个资料分类。</p>
     <p v-if="total > limit" class="atlas-more">
-      <button type="button" class="pc-tab" @click="limit += PAGE_SIZE">显示更多（还剩 {{ total - limit }} 条）</button>
+      <button type="button" class="pc-tab" @click="limit = Math.min(total, limit + PAGE_SIZE)">显示更多（还剩 {{ total - limit }} 条）</button>
     </p>
   </div>
 </template>
@@ -160,9 +174,10 @@ function openMapNpcs(id: number) {
   width: 100%; min-height: 40px; margin: 0; padding: 7px 10px; border: 1px solid var(--field-line);
   border-radius: 8px; background: var(--field-paper); color: var(--field-ink); font-size: 14px;
 }
-.atlas-results { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.atlas-results { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; scroll-margin-top: 110px; }
 .atlas-link { color: var(--field-accent); text-decoration: underline; text-underline-offset: 3px; }
 .atlas-empty { color: var(--field-muted); }
+.atlas-coverage { margin: 4px 0 10px; color: var(--field-muted); }
 .atlas-more { text-align: center; }
 .atlas .atlas-cards { display: none; }
 @media (max-width: 600px) {
@@ -171,6 +186,6 @@ function openMapNpcs(id: number) {
   .atlas .atlas-cards { display: grid; gap: 7px; list-style: none; padding: 0; margin: 0; }
   .atlas .atlas-cards li { display: grid; gap: 2px; margin: 0; padding: 8px 12px; border: 1px solid var(--field-line); border-radius: 9px; background: var(--field-paper); }
   .atlas-cards small { color: var(--field-muted); }
-  .atlas-cards button { justify-self: start; min-height: 38px; text-align: left; }
+  .atlas-cards .atlas-link { display: inline-flex; align-items: center; justify-self: start; min-height: 38px; }
 }
 </style>

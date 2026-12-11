@@ -1,20 +1,21 @@
 <template>
-  <div class="nf">
+  <main class="nf">
     <div class="nf-code">404</div>
-    <h1 class="nf-title">这里空空如也</h1>
+    <h1 class="nf-title">找不到这个页面</h1>
     <p class="nf-desc">
       你要找的页面可能已被移动、改名，或从未存在过。按
       <kbd>Ctrl</kbd>+<kbd>K</kbd>（macOS 为 <kbd>⌘</kbd>+<kbd>K</kbd>）可以直接搜索全站。
     </p>
     <div class="nf-links">
       <a href="/" class="nf-link">首页</a>
+      <a href="/search/" class="nf-link">搜索资料</a>
       <a href="/pets/" class="nf-link">宠物图鉴</a>
       <a href="/guide/" class="nf-link">宝典指南</a>
       <a href="/items/" class="nf-link">物品大全</a>
       <a href="/monsters/" class="nf-link">怪物手册</a>
       <a href="/quests/ascension" class="nf-link">飞升指南</a>
     </div>
-  </div>
+  </main>
 </template>
 
 <style scoped>

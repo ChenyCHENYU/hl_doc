@@ -1,4 +1,4 @@
-/** Track only pet previews; closing one instance must not unlock another. */
+/** Keep the main page locked until all of its media previews close. */
 export function createDialogOwnership() {
   const owners = new Set<symbol>();
   return {

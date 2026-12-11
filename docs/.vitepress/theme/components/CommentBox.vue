@@ -20,6 +20,35 @@ const canSubmit = computed(() => name.value.trim().length > 0 && message.value.t
 const counter = computed(() => message.value.length);
 const timeFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
 let cloudMount = 0;
+let activeDraft = "";
+
+function draftKey(thread: string) {
+  return `hl-comment-draft:${thread}`;
+}
+
+function saveDraft() {
+  if (!activeDraft) return;
+  try {
+    if (message.value.trim()) sessionStorage.setItem(draftKey(activeDraft), message.value);
+    else sessionStorage.removeItem(draftKey(activeDraft));
+  } catch {
+    // 浏览器禁用存储时，当前输入框仍可以编辑和复制。
+  }
+}
+
+function restoreDraft(thread: string) {
+  activeDraft = thread;
+  try {
+    message.value = (sessionStorage.getItem(draftKey(thread)) ?? "").slice(0, 500);
+  } catch {
+    message.value = "";
+  }
+}
+
+function updateDraft() {
+  status.value = "";
+  saveDraft();
+}
 
 function readThread() {
   try {
@@ -81,6 +110,7 @@ function submit() {
     // 记住昵称失败不影响已经保存的留言。
   }
   message.value = "";
+  saveDraft();
   status.value = "已保存在当前浏览器。";
   error.value = "";
 }
@@ -91,6 +121,7 @@ onMounted(() => {
     return;
   }
   readThread();
+  restoreDraft(path.value);
   try {
     const savedName = JSON.parse(localStorage.getItem("hl-commenter") || "{}")?.name;
     if (typeof savedName === "string") name.value = savedName;
@@ -100,18 +131,20 @@ onMounted(() => {
   window.addEventListener("storage", syncThread);
 });
 
-watch(path, () => {
+watch(path, (thread) => {
   if (isLive) {
     void mountTwikoo();
     return;
   }
-  message.value = "";
+  saveDraft();
+  restoreDraft(thread);
   status.value = "";
   readThread();
 }, { flush: "post" });
 
 onBeforeUnmount(() => {
   cloudMount++;
+  saveDraft();
   window.removeEventListener("storage", syncThread);
 });
 </script>
@@ -133,7 +166,7 @@ onBeforeUnmount(() => {
     </template>
 
     <template v-else>
-      <p class="cb-hint">本地预览。留言保存在当前浏览器。</p>
+      <p class="cb-hint">本地预览。留言保存在当前浏览器，未提交的文字暂存于当前标签页。</p>
       <form class="cb-form" @submit.prevent="submit">
         <label class="cb-label">
           昵称
@@ -149,7 +182,7 @@ onBeforeUnmount(() => {
             maxlength="500"
             required
             :placeholder="guestbook ? '说说你想补充的资料，或遇到的问题。' : '补充资料、纠错，或分享你的实测。'"
-            @input="status = ''"
+            @input="updateDraft"
           />
         </label>
         <div class="cb-actions">

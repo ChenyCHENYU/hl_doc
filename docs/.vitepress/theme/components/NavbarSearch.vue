@@ -6,15 +6,18 @@ import PortalSearch from "./PortalSearch.vue";
 const router = useRouter();
 const titleId = useId();
 const dialog = ref<HTMLDialogElement>();
+const trigger = ref<HTMLButtonElement>();
 const opened = ref(false);
 const modifier = ref("Ctrl");
+let opener: HTMLElement | null = null;
 
-async function open() {
+async function open(from: HTMLElement | null) {
   if (!dialog.value || typeof dialog.value.showModal !== "function") {
     await router.go("/search/");
     return;
   }
   if (dialog.value.open) return;
+  opener = from;
   opened.value = true;
   dialog.value.showModal();
   document.documentElement.classList.add("portal-search-open");
@@ -30,11 +33,23 @@ function reset() {
   document.documentElement.classList.remove("portal-search-open");
 }
 
+function afterClose() {
+  reset();
+  opener?.focus({ preventScroll: true });
+  opener = null;
+}
+
+function closeForNavigation() {
+  opener = null;
+  close();
+}
+
 function shortcut(event: KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
       (!event.ctrlKey && !event.metaKey) || event.key.toLowerCase() !== "k" || document.querySelector("dialog[open]")) return;
   event.preventDefault();
-  void open();
+  const focused = document.activeElement;
+  void open(focused instanceof HTMLElement && focused !== document.body ? focused : trigger.value ?? null);
 }
 
 onMounted(() => {
@@ -45,19 +60,21 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", shortcut);
   reset();
 });
-watch(() => router.route.path, close);
+watch(() => router.route.path, closeForNavigation);
 </script>
 
 <template>
   <div class="navbar-search">
     <button
+      ref="trigger"
       type="button"
       class="navbar-search-trigger"
       aria-label="全站搜索"
       aria-haspopup="dialog"
       :aria-expanded="opened"
+      :aria-controls="`${titleId}-dialog`"
       aria-keyshortcuts="Control+K Meta+K"
-      @click="open"
+      @click="open(trigger ?? null)"
     >
       <span class="navbar-search-icon" aria-hidden="true"></span>
       <span class="navbar-search-label">搜索</span>
@@ -67,9 +84,10 @@ watch(() => router.route.path, close);
     <Teleport to="body">
       <dialog
         ref="dialog"
+        :id="`${titleId}-dialog`"
         class="navbar-search-dialog"
         :aria-labelledby="titleId"
-        @close="reset"
+        @close="afterClose"
         @click.self="close"
       >
         <div class="navbar-search-panel">
@@ -77,7 +95,7 @@ watch(() => router.route.path, close);
             <h2 :id="titleId">全站搜索</h2>
             <button type="button" class="navbar-search-close" aria-label="关闭搜索" @click="close">×</button>
           </header>
-          <PortalSearch v-if="opened" compact @navigate="close" />
+          <PortalSearch v-if="opened" compact @navigate="closeForNavigation" />
         </div>
       </dialog>
     </Teleport>

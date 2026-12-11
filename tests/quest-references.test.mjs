@@ -14,6 +14,7 @@ async function load(name) {
 const { getQuestReturn, questReference } = await load("quest-references.ts");
 const { fireMaterialSteps, fireStagePets, fireStages } = await load("fire-checklist.ts");
 const { stages } = await load("ascension.ts");
+const { woodStages } = await load("wood-quest.ts");
 const flows = JSON.parse(data("quest-flows.json"));
 const pets = new Map(JSON.parse(data("pet-codex.json")).map(({ id, name }) => [id, name]));
 const site = "https://wiki.example";
@@ -46,16 +47,28 @@ test("a map link retains its filter and a return to the exact source step", () =
 });
 
 test("every implemented task anchor is accepted and malformed return targets are rejected", () => {
-  for (const kind of ["fire", "water", "ascension"]) {
-    const anchors = kind === "ascension" ? stages.map(({ key }) => `asc-stage-${key}`)
-      : [`${kind}-materials`, ...flows[kind].steps.map(({ n }) => `${kind}-step-${n}`)];
+  const anchorsByKind = {
+    fire: ["fire-materials", ...flows.fire.steps.map(({ n }) => `fire-step-${n}`)],
+    water: ["water-materials", ...flows.water.steps.map(({ n }) => `water-step-${n}`)],
+    wood: ["wood-ending", ...woodStages.map(({ n }) => `wood-step-${n}`)],
+    ascension: stages.map(({ key }) => `asc-stage-${key}`),
+  };
+  for (const [kind, anchors] of Object.entries(anchorsByKind)) {
     for (const anchor of anchors) {
       const url = new URL(questReference("/pets/118", {}, kind, anchor), site);
       assert.equal(getQuestReturn(url.search)?.href, `/quests/${kind}#${anchor}`);
     }
   }
   for (const value of ["https://example.test", "fire:fire-step-0", "fire:fire-step-20", "water:water-step-25",
-    "constructor:fire-step-1", "ascension:asc-stage-turn6", "fire:fire-step-1:extra"]) {
+    "wood:wood-step-19", "constructor:fire-step-1", "ascension:asc-stage-turn6", "fire:fire-step-1:extra"]) {
     assert.equal(getQuestReturn(new URLSearchParams({ from: value }).toString()), null);
   }
+});
+
+test("a reference can target a page section without losing the task return or existing filters", () => {
+  const target = new URL(questReference("/maps/?q=原值&view=map#ice-crystal", { q: "常枫" }, "fire", "fire-step-10"), site);
+  assert.equal(target.hash, "#ice-crystal");
+  assert.equal(target.searchParams.get("q"), "常枫");
+  assert.equal(target.searchParams.get("view"), "map");
+  assert.equal(getQuestReturn(target.search)?.href, "/quests/fire#fire-step-10");
 });

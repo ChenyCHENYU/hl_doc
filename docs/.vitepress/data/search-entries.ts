@@ -1,4 +1,6 @@
 import pets from "./pet-codex.json";
+import { petAcquisition } from "./pet-acquisition";
+import { woodStages } from "./wood-quest";
 import tower from "./tower-defense.json";
 import flows from "./quest-flows.json";
 import { stages } from "./ascension";
@@ -82,6 +84,11 @@ const questLookups: SearchEntry[] = [
     url: `/quests/water#water-step-${step.n}`, detail: step.text,
     aliases: [`水行令${step.n}`, `水任务第${step.n}步`, `水属性任务第${step.n}步`], text: step.note,
   })),
+  ...woodStages.map((step): SearchEntry => ({
+    group: "攻略", title: `神木令 ${step.n} · ${step.npc}`, url: `/quests/wood#wood-step-${step.n}`,
+    detail: `${step.place}。 ${step.task}`,
+    aliases: [`木行令${step.n}`, `木任务第${step.n}步`],
+  })),
 ];
 
 const mapLookups: SearchEntry[] = [
@@ -99,15 +106,25 @@ export const quickSearchEntries: SearchEntry[] = [
   ...mapLookups,
   ...helpCardSearchEntries,
   { group: "天关", title: "2016 天关防御资料对照", url: "/monsters/archive-2016#新旧资料对照", detail: "按关卡和所查防御字段比较旧档与本站现收录表。", aliases: ["天关档案", "天关新旧对照", "2016天关"], primary: true },
-  ...pets.map((pet): SearchEntry => ({
-    group: "宠物", title: pet.name, petId: pet.id, url: `/pets/${pet.id}`,
-    detail: [pet.sheet, pet.type, pet.source].filter(Boolean).join(" · ") || "宠物档案",
-    aliases: [pet.evolveNormal, pet.evolveIllegal, ...CONFIRMED_PET_STAT_ALIASES
+  ...pets.map((pet): SearchEntry => {
+    const { reshape, archive } = petAcquisition(pet);
+    const petNames = [pet.price?.name ?? "", ...CONFIRMED_PET_STAT_ALIASES
       .filter((alias) => alias.codexName === pet.name && alias.element === pet.element)
-      .map((alias) => alias.sourceName)].filter(Boolean),
-    text: pet.note,
-    primary: true,
-  })),
+      .map((alias) => alias.sourceName)].filter(Boolean);
+    return {
+      group: "宠物", title: pet.name, petId: pet.id, url: `/pets/${pet.id}`,
+      detail: [pet.sheet, pet.type, reshape || archive].filter(Boolean).join(" · ") || "宠物档案",
+      aliases: petNames, petNames,
+      petAcquisition: { reshape, archive },
+      text: [
+        pet.evolveNormal && `图鉴正常进化指向 ${pet.evolveNormal}`,
+        pet.evolveIllegal && `旧图鉴特殊进化指向 ${pet.evolveIllegal}`,
+        pet.note,
+        reshape && archive,
+      ].filter(Boolean).join(" · "),
+      primary: true,
+    };
+  }),
   ...items.map((item): SearchEntry => {
     const name = item.name?.replace(/^※/, "").trim();
     return {

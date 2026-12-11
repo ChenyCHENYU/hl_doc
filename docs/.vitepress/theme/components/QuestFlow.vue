@@ -1,35 +1,23 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import flowsData from "../../data/quest-flows.json";
 import codex from "../../data/pet-codex.json";
 import { questReference } from "../../data/quest-references";
+import { waterPreparation, waterStages } from "../../data/water-quest";
 import { EVO_ELEMENTS } from "../evolution";
-import { assetUrl } from "../assets";
+import PetArt from "./PetArt.vue";
+import PetQuickView from "./PetQuickView.vue";
 
 const props = defineProps<{ flow: string }>();
-function hideBrokenImage(event: Event) {
-  if (event.target instanceof HTMLImageElement) event.target.hidden = true;
-}
+const quickView = ref<InstanceType<typeof PetQuickView> | null>(null);
 
 interface Step {
   n: number;
   text: string;
   note: string;
 }
-interface Flow {
-  title: string;
-  lead: string;
-  prep: { term: string; text: string }[];
-  steps: Step[];
-}
-
-const flow = computed<Flow | null>(() => (flowsData as Record<string, Flow>)[props.flow] ?? null);
-
-const waterMaterials: Record<string, number> = {
-  "一只500级以上忠100的苦行龟": 6,
-  "超强毒药": 13,
-  "兽玉": 24,
-};
+const isWater = computed(() => props.flow === "water");
+const flow = computed(() => flowsData[props.flow as keyof typeof flowsData]);
 const waterAtlas: Partial<Record<number, { label: string; q: string; map: string }>> = {
   6: { label: "罗锅的地图档案", q: "罗锅", map: "700013" },
   13: { label: "欧欧的地图档案", q: "欧欧", map: "300017" },
@@ -39,142 +27,135 @@ const waterMapLinks = Object.fromEntries(Object.entries(waterAtlas).map(([step, 
   href: questReference("/maps/atlas", { tab: "npc", q: npc.q, map: npc.map }, "water", `water-step-${step}`),
 }]));
 const waterSourceNotes: Record<number, string> = {
+  3: "官方旧攻略记为 5 只 500 级厚皮鳄，玩家稿未写数量。",
   5: "战斗数量有差异。玩家稿记 7 只 700 级铁甲龟，官方旧攻略记 5 只。",
-  6: "两份资料均记 500 级以上、忠诚 100 的苦行龟。这是水行令条件。",
+  10: "玩家稿记嘎嘎（25, 41）、守卫（52, 41），官方旧攻略分别记（26, 42）、（51, 40）。",
   11: "灵衫坐标有差异。玩家稿记 93,58，官方旧攻略记 92,56。",
   14: "过路条件有差异。玩家稿记 5 万两或 10 只 1900 级小妖，官方旧攻略记 5000 两或 9 只。",
+  15: "玩家稿记 10 只逐浪仙子，官方旧攻略记 9 只。",
+  17: "硬骨鳄坐标在两份资料中为（33, 16）与（33, 17）。玩家稿记巧巧升 200 级，官方旧攻略记 201 级。",
+  20: "彩衣等级范围在玩家稿中记为 800–1001 级，官方旧攻略记 800–1000 级。",
 };
 
-// 宠物名 → 图鉴信息（按名长降序，避免短名截断长名）
-type Pet = { id: number; name: string; element: string; img: string | null; color: string };
-const EL = EVO_ELEMENTS as Record<string, { label: string; color: string }>;
-const petByName = new Map<string, Pet>();
-for (const p of codex) {
-  petByName.set(p.name, {
-    id: p.id,
-    name: p.name,
-    element: p.element,
-    img: p.image?.ossKey ? assetUrl(p.image.ossKey) : null,
-    color: EL[p.element]?.color ?? "#b8860b",
-  });
-}
-const petNames = [...petByName.keys()].sort((a, b) => b.length - a.length);
+const waterPetIds: Record<number, number[]> = {
+  1: [116], 3: [114], 4: [127], 5: [135, 117], 6: [118], 7: [119],
+  8: [141], 9: [134, 138], 10: [128, 119], 11: [136, 66], 12: [125],
+  13: [124], 14: [121, 103, 193, 129], 15: [122, 149], 16: [120, 125],
+  17: [115, 129], 18: [126], 19: [113], 20: [117, 136, 133], 21: [142],
+  23: [138], 24: [143],
+};
+const petById = new Map(codex.map(pet => [pet.id, pet]));
+const EL = EVO_ELEMENTS;
+type Pet = (typeof codex)[number];
+type StepPart = { text: string; pet?: Pet };
 
-function petsIn(text: string): Pet[] {
-  const found: Pet[] = [];
-  for (const nm of petNames) {
-    if (found.length >= 6) break;
-    if (text.includes(nm)) {
-      const p = petByName.get(nm)!;
-      if (!found.some((f) => f.name === nm)) found.push(p);
-    }
-  }
-  return found;
+function stepParts(text: string, ids: readonly number[] = []): StepPart[] {
+  const pets = new Map(ids.flatMap(id => {
+    const pet = petById.get(id);
+    return pet ? [[pet.name, pet] as const] : [];
+  }));
+  if (!pets.size) return [{ text }];
+  const names = [...pets.keys()].sort((a, b) => b.length - a.length);
+  const matcher = new RegExp(`(${names.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
+  return text.split(matcher).map((part, i) =>
+    i % 2 === 0 ? { text: part } : { text: part, pet: pets.get(part) });
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function petHref(id: number, anchor: string) {
+  const path = `/pets/${id}`;
+  return isWater.value ? questReference(path, {}, "water", anchor) : path;
 }
 
-// Work against the original text so shorter names cannot match inside links.
-function richText(text: string, anchor: string): string {
-  const names = petsIn(text).slice(0, 3).map((pet) => pet.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (!names.length) return escapeHtml(text);
-  const matches = new RegExp(`(${names.join("|")})`, "g");
-  return text.split(matches).map((part, i) => {
-    if (i % 2 === 0) return escapeHtml(part);
-    const nm = escapeHtml(part).replace(/"/g, "&quot;");
-    const p = petByName.get(part)!;
-    const img = p.img
-      ? `<img src="${p.img}" alt="${nm}" loading="lazy">`
-      : `<i style="background:${p.color}">${EL[p.element]?.label ?? "宠"}</i>`;
-    const href = props.flow === "water" ? questReference(`/pets/${p.id}`, {}, "water", anchor) : `/pets/${p.id}`;
-    return `<a class="qf-chip" href="${href}" title="查看 ${nm} 图鉴">${img}<b>${nm}</b></a>`;
-  }).join("");
-}
+type Preparation = { title: string; description: string; pet?: number; step?: number; coordinates?: string[] };
+const preparation = computed<Preparation[]>(() => isWater.value ? waterPreparation :
+  (flow.value?.prep ?? []).map(item => ({ title: item.term, description: item.text })));
 
-// 总况
-const stats = computed(() => {
-  if (!flow.value) return null;
-  const f = flow.value;
-  const prepPets = f.prep.flatMap((p) => petsIn(p.term + p.text));
-  const stepPets = f.steps.flatMap((s) => petsIn(s.text));
-  const allPets = [...new Map([...prepPets, ...stepPets].map((p) => [p.name, p])).values()];
-  const rewardCount = f.steps.filter((s) => s.text.includes("行令")).length;
+const steps = computed(() => (flow.value?.steps ?? []).map((step: Step) => {
+  const stage = isWater.value ? waterStages[step.n - 1] : undefined;
+  const ids = isWater.value ? waterPetIds[step.n] : undefined;
+  // Each step shows the first mention of a pet once, across all its action paragraphs.
+  const seen = new Set<string>();
   return {
-    prepCount: f.prep.length,
-    stepCount: f.steps.length,
-    rewardLabel: props.flow === "water" ? "水行令" : "火行令",
-    rewardCount,
-    pets: allPets,
+    n: step.n,
+    title: stage?.title ?? `第 ${step.n} 步`,
+    paragraphs: (stage?.actions ?? [step.text]).map(action =>
+      stepParts(action, ids).map((part): StepPart => {
+        if (!part.pet || seen.has(part.text)) return { text: part.text };
+        seen.add(part.text);
+        return part;
+      })),
+    note: !isWater.value ? step.note : step.n === 12 ? "玩家提示：可考虑木宠。用水、木系以外的宠物时，玩家稿建议防御值 7000。" : "",
   };
+}));
+
+const stepGroups = computed(() => {
+  if (!isWater.value) return [{ start: 1, end: steps.value.length, items: steps.value }];
+  return [1, 9, 17].map(start => ({ start, end: start + 7, items: steps.value.slice(start - 1, start + 7) }));
 });
+const petIds = computed(() => isWater.value ? [...new Set(steps.value.flatMap(step => waterPetIds[step.n] ?? []))] : []);
+const pets = computed(() => petIds.value.flatMap(id => petById.get(id) ?? []));
 </script>
 
 <template>
-  <div v-if="flow && stats" class="qf" @error.capture="hideBrokenImage">
-    <!-- ── 总况 ── -->
-    <section class="qf-overview">
-      <div class="qf-stat">
-        <b>{{ stats.prepCount }}</b>
-        <span>准备项</span>
-      </div>
-      <div class="qf-stat">
-        <b>{{ stats.stepCount }}</b>
-        <span>任务步骤</span>
-      </div>
-      <div class="qf-stat">
-        <b>{{ stats.rewardCount }}</b>
-        <span>{{ stats.rewardLabel }}</span>
-      </div>
-      <div class="qf-stat is-pets">
-        <b>{{ stats.pets.length }}</b>
-        <span>出场宠物</span>
-      </div>
-      <div v-if="stats.pets.length" class="qf-pets">
-        <a v-for="p in stats.pets" :key="p.name" :href="`/pets/${p.id}`" class="qf-pet" :title="`查看 ${p.name} 图鉴`">
-          <img v-if="p.img" :src="p.img" :alt="p.name" loading="lazy" />
-          <i v-else :style="{ background: p.color }">{{ EL[p.element]?.label ?? "宠" }}</i>
-          <b>{{ p.name }}</b>
-        </a>
-      </div>
-    </section>
-
-    <p v-if="flow.lead" class="qf-lead">{{ flow.lead.replace(/\/+$/, "").trim() }}</p>
-
-    <!-- ── 准备清单 ── -->
-    <section :id="`${props.flow}-materials`" class="qf-sec">
-      <h3 class="qf-title">出发前准备 · {{ flow.prep.length }} 项</h3>
-      <div class="qf-prep">
-        <div v-for="p in flow.prep" :key="p.term" class="qf-prep-card">
-          <b class="qf-prep-term">{{ p.term }}</b>
-          <p class="qf-prep-text" v-html="richText(p.text || '见步骤内说明', `${props.flow}-materials`)"></p>
-          <a v-if="props.flow === 'water' && waterMaterials[p.term]" :href="`#water-step-${waterMaterials[p.term]}`">用于第 {{ waterMaterials[p.term] }} 步 →</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ── 步骤流 ── -->
-    <section class="qf-sec">
-      <h3 class="qf-title">任务流程 · {{ flow.steps.length }} 步</h3>
-      <ol class="qf-steps">
-        <li v-for="s in flow.steps" :id="`${props.flow}-step-${s.n}`" :key="s.n">
-          <span class="qf-num">{{ s.n }}</span>
-          <div class="qf-step-body">
-            <p class="qf-step-text" v-html="richText(s.text, `${props.flow}-step-${s.n}`)"></p>
-            <p v-if="s.note" class="qf-step-note" v-html="richText(s.note, `${props.flow}-step-${s.n}`)"></p>
-            <template v-if="props.flow === 'water'">
-              <p v-if="waterSourceNotes[s.n]" class="qf-step-note">
-                {{ waterSourceNotes[s.n] }} <a href="https://hl.99.com/guide/task/55.shtml" target="_blank" rel="noopener noreferrer">官方旧攻略</a>
-              </p>
-              <a v-if="waterMapLinks[s.n]" :href="waterMapLinks[s.n].href">{{ waterMapLinks[s.n].label }} →</a>
-            </template>
+  <div v-if="flow" class="qf field-ui">
+    <section class="qf-sec" :aria-labelledby="`${props.flow}-materials`">
+      <h2 :id="`${props.flow}-materials`" class="qf-title">出发前准备</h2>
+      <ul class="qf-prep">
+        <li v-for="item in preparation" :key="item.title" class="qf-prep-card">
+          <h3 class="qf-prep-term">
+            <a v-if="item.pet" :href="petHref(item.pet, 'water-materials')" class="vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, item.pet)">
+              <PetArt size="inline" :image="petById.get(item.pet)?.image" :color="EL.water.color" :glyph="EL.water.label" />
+              {{ item.title }}
+            </a>
+            <template v-else>{{ item.title }}</template>
+          </h3>
+          <p class="qf-prep-text">{{ item.description || '见步骤内说明' }}</p>
+          <div v-if="item.coordinates" class="qf-coordinates">
+            <span>飞镖参考坐标</span>
+            <div class="qf-coordinate-list">
+              <span v-for="coord in item.coordinates" :key="coord" class="qf-coordinate">{{ coord }}</span>
+            </div>
           </div>
+          <a v-if="item.step" class="qf-prep-link" :href="`#water-step-${item.step}`">第 {{ item.step }} 步使用 <span aria-hidden="true">→</span></a>
         </li>
-      </ol>
+      </ul>
     </section>
-    <section v-if="props.flow === 'water'" id="water-permit" class="qf-sec">
-      <h2>取得碧水令</h2>
+
+    <section class="qf-sec" :aria-labelledby="`${props.flow}-steps`">
+      <h2 :id="`${props.flow}-steps`" class="qf-title">任务流程</h2>
+      <nav class="qf-step-nav" aria-label="按编号跳转任务步骤">
+        <a v-for="step in steps" :key="step.n" :href="`#${props.flow}-step-${step.n}`" :aria-label="`第 ${step.n} 步 · ${step.title}`">{{ step.n }}</a>
+      </nav>
+      <div v-for="group in stepGroups" :key="group.start" class="qf-step-group">
+        <h3 v-if="isWater" :id="`water-steps-${group.start}-${group.end}`" class="qf-group-title">水行令 {{ group.start }}–{{ group.end }}</h3>
+        <ol class="qf-steps" :start="group.start">
+          <li v-for="step in group.items" :id="`${props.flow}-step-${step.n}`" :key="step.n" class="qf-step">
+            <span class="qf-num" aria-hidden="true">{{ step.n }}</span>
+            <div class="qf-step-body">
+              <h4>{{ step.title }}</h4>
+              <p v-for="(paragraph, line) in step.paragraphs" :key="line" class="qf-step-text">
+                <template v-for="(part, i) in paragraph" :key="i">
+                  <a v-if="part.pet" :href="petHref(part.pet.id, `${props.flow}-step-${step.n}`)" aria-haspopup="dialog" class="qf-chip vp-raw" @click="quickView?.openFromLink($event, part.pet.id)">
+                    <PetArt size="inline" :image="part.pet.image" :color="EL[part.pet.element]?.color" :glyph="EL[part.pet.element]?.label" />{{ part.text }}
+                  </a>
+                  <template v-else>{{ part.text }}</template>
+                </template>
+              </p>
+              <p v-if="step.note" class="qf-step-note">{{ step.note }}</p>
+              <template v-if="isWater">
+                <p v-if="waterSourceNotes[step.n]" class="qf-step-note">
+                  {{ waterSourceNotes[step.n] }} <a href="https://hl.99.com/guide/task/55.shtml" target="_blank" rel="noopener noreferrer">官方旧攻略</a>
+                </p>
+                <a v-if="step.n === 13" class="qf-step-link" href="#water-materials">查看配料和飞镖坐标 ↑</a>
+                <a v-if="waterMapLinks[step.n]" class="qf-step-link" :href="waterMapLinks[step.n].href">{{ waterMapLinks[step.n].label }} →</a>
+              </template>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+    <section v-if="isWater" class="qf-sec qf-permit" aria-labelledby="water-permit">
+      <h2 id="water-permit" class="qf-title">取得碧水令</h2>
       <p>拿到第 24 枚水行令后，旧攻略记载需登记 20 只水系宠物，到逆之往事（23,52）找悠然老人选择考验。</p>
       <ul>
         <li><strong>霸王令</strong>去空灵园（31,87）找敖雪兽霸气，依次找石老头、乌云盖天取回聚水珠，再交给霸气换碧水令。</li>
@@ -182,318 +163,235 @@ const stats = computed(() => {
       </ul>
       <p><a href="/guide/library/bd-314">水任务后续原文</a> · <a href="https://hl.99.com/guide/task/55.shtml">官方旧攻略</a> · <a href="/quests/ascension#asc-stage-turn5">返回五转条件</a></p>
     </section>
+    <section v-if="pets.length" class="qf-sec" aria-labelledby="water-pets">
+      <h2 id="water-pets" class="qf-title">任务宠物</h2>
+      <div class="qf-pets">
+        <a v-for="pet in pets" :key="pet.id" :href="`/pets/${pet.id}`" class="qf-pet vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, pet.id)">
+          <PetArt size="inline" :image="pet.image" :color="EL[pet.element]?.color" :glyph="EL[pet.element]?.label" />
+          {{ pet.name }}
+        </a>
+      </div>
+    </section>
+    <PetQuickView ref="quickView" :pet-ids="petIds" />
   </div>
 </template>
 
 <style scoped>
 .qf {
-  margin: 20px 0 30px;
+  container-type: inline-size;
+  margin: 22px 0 32px;
+  color: var(--field-ink);
 }
 
-/* ── 总况 ── */
-.qf-overview {
+.qf [id] { scroll-margin-top: 112px; }
+.qf-sec + .qf-sec { margin-top: 32px; }
+
+.qf .qf-title {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  font-family: var(--field-serif);
+  color: var(--field-ink);
+  font-size: clamp(21px, 2.3vw, 28px);
+  line-height: 1.3;
+}
+
+.qf .qf-prep, .qf .qf-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.qf .qf-prep {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 10px;
-  padding: 16px 20px;
-  border: 1px solid var(--vp-c-brand-soft);
-  background: var(--vp-c-brand-soft);
-  border-radius: 14px;
-  margin-bottom: 8px;
+  gap: 8px;
 }
 
-.qf-stat {
-  display: flex;
-  flex-direction: column;
+.qf .qf-prep-card {
+  display: grid;
+  grid-template-columns: minmax(7rem, .72fr) minmax(0, 4fr) auto;
+  align-items: baseline;
+  column-gap: 20px;
+  row-gap: 6px;
+  margin: 0;
+  padding: 15px 18px;
+  border: 1px solid var(--field-line);
+  border-radius: 11px;
+  background: var(--field-paper);
+}
+
+.qf .qf-prep-term, .qf .qf-prep-text { margin: 0; }
+.qf .qf-prep-term { font-size: 16px; font-weight: 750; line-height: 1.35; }
+.qf-prep-term a, .qf-chip, .qf-pet { display: inline-flex; align-items: center; gap: 5px; }
+.qf .qf-prep-text {
+  color: var(--field-ink);
+  line-height: 1.75;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.qf .qf-prep-link {
+  grid-area: 1 / 3;
+  display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 6px 4px;
+  gap: 5px;
+  padding: 3px 0;
+  justify-self: start;
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
 }
 
-.qf-stat {
-  animation: hl-pop 0.5s ease both;
+.qf .qf-prep-link:hover, .qf .qf-step-link:hover { text-decoration: underline; }
+
+.qf-coordinates {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: var(--field-muted);
 }
 
-.qf-stat:nth-child(1) { animation-delay: 0.03s; }
-.qf-stat:nth-child(2) { animation-delay: 0.09s; }
-.qf-stat:nth-child(3) { animation-delay: 0.15s; }
-.qf-stat:nth-child(4) { animation-delay: 0.21s; }
-
-@media (prefers-reduced-motion: reduce) {
-  .qf-stat { animation: none; }
+.qf-coordinate-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.qf-coordinate {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--field-tint);
+  color: var(--field-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.qf-stat b {
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--vp-c-brand-1);
+.qf-step-nav {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 3.5rem));
+  gap: 5px;
+  margin-bottom: 21px;
+}
+
+.qf .qf-step-nav a {
+  display: grid;
+  min-width: 0;
+  min-height: 34px;
+  place-items: center;
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--field-paper);
+  color: var(--field-accent);
+  text-decoration: none;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-.qf-stat span {
-  font-size: 12px;
-  color: var(--vp-c-text-3);
+.qf .qf-step-nav a:hover, .qf .qf-pet:hover { border-color: var(--field-accent); }
+.qf-step-group + .qf-step-group { margin-top: 22px; }
+.qf .qf-group-title {
+  margin: 0 0 11px;
+  color: var(--field-muted);
+  font-size: 15px;
+  font-weight: 700;
 }
 
-.qf-stat.is-pets {
-  grid-column: span 1;
-}
-
-.qf-pets {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 10px;
-  margin-top: 6px;
-  border-top: 1px dashed var(--vp-c-divider);
-}
-
-.qf-pet {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 5px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  background: var(--vp-c-bg);
-  text-decoration: none;
-  transition: border-color 0.15s, transform 0.15s;
-}
-
-.qf-pet:hover {
-  border-color: var(--vp-c-brand-1);
-  transform: translateY(-1px);
-}
-
-.qf-pet img {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
-}
-
-.qf-pet i {
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  color: #fff;
-  font-style: normal;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.qf-pet b {
-  font-size: 13px;
-  color: var(--vp-c-text-1);
-}
-
-.qf-lead {
-  margin: 14px 2px 4px;
-  font-size: 14px;
-  line-height: 1.9;
-  color: var(--vp-c-text-2);
-}
-
-/* ── 小节 ── */
-.qf-sec {
-  margin-top: 24px;
-  scroll-margin-top: 105px;
-}
-
-.qf-title {
-  margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--vp-c-text-1);
-  padding-left: 10px;
-  border-left: 3px solid var(--vp-c-brand-1);
-}
-
-/* ── 准备清单 ── */
-.qf-prep {
+.qf .qf-step {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-  gap: 10px;
-}
-
-.qf-prep-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 11px;
+  margin: 0;
   padding: 12px 14px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
-  background: var(--vp-c-bg-soft);
+  border-top: 1px solid var(--field-line);
 }
 
-.qf-prep-term {
-  font-size: 14px;
-  color: var(--vp-c-brand-1);
-}
-
-.qf-prep-text {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.75;
-  color: var(--vp-c-text-2);
-}
-
-/* ── 步骤流 ── */
-.qf-steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: qs;
-}
-
-.qf-steps li {
-  position: relative;
-  scroll-margin-top: 105px;
-  display: flex;
-  gap: 14px;
-  padding: 0 0 16px 0;
-}
-
-.qf-steps li::before {
-  content: "";
-  position: absolute;
-  left: 17px;
-  top: 38px;
-  bottom: 0;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--vp-c-brand-soft);
-  /* 竖线永远垫在内容之下 */
-  z-index: 0;
-}
-
-.qf-steps li:last-child::before {
-  display: none;
+.qf-step:target {
+  border-radius: 7px;
+  background: var(--field-paper);
+  box-shadow: inset 3px 0 var(--field-accent);
 }
 
 .qf-num {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--vp-c-brand-1);
-  background: var(--vp-c-bg);
-  border: 2px solid var(--vp-c-brand-soft);
+  display: grid;
+  width: 32px;
+  height: 29px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--field-tint);
+  color: var(--field-accent);
+  font: 700 13px / 1 var(--vp-font-family-base);
   font-variant-numeric: tabular-nums;
-  z-index: 1;
 }
 
-.qf-step-body {
-  flex: 1;
-  min-width: 0;
-  padding-top: 4px;
-  position: relative;
-  z-index: 1;
-  animation: hl-fade-up 0.4s ease both;
+.qf .qf-step h4 {
+  margin: 2px 0 5px;
+  font-size: 16px;
+  line-height: 1.45;
 }
 
-.qf-steps li:nth-child(1) .qf-step-body { animation-delay: 0.03s; }
-.qf-steps li:nth-child(2) .qf-step-body { animation-delay: 0.07s; }
-.qf-steps li:nth-child(3) .qf-step-body { animation-delay: 0.11s; }
-.qf-steps li:nth-child(4) .qf-step-body { animation-delay: 0.15s; }
-.qf-steps li:nth-child(5) .qf-step-body { animation-delay: 0.19s; }
-.qf-steps li:nth-child(n+6) .qf-step-body { animation-delay: 0.23s; }
-
-@media (prefers-reduced-motion: reduce) {
-  .qf-step-body { animation: none; }
-}
-
-.qf-step-text {
-  margin: 0;
+.qf .qf-step-text {
+  max-inline-size: 62rem;
+  margin: 3px 0;
   font-size: 14px;
-  line-height: 1.9;
-  color: var(--vp-c-text-2);
+  line-height: 1.8;
+  color: var(--field-muted);
+  overflow-wrap: anywhere;
 }
 
-.qf-step-note {
-  margin: 6px 0 0;
-  padding: 7px 10px;
-  border-left: 3px solid #c08a3e;
-  background: rgba(192, 138, 62, 0.08);
-  border-radius: 0 8px 8px 0;
-  font-size: 12.5px;
-  line-height: 1.75;
-  color: var(--vp-c-text-3);
+.qf .qf-step-note {
+  margin: 8px 0 2px;
+  padding: 5px 9px;
+  border-left: 2px solid var(--field-accent);
+  background: var(--field-paper);
+  border-radius: 0 5px 5px 0;
+  color: var(--field-muted);
+  font-size: 13px;
+  line-height: 1.65;
 }
 
-/* 正文内联宠物 chip */
-.qf-step-text :deep(.qf-chip),
-.qf-prep-text :deep(.qf-chip),
-.qf-step-note :deep(.qf-chip) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 2px;
-  padding: 1px 9px 1px 2px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 999px;
-  background: var(--vp-c-bg);
+.qf .qf-step-link {
+  display: inline-block;
+  margin: 3px 14px 0 0;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.qf .qf-chip {
+  font-weight: 700;
+  padding-inline: 2px;
   text-decoration: none;
   vertical-align: middle;
   white-space: nowrap;
-  transition: border-color 0.15s;
+}
+.qf .qf-chip:hover { text-decoration: underline; text-underline-offset: 3px; }
+.qf-permit p, .qf-permit ul { max-inline-size: 62rem; }
+.qf-pets { display: flex; flex-wrap: wrap; gap: 6px; }
+.qf .qf-pet {
+  min-height: 34px;
+  padding: 3px 8px 3px 4px;
+  border: 1px solid var(--field-line);
+  border-radius: 7px;
+  background: var(--field-paper);
+  color: var(--field-ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
 }
 
-.qf-chip:hover {
-  border-color: var(--vp-c-brand-1);
-}
+@container (max-width: 36rem) {
+  .qf-step-nav { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 
-.qf-chip img {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
-}
-
-.qf-chip i {
-  width: 20px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  color: #fff;
-  font-style: normal;
-  font-size: 11px;
-}
-
-.qf-chip b {
-  font-size: 12.5px;
-  color: var(--vp-c-text-1);
-}
-
-@media (max-width: 560px) {
-  .qf-steps li {
-    gap: 10px;
+  .qf .qf-prep-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding: 12px;
   }
 
-  .qf-num {
-    width: 30px;
-    height: 30px;
-    font-size: 12.5px;
-  }
+  .qf .qf-prep-text, .qf-coordinates { grid-column: 1 / -1; }
+  .qf .qf-prep-link { grid-area: 1 / 2; }
+  .qf .qf-step { gap: 8px; padding-inline: 5px; }
+  .qf-num { width: 26px; height: 27px; }
+}
 
-  .qf-steps li::before {
-    left: 14px;
-  }
+@container (max-width: 20rem) {
+  .qf-step-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 </style>

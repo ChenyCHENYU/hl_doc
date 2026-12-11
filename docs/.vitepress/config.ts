@@ -1,9 +1,11 @@
 import { defineConfig } from "vitepress";
 import type { Plugin } from "vite";
 import { readFileSync } from "node:fs";
-import { resolve, extname, relative, isAbsolute } from "node:path";
+import { resolve, extname, relative, isAbsolute, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteSections } from "./data/site-catalog.ts";
+import { petAcquisition } from "./data/pet-acquisition.ts";
+import { findPetStat, type PetStat } from "./theme/pet-stats.ts";
 const CONFIG_DIR = fileURLToPath(new URL(".", import.meta.url));
 const ASSETS_BASE = resolve(CONFIG_DIR, "../../assets");
 type SidebarGroup = { text: string; collapsed: boolean; items: { text: string; link: string }[] };
@@ -61,32 +63,63 @@ function hlLocalAssets(): Plugin {
   };
 }
 
-const petCodex: { id: number; name: string }[] = readData("pet-codex.json");
-const libraryCount = readData("library.json").length;
-const petNameById = new Map(petCodex.map((p: { id: number; name: string }) => [String(p.id), p.name]));
+const petCodex: ({ id: number; name: string; element: string; sheet: string } & Parameters<typeof petAcquisition>[0])[] = readData("pet-codex.json");
+const petStatRecords: PetStat[] = readData("pet-stats-2026.json");
+const library: { slug: string; title: string; cat: string }[] = readData("library.json");
+const petById = new Map(petCodex.map(pet => [String(pet.id), pet]));
+const articleBySlug = new Map(library.map(article => [article.slug, article]));
+const deployUrl = process.env.DEPLOY_URL?.trim();
 
 export default defineConfig({
+  transformHtml(html, id) {
+    if (basename(id) !== "404.html") return;
+    // VitePress leaves the app root empty on the generated error page.
+    return html.replace('<div id="app"></div>', `<div id="app"></div>
+    <main class="wiki-static-not-found">
+      <h1>找不到这个页面</h1>
+      <p>可以返回首页，或到搜索页查找资料。</p>
+      <nav aria-label="继续浏览"><a href="/">返回首页</a><a href="/search/">搜索资料</a></nav>
+    </main>`);
+  },
   transformPageData(pageData) {
-    const m = pageData.relativePath?.match(/^pets\/(\d+)\.md$/);
-    if (m) {
-      const name = petNameById.get(m[1]);
-      if (name) {
-        pageData.title = `${name} - 宠物图鉴`;
-        pageData.description = `${name}的档案：一级属性、2026标准成长、进化系谱、抓取出处与重塑价格。`;
-      }
+    const pet = petById.get(pageData.relativePath.match(/^pets\/(\d+)\.md$/)?.[1] ?? "");
+    if (pet) {
+      pageData.title = `${pet.name} - 宠物图鉴`;
+      const { reshape, archive } = petAcquisition(pet);
+      const fields = [
+        findPetStat(petStatRecords, pet).record && "2026 原稿属性",
+        reshape && "灵石重塑参考",
+        archive && "旧图鉴出处",
+      ].filter(Boolean);
+      pageData.description = `《幻灵游侠》${pet.sheet}「${pet.name}」的档案。查进化关系${fields.length ? `、${fields.join("、")}` : ""}。`;
+      return;
     }
+    const article = articleBySlug.get(pageData.relativePath.match(/^guide\/library\/([^/]+)\.md$/)?.[1] ?? "");
+    if (article && !pageData.frontmatter.description) {
+      pageData.description = `《${article.title}》收录于《幻灵游侠》玩家文库，分类为${article.cat}。`;
+    }
+  },
+  transformHead({ head, page, description, siteConfig }) {
+    const tags: typeof head = [["meta", { property: "og:description", content: description }]];
+    if (deployUrl && page !== "404.md") {
+      const path = page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, siteConfig.cleanUrls ? "" : ".html");
+      const url = new URL(path, deployUrl.replace(/\/?$/, "/")).href;
+      tags.push(["link", { rel: "canonical", href: url }], ["meta", { property: "og:url", content: url }]);
+    }
+    return tags;
   },
   title: "幻灵宝典",
   description: "幻灵游侠 2.5 非官方玩家资料站 — 游戏内宝典 · 宠物图鉴 · 物品大全 · 新手指引线上化",
   lang: "zh-CN",
+  appearance: "force-dark",
   head: [
-    ["link", { rel: "icon", href: "/logo.png" }],
-    ["meta", { name: "theme-color", content: "#263d33" }],
+    ["link", { rel: "icon", href: "/favicon.ico" }],
+    ["meta", { name: "theme-color", content: "#171a17" }],
+    ["meta", { name: "color-scheme", content: "dark" }],
     ["meta", { property: "og:site_name", content: "幻灵宝典" }],
     ["meta", { property: "og:type", content: "website" }],
-    ["meta", { property: "og:description", content: `幻灵游侠 2.5 玩家资料站：${petCodex.length} 只宠物档案、${libraryCount} 篇玩家文库，以及任务和练级地图。` }],
   ],
-  sitemap: process.env.DEPLOY_URL ? { hostname: process.env.DEPLOY_URL } : undefined,
+  sitemap: deployUrl ? { hostname: deployUrl } : undefined,
   ignoreDeadLinks: [/^\/pets\/\d+$/],
   markdown: {
     config(md) {
@@ -107,7 +140,7 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    logo: "/logo.png",
+    logo: "/favicon.ico",
     nav: siteSections.map(({ key, title, activeMatch }) => ({ text: title, activeMatch, items: sidebarEntries(key) })),
     sidebar: {
       "/guide/": [
@@ -153,6 +186,7 @@ export default defineConfig({
             { text: "总览", link: "/quests/" },
             { text: "飞升全指南（0-5 转）", link: "/quests/ascension" },
             { text: "水属性任务", link: "/quests/water" },
+            { text: "木属性任务", link: "/quests/wood" },
             { text: "火属性任务", link: "/quests/fire" },
             { text: "全部飞升攻略", link: "/quests/ascend" },
             { text: "2025 新宠终极规则", link: "/quests/rules2025" },

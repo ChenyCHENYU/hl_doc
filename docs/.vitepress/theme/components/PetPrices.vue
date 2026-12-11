@@ -1,21 +1,41 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import prices from "../../data/pet-prices.json";
 import codex from "../../data/pet-codex.json";
 import { formatPetPriceYuan, petRechargeTiers, readPetPrice } from "../../data/pet-price-format";
 import PetQuickView from "./PetQuickView.vue";
+import { useRouter } from "vitepress";
+import { normalizeLookup, readResultLimit, usePageQuery } from "../query-state";
 
 const rows = prices.map((price, index) => ({ ...price, index, amount: readPetPrice(price.special) }));
-const petIdByName = new Map(codex.map((pet) => [pet.name, pet.id]));
+const petIdByName = new Map(codex.flatMap(pet => pet.price ? [[`${pet.price.sys}:${pet.price.name}`, pet.id] as const] : []));
+const petIdFor = (row: { sys: string; name: string }) => petIdByName.get(`${row.sys}:${row.name}`);
 const sysList = ["全部", "金系", "木系", "水系", "火系", "土系"];
 const activeSys = ref("全部");
 const keyword = ref("");
-const order = ref("source");
+const orders = ["source", "low", "high"] as const;
+const order = ref<typeof orders[number]>("source");
 const pageSize = 40;
 const limit = ref(pageSize);
+const priceRows = ref<HTMLTableSectionElement>();
 const calculatorAmount = ref<string | number>(228);
 const calculatorStones = computed(() => readPetPrice(calculatorAmount.value));
 const quickView = ref<InstanceType<typeof PetQuickView> | null>(null);
+usePageQuery(useRouter(), [keyword, activeSys, order, limit], {
+  keys: ["q", "sys", "sort", "show"],
+  read(params) {
+    keyword.value = params.get("q") ?? "";
+    activeSys.value = sysList.find(sys => sys === params.get("sys")) ?? "全部";
+    order.value = orders.find(sort => sort === params.get("sort")) ?? "source";
+    limit.value = readResultLimit(params.get("show"), pageSize, rows.length);
+  },
+  write: () => ({
+    q: keyword.value.trim(),
+    sys: activeSys.value === "全部" ? null : activeSys.value,
+    sort: order.value === "source" ? null : order.value,
+    show: limit.value > pageSize ? String(limit.value) : null,
+  }),
+});
 
 const stonesFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
 const counts = new Map(sysList.map((sys) => [sys, rows.filter((row) => row.sys === sys).length]));
@@ -34,12 +54,10 @@ function calculatePrice(rate: number) {
   return formatPetPriceYuan(calculatorStones.value == null ? null : calculatorStones.value * rate);
 }
 
-watch([activeSys, keyword, order], () => { limit.value = pageSize; });
-
 const filtered = computed(() => {
-  const query = keyword.value.trim();
+  const query = normalizeLookup(keyword.value);
   const found = rows.filter((row) =>
-    (activeSys.value === "全部" || row.sys === activeSys.value) && row.name.includes(query),
+    (activeSys.value === "全部" || row.sys === activeSys.value) && normalizeLookup(row.name).includes(query),
   );
   if (order.value === "source") return found;
   const direction = order.value === "low" ? 1 : -1;
@@ -50,7 +68,21 @@ const filtered = computed(() => {
   });
 });
 const visible = computed(() => filtered.value.slice(0, limit.value));
-const visiblePetIds = computed(() => [...new Set(visible.value.flatMap((row) => petIdByName.get(row.name) ?? []))]);
+const visiblePetIds = computed(() => [...new Set(visible.value.flatMap((row) => petIdFor(row) ?? []))]);
+
+function selectSystem(sys: string) {
+  if (activeSys.value === sys) return;
+  activeSys.value = sys;
+  limit.value = pageSize;
+}
+
+async function showMore() {
+  const firstNew = visible.value.length;
+  limit.value = Math.min(limit.value + pageSize, filtered.value.length);
+  await nextTick();
+  const row = priceRows.value?.rows[firstNew];
+  (row?.querySelector("a") ?? row)?.focus();
+}
 
 const averages = sysList.slice(1).flatMap((sys) => {
   const matching = rows.filter((row) => row.sys === sys && row.amount != null);
@@ -85,11 +117,11 @@ const averageMax = Math.max(1, ...averages.map((row) => row.avg));
       <div class="price-filters">
         <label class="price-filter">
           <span class="screen-reader-only">搜索宠物名称</span>
-          <input v-model="keyword" type="search" placeholder="搜索宠物名称" />
+          <input v-model="keyword" type="search" placeholder="搜索宠物名称" @input="limit = pageSize" />
         </label>
         <label class="price-filter">
           <span class="screen-reader-only">价格排序</span>
-          <select v-model="order">
+          <select v-model="order" @change="limit = pageSize">
             <option value="source">原表顺序</option>
             <option value="low">特惠价从低到高</option>
             <option value="high">特惠价从高到低</option>
@@ -97,7 +129,7 @@ const averageMax = Math.max(1, ...averages.map((row) => row.avg));
         </label>
       </div>
       <div class="price-elements" role="group" aria-label="按五行筛选价格">
-        <button v-for="sys in sysList" :key="sys" type="button" :aria-pressed="activeSys === sys" @click="activeSys = sys">
+        <button v-for="sys in sysList" :key="sys" type="button" :aria-pressed="activeSys === sys" @click="selectSystem(sys)">
           {{ sys }} <span>{{ sys === "全部" ? rows.length : counts.get(sys) }}</span>
         </button>
       </div>
@@ -113,15 +145,15 @@ const averageMax = Math.max(1, ...averages.map((row) => row.avg));
               <th scope="col">人民币参考</th>
             </tr>
           </thead>
-          <tbody>
-            <tr v-for="row in visible" :key="row.index">
+          <tbody ref="priceRows">
+            <tr v-for="row in visible" :key="row.index" tabindex="-1">
               <th scope="row">
                 <a
-                  v-if="petIdByName.has(row.name)"
+                  v-if="petIdFor(row) != null"
                   class="vp-raw"
-                  :href="`/pets/${petIdByName.get(row.name)}`"
+                  :href="`/pets/${petIdFor(row)}`"
                   aria-haspopup="dialog"
-                  @click="quickView?.openFromLink($event, petIdByName.get(row.name) ?? 0)"
+                  @click="quickView?.openFromLink($event, petIdFor(row) ?? 0)"
                 >{{ row.name }}</a>
                 <strong v-else>{{ row.name }}</strong>
                 <small class="price-trait">{{ row.sys }}</small>
@@ -139,7 +171,7 @@ const averageMax = Math.max(1, ...averages.map((row) => row.avg));
         </table>
       </div>
       <p v-else class="price-empty">未找到宠物，试试其他名称或切回「全部」。</p>
-      <button v-if="visible.length < filtered.length" class="price-more" type="button" @click="limit += pageSize">
+      <button v-if="visible.length < filtered.length" class="price-more" type="button" @click="showMore">
         显示更多价格（还剩 {{ filtered.length - visible.length }} 条）
       </button>
     </section>
@@ -398,6 +430,11 @@ const averageMax = Math.max(1, ...averages.map((row) => row.avg));
 
 .price-table tbody th a:hover {
   color: var(--field-accent);
+}
+
+.price-table tr:focus-visible {
+  outline: 2px solid var(--field-accent);
+  outline-offset: -2px;
 }
 
 .price-table small {

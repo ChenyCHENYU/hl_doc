@@ -5,6 +5,8 @@
 3. 全目录编目 -> data/resource-catalog.json（资源库页渲染）
 """
 
+import argparse
+from hashlib import sha256
 import json
 import shutil
 from pathlib import Path
@@ -13,6 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 RES = Path("/Users/cheny/play/▲幻灵游侠优化资源▲/▲幻灵游侠优化资源▲")
 ASSETS = ROOT / "assets" / "hl"
 DATA = ROOT / "docs" / ".vitepress" / "data"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--skip-charts", action="store_true", help="Refresh the gallery and catalog without copying source charts")
+args = parser.parse_args()
 
 CHARTS = [
     ("宠物进化表2026.png", "pet-evolution-2026.jpg", "宠物进化表（2026 版）"),
@@ -27,42 +32,95 @@ gallery_files = []
 GALLERY_SRC = RES / "幻灵高清壁纸"
 gallery_out = ASSETS / "gallery"
 gallery_out.mkdir(parents=True, exist_ok=True)
+gallery_map = DATA / "gallery.json"
+existing_gallery = json.loads(gallery_map.read_text("utf-8")) if gallery_map.is_file() else []
+existing_by_title = {entry["title"]: entry["file"] for entry in existing_gallery}
+GALLERY_LABELS = {
+    "2026": "2026 · 云山侠客",
+    "downloaded-image": "海岸角色群像",
+    "downloaded-image (1)": "云山双侠",
+    "downloaded-image (2)": "林间古树",
+    "downloaded-image (3)": "喷泉庭院",
+    "downloaded-image (4)": "椰树海岸",
+    "downloaded-image (5)": "花瓣与绿宠",
+    "downloaded-image (6)": "水上城镇",
+    "downloaded-image (7)": "蓝天仙子",
+    "downloaded-image (8)": "绿野萌宠",
+    "downloaded-image (9)": "草原与河湾",
+    "downloaded-image (10)": "游侠角色合影",
+    "downloaded-image (11)": "蓝底绿宠",
+    "downloaded-image (12)": "绿底飞鸟",
+    "downloaded-image (13)": "蓝白宠物图案",
+    "downloaded-image (14)": "橙色节日插画",
+    "downloaded-image (15)": "群岛全景",
+    "downloaded-image (16)": "红帽飞行少女",
+    "downloaded-image (17)": "蓝色巫师宠物",
+    "downloaded-image (18)": "黄色梦乡宠物",
+}
+
+
+def add_gallery_image(src, title, slug):
+    body = src.read_bytes()
+    digest = sha256(body).hexdigest()[:10]
+    key = existing_by_title.get(title)
+    if not key or not (ROOT / "assets" / key).is_file() or (ROOT / "assets" / key).read_bytes() != body:
+        key = f"hl/gallery/{slug}-{digest}{src.suffix.lower()}"
+    shutil.copy2(src, ROOT / "assets" / key)
+    gallery_files.append({"file": key, "title": title, "label": GALLERY_LABELS.get(title, title)})
+
+
 for f in sorted(GALLERY_SRC.iterdir()):
     if f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
-        target = f"{f.stem}-{hash(str(f.stat().st_mtime)) & 0xffff:x}{f.suffix.lower()}"
-        shutil.copy2(f, gallery_out / target)
-        gallery_files.append(
-            {
-                "file": f"hl/gallery/{target}",
-                "title": f.stem,
-            }
-        )
+        add_gallery_image(f, f.stem, f.stem)
+
+for source, title, slug in [
+    ("四色排骨.png", "四色排骨 · 宠物进化截图", "skeleton-warrior-evolution"),
+    ("女角色.png", "女角色 · 玩家制作插画", "player-character-illustration"),
+]:
+    path = RES / source
+    if path.is_file():
+        add_gallery_image(path, title, slug)
+
+gallery_map.write_text(json.dumps(gallery_files, ensure_ascii=False, indent=1), "utf-8")
 
 charts_out = ASSETS / "charts"
-charts_out.mkdir(parents=True, exist_ok=True)
 charts_data = []
-for src, dst, title in CHARTS:
-    if (RES / src).exists():
-        shutil.copy2(RES / src, charts_out / dst)
-        charts_data.append({"img": f"/hl-assets/hl/charts/{dst}", "title": title})
+if not args.skip_charts:
+    charts_out.mkdir(parents=True, exist_ok=True)
+    for src, dst, title in CHARTS:
+        if (RES / src).exists():
+            shutil.copy2(RES / src, charts_out / dst)
+            charts_data.append({"img": f"/hl-assets/hl/charts/{dst}", "title": title})
 
-(DATA / "gallery.json").write_text(json.dumps(gallery_files, ensure_ascii=False, indent=1), "utf-8")
+skin_dir = RES / "幻灵游侠界面皮肤" / "GUI" / "Skins"
+skin_samples = []
+for skin in sorted(skin_dir.iterdir()) if skin_dir.is_dir() else []:
+    button = skin / "chat-1.jpg"
+    if not button.is_file():
+        continue
+    digest = sha256(button.read_bytes()).hexdigest()[:10]
+    key = f"hl/skins/chat-{digest}.jpg"
+    target = ROOT / "assets" / key
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(button, target)
+    skin_samples.append({"name": skin.name, "file": key})
+(DATA / "skin-samples.json").write_text(json.dumps(skin_samples, ensure_ascii=False, indent=1) + "\n", "utf-8")
 
 CATALOG = [
     ("幻灵7大宝典/", "宝典合集", "已上线", "玩家文库 483 篇：玩家宝典.exe 139 + 六份 Mission.txt 宝典 344（extract-mission-baodian.py）"),
     ("【2026五系图鉴大全】/", "图鉴数据", "已上线", "173 只宠物标准属性，已接入宠物图鉴详情"),
     ("天关防御参数.xlsx", "数据表格", "已上线", "82 关防御参数表，怪物手册可筛选查询"),
-    ("重塑宠物价格.xlsx", "数据表格", "已上线", "重塑价格表（与既有版本微差，修订时合并）"),
+    ("重塑宠物价格.xlsx", "数据表格", "已上线", "两份价格表的有效记录已核对，按幻兽名或五行查灵石与历史折算。"),
     ("宠物进化表2026.png", "图表", "已上线", "玩法图表页"),
     ("招系数排名.png", "图表", "已上线", "玩法图表页"),
     ("开荒装备.png", "图表", "已上线", "玩法图表页"),
     ("乾坤五行炉.jpg / 八卦炉.jpg", "图表", "已上线", "玩法图表页"),
     ("火任务.jpg", "图表", "已上线", "任务攻略·火属性任务"),
-    ("水任务/全部飞升/新宠规则/公式/回归 6 篇 txt", "攻略文档", "已上线", "任务攻略栏目"),
+    ("水任务、火属性任务、全部飞升、新宠终极规则、公式及回归文稿", "攻略文档", "已上线", "任务攻略栏目；旧宝典中的木任务另有神木令速查。"),
     ("进化幻化公式及装备介绍.txt", "攻略文档", "已上线", "任务攻略栏目"),
     ("幻灵高清壁纸/", "壁纸画廊", "已上线", f"资源库画廊 {len(gallery_files)} 张"),
-    ("好视力战斗地图（4）/", "游戏美化", "仅编目", "8 张战斗背景清晰化补丁（ini），不提供下载"),
-    ("幻灵游侠界面皮肤/", "游戏美化", "仅编目", "界面皮肤资源（GUI 文件）"),
+    ("好视力战斗地图（4）/", "游戏美化", "仅编目", "7 份战斗背景配置和 1 份说明，供核对资料版本。"),
+    ("幻灵游侠界面皮肤/", "游戏美化", "已上线", "12 套皮肤的原始聊天按钮纹样可在资源库查阅。"),
     ("原始战斗背景/", "游戏美化", "仅编目", "原始战斗背景配置"),
     ("绝版新宠补丁 / 绝版免动作宠怪补丁（1）（2）（3）", "游戏补丁", "仅编目", "绝版宠物/免动作外观补丁，不提供下载"),
     ("字体包/", "游戏美化", "仅编目", "227 个字体文件"),
@@ -76,7 +134,7 @@ CATALOG = [
     ("去神魔光（显存不够使用）", "游戏美化", "仅编目", "低配优化补丁"),
     ("虚拟机小精灵问题大全.txt / 小精灵辅助功能介绍.png / 业务介绍.png", "辅助文档", "史料收录", "见 /museum/ 历史陈列馆"),
     ("封IP的原因.png", "社区信息", "史料收录", "见 /museum/ 历史陈列馆"),
-    ("四色排骨.png / 女角色.png", "画廊素材", "已上线", "画廊收录"),
+    ("四色排骨.png / 女角色.png", "画廊素材", "已上线", "收录宠物进化截图和玩家制作的角色插画。"),
     ("手机玩幻灵的方法及回归的切入点.txt", "攻略文档", "已上线", "任务攻略·回归指引"),
 ]
 
