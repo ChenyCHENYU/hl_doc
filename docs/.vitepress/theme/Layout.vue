@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import DefaultTheme from "vitepress/theme";
+import DefaultTheme from "vitepress/theme-without-fonts";
 import { useData, useRouter, withBase } from "vitepress";
-import { computed, onMounted, ref } from "vue";
-import LibrarySidebar from "./components/LibrarySidebar.vue";
+import { computed, defineAsyncComponent, onMounted, ref } from "vue";
 import ReadingProgress from "./components/ReadingProgress.vue";
 import NotFound from "./components/NotFound.vue";
 import NavbarSearch from "./components/NavbarSearch.vue";
@@ -13,6 +12,7 @@ import { authorByKey } from "../data/authors";
 import { feedbackLink } from "./feedback-reference";
 
 const { Layout } = DefaultTheme;
+const LibrarySidebar = defineAsyncComponent(() => import("./components/LibrarySidebar.vue"));
 const router = useRouter();
 const { frontmatter, page } = useData();
 const mounted = ref(false);
@@ -63,7 +63,7 @@ const readingPage = computed(() =>
         <QuestReturn v-if="routePath !== '/'" />
       </template>
       <template #doc-after>
-        <ReadingLinks :path="routePath" />
+        <ReadingLinks :path="routePath" :category="frontmatter.libraryCategory" />
         <AuthorCard v-for="author in authors" :key="author" :author="author" compact />
         <CommentBox v-if="showComments" :key="routePath" />
       </template>

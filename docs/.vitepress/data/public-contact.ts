@@ -9,7 +9,8 @@ export function qqGroupInvite(contact: PublicContact | undefined) {
   if (!value) return undefined;
   try {
     const address = new URL(value);
-    if (address.protocol === "https:" && ["qm.qq.com", "qun.qq.com"].includes(address.hostname)) return address.href;
+    if (address.protocol === "https:" && !address.username && !address.password && !address.port &&
+      ["qm.qq.com", "qun.qq.com"].includes(address.hostname)) return address.href;
   } catch {
     // 配置错误时仍显示群名与群号。
   }

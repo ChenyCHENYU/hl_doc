@@ -5,6 +5,6 @@ aside: false
 
 # 宠物相关 · 专题宝典
 
-<p class="hc-page-intro">按玩家问题组织的专题合集：上方页签切换专题，核心要点、操作步骤、词条解释一屏读完。</p>
+<p class="hc-page-intro">共 7 个专题。选择下方主题查看操作步骤和词条，复制当前网址可分享选中的专题。</p>
 
 <HelpCards cat="宠物相关" />

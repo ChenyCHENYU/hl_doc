@@ -22,8 +22,10 @@ const source = computed(() => {
   return key ? assetUrl(key) : "";
 });
 
-function markFailed(event: Event) {
-  failedSource.value = (event.currentTarget as HTMLImageElement).getAttribute("src") ?? "";
+function checkImage(image: unknown) {
+  if (image instanceof HTMLImageElement && image.complete && !image.naturalWidth) {
+    failedSource.value = image.getAttribute("src") ?? "";
+  }
 }
 </script>
 
@@ -32,13 +34,14 @@ function markFailed(event: Event) {
     <span class="pet-art-viewport">
       <img
         v-if="source && source !== failedSource"
+        :ref="checkImage"
         :key="source"
         class="pet-art-image"
         :src="source"
         :alt="alt"
         :loading="size === 'portrait' ? 'eager' : 'lazy'"
         decoding="async"
-        @error="markFailed"
+        @error="checkImage($event.currentTarget)"
       />
       <span
         v-else
@@ -78,6 +81,7 @@ function markFailed(event: Event) {
 }
 
 .pet-art .pet-art-image {
+  margin: 0;
   display: block;
   width: 100%;
   height: 100%;

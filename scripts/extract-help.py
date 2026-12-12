@@ -235,6 +235,29 @@ def render_body(body: list[str]) -> str:
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
 
 
+def render_element_guide(body: list[str]) -> str:
+    # help45.htm 的 wx.gif 被文本提取器略过，图下的阵形对照表是两行六列。
+    heading = "五行生克在阵形中的表现"
+    if heading not in body:
+        return render_body(body[1:])
+    table = body.index(heading)
+    elements = body[table + 1 : table + 7]
+    formations = body[table + 7 : table + 13]
+    if elements != ["无", "木", "火", "土", "金", "水"] or len(formations) != 6:
+        return render_body(body[1:])
+    intro = render_body(body[1:table]).removesuffix("下面让我们用一个简单的图表来清楚显示五行的生、克关系：").strip()
+    intro = intro.replace("五行有生成、相生、相克的顺序。", "\n\n")
+    rows = [f"| {element} | {formation} |" for element, formation in zip(elements, formations)]
+    return "\n\n".join([
+        intro,
+        "<ForgeGuide cycle-only />",
+        f"## {heading}",
+        "\n".join(["| 五行 | 阵形 |", "| --- | --- |", *rows]),
+        "各阵形的攻防和敏捷变化见[阵型面板](/guide/topics/help54)。",
+        render_body(body[table + 13 :]),
+    ])
+
+
 OUT.mkdir(parents=True, exist_ok=True)
 CARDS_OUT = ROOT / "docs" / "guide" / "cards"
 CARDS_OUT.mkdir(parents=True, exist_ok=True)
@@ -317,7 +340,7 @@ for src in sorted(HELP.glob("help*.htm")):
     body = parser.result()
     title = body[0][:12] if body else f"help{n:02d}"
     group = extra_group(title)
-    structured_md = render_body(body[1:]) if len(body) > 1 else ""
+    structured_md = render_element_guide(body) if n == 45 else render_body(body[1:])
     n_heads = sum(1 for ln in structured_md.split("\n") if ln.startswith(("## ", "### ")))
     lines = [f"---\ntitle: {title} - 幻灵宝典指南"
              + ("\naside: false" if n_heads < 2 else "")
@@ -347,7 +370,7 @@ cards_data = []
 for cat_name, items in cards.items():
     key = CARD_KEYS.get(cat_name, cat_name)
     cards_data.extend({"cat": cat_name, **it} for it in items)
-    page = f"---\ntitle: {cat_name} - 幻灵宝典指南\naside: false\n---\n\n# {cat_name} · 专题宝典\n\n<p class=\"hc-page-intro\">按玩家问题组织的专题合集：上方页签切换专题，核心要点、操作步骤、词条解释一屏读完。</p>\n\n<HelpCards cat=\"{cat_name}\" />\n"
+    page = f"---\ntitle: {cat_name} - 幻灵宝典指南\naside: false\n---\n\n# {cat_name} · 专题宝典\n\n<p class=\"hc-page-intro\">共 {len(items)} 个专题。选择下方主题查看操作步骤和词条，复制当前网址可分享选中的专题。</p>\n\n<HelpCards cat=\"{cat_name}\" />\n"
     (CARDS_OUT / f"{key}.md").write_text(page, "utf-8")
 
 CARDS_JSON = ROOT / "docs" / ".vitepress" / "data" / "help-cards.json"

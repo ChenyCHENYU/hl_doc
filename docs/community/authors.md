@@ -10,7 +10,7 @@ import { authors } from "../.vitepress/data/authors";
 
 # 作者与贡献者
 
-按资料署名记录代表作、专长和可查证的贡献。QQ、所在群和入群链接由本人选择是否公开。
+按资料署名查找代表作和专长。联系信息经本人同意后展示。
 
 <div class="author-directory">
   <AuthorCard v-for="profile in authors" :id="`author-${profile.key}`" :key="profile.key" :author="profile.key" />
@@ -18,9 +18,9 @@ import { authors } from "../.vitepress/data/authors";
 
 ## 攻略投稿和署名勘误
 
-欢迎补充原文链接或文件出处、希望展示的昵称和代表作。若要补充联系信息或信誉说明，可先在[站点留言板](/community/guestbook)留下投稿意向，等站方确认后再提供拟公开的字段。
+请备好原文链接或文件出处、署名和代表作。更正旧稿时，可先在[留言板](/community/guestbook)复制勘误模板，注明有误的条目和正确写法。
 
 <style scoped>
 .author-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 286px), 1fr)); gap: 13px; margin-block: 17px 26px; }
-.author-directory :deep(.author-card) { margin: 0; height: 100%; }
+.author-directory :deep(.author-card) { display: flex; flex-direction: column; margin: 0; height: 100%; }
 </style>

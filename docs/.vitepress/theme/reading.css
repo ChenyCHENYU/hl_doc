@@ -1,0 +1,155 @@
+/* Rendered archive and in-game help. Keep all rules local to the article. */
+.wiki-frame .vp-doc .archive-index {
+  margin: 19px 0 25px;
+  padding: 14px 18px;
+  background: var(--field-paper);
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.wiki-frame .vp-doc .archive-index::before {
+  content: "本篇目录";
+  display: block;
+  color: var(--field-muted);
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+.wiki-frame .vp-doc .archive-index ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wiki-frame .vp-doc .archive-index li { min-width: 0; margin: 0; }
+.wiki-frame .vp-doc .archive-index a {
+  display: inline-block;
+  padding: 4px 0;
+  line-height: 1.6;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  color: var(--field-accent);
+}
+.wiki-frame .vp-doc .archive-index a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.wiki-frame .vp-doc .archive-index > ul:has(ul) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr)); }
+.wiki-frame .vp-doc .archive-index ul ul { display: grid; gap: 0; }
+.wiki-frame .vp-doc .archive-index ul ul a { color: var(--field-ink); }
+
+.wiki-frame .vp-doc .archive-table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.65;
+}
+.wiki-frame .vp-doc .archive-table :is(td, th) {
+  padding: 9px 13px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--field-line);
+  overflow-wrap: anywhere;
+}
+.wiki-frame .vp-doc .archive-table tr td:first-child {
+  font-weight: 600;
+  color: var(--field-wood);
+}
+.wiki-frame .vp-doc .archive-table tr td:first-child:not(:only-child) { min-width: 5em; }
+.wiki-frame .vp-doc .archive-table :is(th, td):last-child { width: auto; }
+.wiki-frame .vp-doc .archive-table tr:has(> td:nth-child(2):last-child) td:first-child { width: 22%; }
+.wiki-frame .vp-doc .archive-table tbody tr:hover { background: var(--field-tint); }
+.wiki-frame .vp-doc .archive-table :is(th, td) { color: var(--field-ink); }
+.wiki-frame .vp-doc .archive-table:focus-visible { outline: 2px solid var(--field-accent); outline-offset: 3px; }
+.wiki-frame .vp-doc .archive-distribution td:first-child { width: 14%; }
+.wiki-frame .vp-doc .archive-distribution td:nth-child(2) { width: 15%; }
+
+.wiki-frame .vp-doc > div > :is(.archive-files, .archive-series) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  max-width: none;
+  gap: 1px;
+  padding: 1px;
+  background: var(--field-line);
+  border-radius: 10px;
+  overflow: hidden;
+  list-style: none;
+}
+.wiki-frame .vp-doc > div > :is(.archive-files, .archive-series) li {
+  margin: 0;
+  background: var(--field-paper);
+  padding: 10px 13px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.wiki-frame .vp-doc .archive-files code {
+  background: transparent;
+  display: inline-block;
+  padding: 0 6px 0 0;
+  color: var(--field-wood);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.wiki-frame .vp-doc > div > .archive-series { grid-template-columns: repeat(auto-fill, minmax(min(100%, 185px), 1fr)); }
+.wiki-frame .vp-doc .archive-series strong { color: var(--field-accent); }
+
+.wiki-frame .vp-doc > div > .archive-steps {
+  padding-inline-start: 2.3em;
+  font-variant-numeric: tabular-nums;
+}
+.wiki-frame .vp-doc .archive-steps li { padding: 5px 0 5px 5px; }
+.wiki-frame .vp-doc .archive-steps li + li { border-top: 1px solid var(--field-line); margin: 2px 0 0; }
+.wiki-frame .vp-doc .archive-steps li::marker { font-weight: 700; color: var(--field-accent); }
+.wiki-frame .vp-doc .archive-steps li p { margin-block: 3px; }
+.wiki-frame.wiki-reading .vp-doc > div > :is(.archive-fact, .archive-step, .archive-level) {
+  padding: 9px 14px;
+  margin: 8px 0;
+  border-inline-start: 2px solid var(--field-line);
+  background: var(--field-paper);
+  border-radius: 0 8px 8px 0;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.75;
+}
+.wiki-frame.wiki-reading .vp-doc > div > .archive-level { border-color: var(--field-wood); }
+.wiki-frame .vp-doc .archive-fact > strong:first-child { color: var(--field-accent); }
+.wiki-frame .vp-doc .archive-level > strong:first-of-type { color: var(--field-wood); }
+
+@media (max-width: 1080px) {
+  .wiki-frame .vp-doc .archive-table { display: block; overflow-x: auto; }
+  .wiki-frame .vp-doc .archive-table :is(td, th) { padding: 8px 10px; }
+  .wiki-frame .vp-doc .archive-table td:first-child { min-width: 5em; }
+}
+@media (max-width: 760px) {
+  .wiki-frame .vp-doc .archive-index { padding: 12px 14px; }
+  .wiki-frame .vp-doc .archive-index ul { gap: 3px 16px; }
+  .wiki-frame .vp-doc .archive-index a { padding-block: 6px; }
+  .wiki-frame .vp-doc .archive-distribution thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .wiki-frame .vp-doc .archive-distribution tbody { display: grid; gap: 10px; }
+  .wiki-frame .vp-doc .archive-distribution tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1px solid var(--field-line);
+    background: var(--field-paper);
+    padding: 12px;
+    gap: 5px 9px;
+    border-radius: 10px;
+  }
+  .wiki-frame .vp-doc .archive-distribution tbody tr td:nth-child(n) { min-width: 0; width: auto; padding: 0; border: 0; }
+  .wiki-frame .vp-doc .archive-distribution tbody tr td:empty { display: none; }
+  .wiki-frame .vp-doc .archive-distribution tbody tr td:first-child { grid-column: span 2; }
+  .wiki-frame .vp-doc .archive-distribution tbody tr td:nth-child(2) { text-align: right; font-weight: 600; }
+  .wiki-frame .vp-doc .archive-distribution tbody tr td:nth-child(n+3)::before {
+    content: attr(data-label);
+    display: inline-block;
+    font-size: 12px;
+    color: var(--field-muted);
+    margin-inline-end: 5px;
+  }
+  .wiki-frame .vp-doc .archive-distribution tbody tr td:last-child { grid-column: 1 / -1; }
+}

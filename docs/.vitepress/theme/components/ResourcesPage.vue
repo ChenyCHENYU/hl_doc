@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
 import { useRouter, withBase } from "vitepress";
-import { usePageQuery } from "../query-state";
+import { normalizeLookup, usePageQuery } from "../query-state";
 import { assetUrl } from "../assets";
 import catalog from "../../data/resource-catalog.json";
 import gallery from "../../data/gallery.json";
@@ -40,6 +40,8 @@ usePageQuery(useRouter(), [activeStatus, keyword], {
 const activeImage = ref(-1);
 const lightbox = computed(() => items[activeImage.value]);
 const galleryDialog = ref<HTMLDialogElement | null>(null);
+const useThumbnails = !import.meta.env.DEV;
+const useOriginal = ref(new Set<string>());
 const missingImages = ref(new Set<string>());
 const loadedImages = ref(new Map<string, string>());
 const missingSkins = ref(new Set<string>());
@@ -87,89 +89,114 @@ function restoreImage(item: GalleryItem, url: string) {
   missingImages.value.delete(item.file);
 }
 
-const filtered = computed(() => {
-  const k = keyword.value.trim().normalize("NFKC").toLowerCase();
-  return entries.filter((e) => {
-    if (activeStatus.value !== "全部" && e.status !== activeStatus.value) return false;
-    if (!k) return true;
-    return [e.name, e.note, e.type].some(value => value.normalize("NFKC").toLowerCase().includes(k));
+const matches = computed(() => {
+  const terms = normalizeLookup(keyword.value).split(/\s+/).filter(Boolean);
+  if (!terms.length) return entries;
+  return entries.filter(entry => {
+    const text = normalizeLookup([entry.name, entry.note, entry.type, entry.status].join(" "));
+    return terms.every(term => text.includes(term));
   });
 });
+const tabs = computed(() => STATUS_TABS.map(status => ({
+  status,
+  entries: status === "全部" ? matches.value : matches.value.filter(entry => entry.status === status),
+})));
+const filtered = computed(() => tabs.value.find(tab => tab.status === activeStatus.value)?.entries ?? []);
 
-const onlineCount = entries.filter((e) => e.status === "已上线").length;
-const catalogOnlyCount = entries.filter((e) => e.status === "仅编目").length;
-const excludedCount = entries.filter((e) => e.status === "不收录").length;
+function clearFilters() {
+  activeStatus.value = "全部";
+  keyword.value = "";
+}
 
 function src(item: GalleryItem): string {
   return assetUrl(item.file);
 }
 
+function thumbnail(item: GalleryItem) {
+  return `${src(item)}?x-oss-process=image/resize,w_480/format,webp/quality,q_82`;
+}
+
+function thumbnailFailed(item: GalleryItem) {
+  if (!useThumbnails || useOriginal.value.has(item.file)) missingImages.value.add(item.file);
+  else useOriginal.value.add(item.file);
+}
+
+function checkThumbnail(el: unknown, item: GalleryItem) {
+  if (el instanceof HTMLImageElement && el.complete && !el.naturalWidth) thumbnailFailed(item);
+}
 </script>
 
 <template>
-  <div class="pc-wrap field-ui">
-    <dl class="res-stats">
-      <div><dt>编目条目</dt><dd>{{ entries.length }}</dd></div>
-      <div><dt>已上线</dt><dd>{{ onlineCount }}</dd></div>
-      <div><dt>仅编目</dt><dd>{{ catalogOnlyCount }}</dd></div>
-      <div><dt>不收录</dt><dd>{{ excludedCount }}</dd></div>
-      <div><dt>画廊图片</dt><dd>{{ items.length }}</dd></div>
-    </dl>
-    <nav class="res-jump" aria-label="资源库入口">
-      <a href="#resource-index">查看资料编目</a>
-      <a href="#resource-gallery">查看壁纸画廊</a>
-      <a v-if="skinSamples.length" href="#skin-samples">查看客户端皮肤</a>
-      <a :href="withBase('/guide/archive-index')">资料源索引</a>
-      <a :href="withBase('/guide/catalog')">全部栏目</a>
+  <div class="pc-wrap field-ui resource-library">
+    <nav class="res-stats" aria-label="资源库入口">
+      <a href="#resource-index"><span>资料编目</span><strong>{{ entries.length }} <small>条</small></strong></a>
+      <a href="#resource-gallery"><span>壁纸画廊</span><strong>{{ items.length }} <small>张</small></strong></a>
+      <a v-if="skinSamples.length" href="#skin-samples"><span>客户端皮肤</span><strong>{{ skinSamples.length }} <small>套</small></strong></a>
     </nav>
 
     <h2 id="resource-index" class="gal-title">资料编目</h2>
-    <div class="pc-toolbar">
-      <div class="pc-tabs">
+    <div class="pc-toolbar catalog-tools">
+      <div class="pc-tabs" role="group" aria-label="按收录状态筛选">
         <button
-          v-for="s in STATUS_TABS"
-          :key="s"
+          v-for="tab in tabs"
+          :key="tab.status"
+          type="button"
           class="pc-tab"
-          :class="{ active: activeStatus === s }"
-          :aria-pressed="activeStatus === s"
-          @click="activeStatus = s"
+          :class="{ active: activeStatus === tab.status }"
+          :aria-pressed="activeStatus === tab.status"
+          @click="activeStatus = tab.status"
         >
-          {{ s }}
+          {{ tab.status }} <span>{{ tab.entries.length }}</span>
         </button>
       </div>
-      <input v-model="keyword" class="item-search pc-search" type="search" placeholder="搜索资源名 / 说明" aria-label="搜索资源名称或说明" />
+      <input v-model="keyword" class="item-search pc-search" type="search" placeholder="搜索资源名、类别或说明" aria-label="搜索资源名称、类别或说明" />
     </div>
-
-    <div v-if="filtered.length" class="lookup-scroll" role="region" aria-label="资源编目" tabindex="0">
-    <table>
-      <thead>
-        <tr>
-          <th>资源</th>
-          <th>类别</th>
-          <th>状态</th>
-          <th>说明</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="e in filtered" :id="resourceAnchor(e.name)" :key="e.name">
-          <td class="pp-name"><a v-if="destinations[e.name]" :href="withBase(destinations[e.name])">{{ e.name }}</a><template v-else>{{ e.name }}</template></td>
-          <td class="pp-sys">{{ e.type }}</td>
-          <td>
-            <span class="res-tag" :class="'st-' + e.status">{{ e.status }}</span>
-          </td>
-          <td>{{ e.note }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="catalog-count">
+      <span role="status">{{ filtered.length ? `显示 ${filtered.length} 条资料` : "没有匹配的资料，试试其他分类或关键词。" }}</span>
+      <button v-if="keyword || activeStatus !== '全部'" type="button" @click="clearFilters">清空筛选</button>
     </div>
-    <p v-else role="status">这个分类没有匹配的资源。</p>
+    <div v-if="filtered.length" class="lookup-scroll catalog-wrap" role="region" aria-label="资源编目" tabindex="0">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">资源</th>
+            <th scope="col">类别</th>
+            <th scope="col">状态</th>
+            <th scope="col">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="e in filtered" :id="resourceAnchor(e.name)" :key="e.name">
+            <th scope="row" class="pp-name">
+              <a v-if="destinations[e.name]" :href="withBase(destinations[e.name])">{{ e.name }}</a>
+              <template v-else>{{ e.name }}</template>
+            </th>
+            <td class="pp-sys">{{ e.type }}</td>
+            <td><span class="res-tag" :class="'st-' + e.status">{{ e.status }}</span></td>
+            <td class="pp-note">
+              <template v-if="e.note.startsWith('见 /museum/ 历史陈列馆')">
+                见<a :href="withBase('/museum/')">历史陈列馆</a>{{ e.note.slice('见 /museum/ 历史陈列馆'.length) }}
+              </template>
+              <template v-else>{{ e.note }}</template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <nav class="res-jump" aria-label="其他资料入口">
+      <a :href="withBase('/guide/archive-index')">资料源索引 →</a>
+      <a :href="withBase('/guide/catalog')">全部栏目 →</a>
+    </nav>
 
     <h2 id="resource-gallery" class="gal-title">幻灵画廊</h2>
     <p class="item-count">《幻灵游侠优化资源》中的高清壁纸、玩家制作插画和游戏截图。点击图片可打开原图。</p>
     <div class="gal-grid">
       <figure v-for="(g, index) in items" :id="galleryAnchor(g.file)" :key="g.file" class="gal-item">
         <a class="gal-frame" :href="src(g)" target="_blank" rel="noopener" :aria-label="`查看大图：${g.label}`" aria-haspopup="dialog" @click="openImage(index, $event)">
-          <img v-if="!missingImages.has(g.file)" :src="loadedImages.get(g.file) || src(g)" alt="" loading="lazy" decoding="async" @error="missingImages.add(g.file)" />
+          <picture v-if="!missingImages.has(g.file)">
+            <source v-if="useThumbnails && !useOriginal.has(g.file)" type="image/webp" :srcset="thumbnail(g)" />
+            <img :ref="el => checkThumbnail(el, g)" :src="loadedImages.get(g.file) || src(g)" alt="" loading="lazy" decoding="async" @error="thumbnailFailed(g)" />
+          </picture>
           <span v-else class="gal-unavailable">图片加载失败，点此重试</span>
         </a>
         <figcaption>{{ g.label }}</figcaption>
@@ -208,23 +235,81 @@ function src(item: GalleryItem): string {
 </template>
 
 <style scoped>
+.resource-library { container-type: inline-size; }
 .skin-samples ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; padding: 0; list-style: none; }
-.skin-samples li { display: flex; align-items: center; gap: 9px; margin: 0; padding: 7px 10px; border: 1px solid var(--field-line); border-radius: 7px; background: var(--field-bg); }
-.skin-samples li img { flex: none; border-radius: 4px; object-fit: contain; }
+.skin-samples ul li { display: flex; align-items: center; gap: 9px; margin: 0; padding: 7px 10px; border: 1px solid var(--field-line); border-radius: 7px; background: var(--field-bg); overflow-wrap: anywhere; }
+.skin-samples li img { flex: none; margin: 0; border-radius: 4px; object-fit: contain; }
 .skin-unavailable { display: grid; width: 30px; height: 30px; flex: none; place-items: center; color: var(--field-muted); }
-.lookup-scroll tr[id], .gal-item[id] { scroll-margin-top: calc(var(--vp-nav-height, 64px) + 16px); }
-.lookup-scroll tr:target { background: var(--field-tint); }
-.gal-item:target { outline: 2px solid var(--field-accent); outline-offset: 3px; }
+.lookup-scroll tr[id], .gal-item[id], .skin-samples li[id] { scroll-margin-top: calc(var(--vp-nav-height, 64px) + 46px); }
+.gal-item:target, .skin-samples li:target { outline: 2px solid var(--field-accent); outline-offset: 3px; }
 .res-stats {
-  margin: 0 0 22px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
-  gap: 9px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(6px, 1.3cqw, 14px);
 }
-.res-stats > div { border: 1px solid var(--field-line); border-radius: 8px; background: var(--field-bg); padding: 8px 11px; }
-.res-stats dt { color: var(--field-muted); font-size: 12px; }
-.res-stats dd { margin: 0; color: var(--field-ink); font-size: 20px; font-weight: 720; }
-.res-jump { display: flex; flex-wrap: wrap; gap: 8px 15px; }
+.res-stats a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 15px 18px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background: var(--field-paper);
+  text-decoration: none;
+  color: var(--field-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+.res-stats a:hover { border-color: var(--field-accent); background: var(--field-tint); }
+.res-stats a strong { font-size: 23px; line-height: 1.2; color: var(--field-accent); font-variant-numeric: tabular-nums; }
+.res-stats small { font-size: 13px; font-weight: 500; color: var(--field-muted); }
+.res-jump { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; margin-top: 15px; }
+.catalog-tools { align-items: center; margin-bottom: 0; }
+.catalog-tools .pc-search { flex: 1 1 235px; max-width: 30rem; min-height: 44px; padding-block: 7px; }
+.catalog-tools .pc-tab { padding-inline: 13px; border-radius: 8px; }
+.catalog-tools .pc-tab span { margin-inline-start: 3px; font-variant-numeric: tabular-nums; font-weight: 450; }
+.catalog-count { display: flex; align-items: center; gap: 5px 12px; min-height: 44px; margin-block: 4px; font-size: 14px; line-height: 1.55; color: var(--field-muted); }
+.catalog-count button { flex: none; min-height: 40px; color: var(--field-accent); }
+.catalog-wrap { border-radius: 10px; border: 1px solid var(--field-line); }
+.catalog-wrap table { table-layout: fixed; font-size: 14px; line-height: 1.65; }
+.catalog-wrap table :is(th, td) { text-align: start; padding: 12px 14px; border: 0; white-space: normal; overflow-wrap: anywhere; }
+.catalog-wrap table thead th { color: var(--field-muted); background: var(--field-tint); }
+.catalog-wrap thead th:first-child { width: 32%; }
+.catalog-wrap thead th:nth-child(2) { width: 8em; }
+.catalog-wrap thead th:nth-child(3) { width: 8em; }
+.catalog-wrap tbody tr { border: 0; border-top: 1px solid var(--field-line); background: var(--field-paper); }
+.catalog-wrap tbody tr:nth-child(even) { background: var(--field-bg); }
+.catalog-wrap table tbody th { background: transparent; color: var(--field-ink); font-size: 15px; }
+.catalog-wrap .pp-note, .catalog-wrap .pp-sys { color: var(--field-muted); }
+.catalog-wrap a { color: var(--field-accent); text-underline-offset: 3px; }
+.catalog-wrap tbody tr:target { box-shadow: inset 3px 0 var(--field-accent); background: var(--field-tint); }
+@container (max-width: 730px) {
+  .res-stats a { flex-direction: column; padding: 12px 4px; line-height: 1.4; font-size: 14px; }
+  .catalog-tools { flex-direction: column; align-items: stretch; gap: 10px; }
+  .catalog-tools .pc-search { flex: auto; max-width: none; font-size: 16px; }
+  .catalog-tools .pc-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .catalog-tools .pc-tab { display: grid; justify-items: center; align-content: center; padding: 6px 1px; font-size: 12px; line-height: 1.55; min-height: 48px; white-space: nowrap; }
+  .catalog-tools .pc-tab span { margin: 0; font-size: 15px; }
+  .catalog-wrap { border: 0; }
+  .resource-library .lookup-scroll.catalog-wrap > table, .catalog-wrap tbody { display: block; }
+  .catalog-wrap thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .catalog-wrap tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 12px;
+    border: 1px solid var(--field-line);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 9px;
+  }
+  .catalog-wrap table tbody :is(th, td) { padding: 0; }
+  .catalog-wrap .pp-name, .catalog-wrap .pp-note { grid-column: 1 / -1; }
+  .catalog-wrap .pp-sys { font-size: 13px; }
+  .catalog-wrap .pp-note { padding-top: 4px; }
+}
 
 .res-tag {
   font-size: 12px;
@@ -235,13 +320,15 @@ function src(item: GalleryItem): string {
 }
 
 .res-tag.st-已上线 {
-  color: #2e7d32;
-  border-color: rgba(46, 125, 50, 0.4);
-  background: rgba(46, 125, 50, 0.1);
+  color: var(--field-wood);
+  border-color: rgba(102, 190, 151, 0.36);
+  background: rgba(102, 190, 151, 0.08);
 }
 
-.dark .res-tag.st-已上线 {
-  color: #7bd47f;
+.res-tag.st-史料收录 {
+  color: #b0d5f1;
+  border-color: rgba(125, 182, 233, 0.4);
+  background: rgba(125, 182, 233, 0.08);
 }
 
 .res-tag.st-仅编目 {
@@ -255,10 +342,18 @@ function src(item: GalleryItem): string {
   border-color: var(--vp-c-divider);
 }
 
-.gal-title {
-  margin: 34px 0 4px;
-  font-size: 22px;
-  font-weight: 700;
+.resource-library .gal-title {
+  margin: 30px 0 8px;
+  font: 700 clamp(20px, 3cqw, 26px)/1.35 var(--field-serif);
+  color: var(--field-ink);
+  border-top: 0;
+  padding-top: 0;
+}
+.resource-library .item-count {
+  margin: 0 0 14px;
+  color: var(--field-muted);
+  font-size: 14px;
+  line-height: 1.65;
 }
 
 .gal-grid {
@@ -294,7 +389,9 @@ function src(item: GalleryItem): string {
   box-shadow: 0 10px 26px rgba(184, 134, 11, 0.14);
 }
 
-.gal-frame img {
+.gal-frame picture, .gal-frame img {
+  display: block;
+  margin: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -322,10 +419,10 @@ figcaption {
 .gallery-dialog-inner { padding: 12px; }
 .gallery-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .gallery-dialog header h2 { font-size: 17px; border: 0; margin: 0; padding: 0; }
-.gallery-dialog header button { min-height: 36px; padding: 0 10px; border-radius: 6px; background: var(--field-tint); }
+.gallery-dialog header button { min-height: 44px; flex: none; padding: 0 10px; border-radius: 6px; background: var(--field-tint); }
 .gallery-dialog :deep(img) { display: block; margin: auto; max-height: 67dvh; width: auto; object-fit: contain; }
 .gallery-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 9px; }
-.gallery-pagination button { border: 1px solid var(--field-line); border-radius: 7px; min-height: 36px; padding-inline: 9px; }
+.gallery-pagination button { border: 1px solid var(--field-line); border-radius: 7px; min-height: 44px; padding-inline: 9px; }
 .gallery-pagination button:disabled { opacity: .45; }
 .gallery-pagination span { font-size: 13px; color: var(--field-muted); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .gal-frame { transition: none; } }

@@ -1,5 +1,6 @@
 /* Theme tokens shared by VitePress chrome. Embedded components own their layout. */
 :root {
+  --wiki-nav-display: block;
   --vp-layout-max-width: 100vw;
   --vp-font-family-base: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
   --vp-c-brand-1: var(--field-accent);
@@ -11,6 +12,9 @@
   --vp-button-brand-text: var(--field-action-text);
   --vp-button-brand-hover-text: var(--field-action-text);
 }
+
+/* The archived PNG uses alpha 15/255 for both black and white. */
+.VPNavBarTitle .logo { background: #808080; filter: contrast(20); border-radius: 50%; clip-path: circle(43%); }
 
 .wiki-frame {
   --vp-c-bg: var(--field-paper);
@@ -733,4 +737,12 @@ html.pet-preview-open { overflow: hidden; }
 
 @media (max-width: 959px) {
   .wiki-frame .VPSidebar:not(.open) { visibility: hidden; }
+}
+
+@media (max-width: 640px) {
+  .wiki-frame .VPContent .VPDoc { padding-top: 18px; }
+  .wiki-frame .vp-doc > div > h1 { font-size: clamp(23px, 6.5vw, 30px); margin-bottom: 12px; padding-bottom: 12px; }
+  .wiki-frame .vp-doc > div > p:first-of-type { margin-top: 12px; font-size: 15px; line-height: 1.7; }
+  .wiki-frame .item-search { min-height: 44px; font-size: 16px; }
+  .wiki-frame .pc-tab { min-height: 42px; }
 }

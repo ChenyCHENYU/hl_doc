@@ -9,6 +9,6 @@ import PetAttributes from "../.vitepress/theme/components/PetAttributes.vue";
 
 # 2026 五系宠物属性原表
 
-按五份《宠物图鉴》的表格行查阅。数值是原稿记录，空缺项以「—」显示。与旧图鉴能确认是同一只宠物的条目可直接打开档案。
+查一级属性与成长，点宠名查看档案。数值来自五系《宠物图鉴》，缺项标为「—」。
 
 <PetAttributes />

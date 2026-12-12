@@ -1,3 +1,7 @@
+<script setup>
+import GuideCategories from "../.vitepress/theme/components/GuideCategories.vue";
+</script>
+
 # 宝典指南
 
 按人物、宠物、战斗、帮派和其他帮助查找游戏内置说明。点击专题直接进入对应页签。

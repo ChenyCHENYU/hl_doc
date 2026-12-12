@@ -1,8 +1,21 @@
-# 幻灵宝典 · Vercel 部署清单
+# 幻灵宝典 · 部署清单
 
 > 站点：VitePress 2.0-alpha.20 · 构建命令 `pnpm build` · 输出目录 `docs/.vitepress/dist`
 
-## 一、部署站点本体（Vercel）
+## 一、部署站点本体
+
+### Netlify 主入口
+
+[幻灵宝典](https://hl99.netlify.app/) 使用 Netlify 的 `hl99` 项目，站点根路径为 `/`。当前通过 CLI 手动发布，推送到 GitHub 后需单独更新 Netlify。登录后先核对团队、项目名称与正式地址。
+
+1. 在仓库根目录执行 `WIKI_BASE=/ DEPLOY_URL=https://hl99.netlify.app/ pnpm verify`。确认站点地图和页面规范地址使用新域名。
+2. 核对 `docs/.vitepress/dist` 中的 `_headers`。仅带内容指纹的 `/assets/*` 长期缓存，HTML 和 `hashmap.json` 保持重新验证。不要把固定名称的文件放到 `docs/public/assets/`。
+3. 确认发布目标后执行 `netlify deploy --site hl99 --prod --no-build --dir docs/.vitepress/dist`。只上传构建输出。发布后用未登录的浏览器访问首页和内页，确认暗色样式、首页角色图、搜索与宠物弹窗正常。
+4. 在浏览器网络面板中确认带指纹的 CSS 和 JS 返回 `Cache-Control: public,max-age=31536000,immutable`。首页不应在输入关键词前加载检索索引。若直连慢，分别记录 HTML 首字节、脚本、样式和 OSS 图片耗时。
+
+[旧入口](https://hl25.netlify.app/) 保留原版本，方便已分享的链接和旧浏览器存档继续使用。两个站点独立发布。火任务进度按域名保存在浏览器里，换站时可在旧站火任务的“备份与重置”中复制备份，再到新站导入。
+
+### Vercel
 
 1. 仓库推到 GitHub（本目录 `huanling-wiki` 作为仓库根；若放在 monorepo 子目录，Vercel 项目里把 **Root Directory** 设为 `huanling-wiki`）
 2. 在 Vercel 导入仓库，选择 Node.js 24.x。仓库根目录的 `vercel.json` 指定了依赖安装、构建、输出目录以及无扩展名链接的映射。升级 `package.json` 的 pnpm 版本时同步更新两条命令。

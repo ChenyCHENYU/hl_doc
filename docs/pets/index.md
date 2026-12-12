@@ -1,21 +1,17 @@
 <script setup>
 import PetCodex from "../.vitepress/theme/components/PetCodex.vue";
+import PetShowcase from "../.vitepress/theme/components/PetShowcase.vue";
 </script>
 
 # 宠物图鉴
 
-按五行查宠物，也可以搜索名称、类型、获取方式或进化形态。输入「灵石重塑」可查价格表已收录的宠物。
-
-点卡片直接查看属性、进化链、获取方式和灵石参考价格。弹窗内可切换上一只、下一只，关闭后保留筛选和浏览位置。
-
-找 2026 原稿中的宠物或要核对成长数值，可以按原名、五行和资料状态筛选。[查五系属性原表](/pets/attributes)
+按五行、宠名、类型、获取方式或进化形态查找。点卡片查看属性、进化链和灵石价格。
 
 <PetCodex />
 
 ## 进化体系
 
-宠物分为可进化与不可进化两种，可进化宠物共四个阶位。以下进化链示例与规则
-整理自游戏内帮助 help10.htm（宠物进化面板）。
+可进化宠物分为四阶。下面对照《宠物图鉴》中的两条火系路线，点宠物可查看属性和获取方式。
 
 <PetShowcase />
 

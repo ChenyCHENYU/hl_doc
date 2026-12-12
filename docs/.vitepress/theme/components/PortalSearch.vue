@@ -249,7 +249,7 @@ async function showMore() {
         required
         aria-label="搜索幻灵宝典"
         :aria-describedby="`${id}-search-keys`"
-        :placeholder="home ? '宠物名、任务、物品名' : '搜宠物、任务，或直接输入问题'"
+        placeholder="宠物、任务、物品"
         @focus="revealResults"
         @click="revealResults"
         @keydown.down="focusResult($event, 1)"

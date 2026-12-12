@@ -1,20 +1,20 @@
-import pets from "./pet-codex.json";
-import { petAcquisition } from "./pet-acquisition";
-import { woodStages } from "./wood-quest";
-import roster from "./tower-roster.json";
-import tower from "./tower-defense.json";
-import flows from "./quest-flows.json";
-import { stages } from "./ascension";
-import { items } from "./items";
-import { itemNoteEntries } from "./item-lookup";
-import { fireStages } from "./fire-checklist";
-import { trainingAreas } from "./training-maps";
-import { featuredSearches } from "./search-featured";
-import { helpCardSearchEntries } from "./search-help-cards";
-import { CONFIRMED_PET_STAT_ALIASES } from "../theme/pet-stats";
-import type { SearchEntry } from "./search-core";
+import pets from "./pet-codex.json" with { type: "json" };
+import { petAcquisition } from "./pet-acquisition.ts";
+import { woodStages } from "./wood-quest.ts";
+import roster from "./tower-roster.json" with { type: "json" };
+import tower from "./tower-defense.json" with { type: "json" };
+import flows from "./quest-flows.json" with { type: "json" };
+import { stages } from "./ascension.ts";
+import { items } from "./items.ts";
+import { itemNoteEntries } from "./item-lookup.ts";
+import { fireStages } from "./fire-checklist.ts";
+import { trainingAreas } from "./training-maps.ts";
+import { featuredSearches } from "./search-featured.ts";
+import { helpCardSearchEntries } from "./search-help-cards.ts";
+import { CONFIRMED_PET_STAT_ALIASES } from "../theme/pet-stats.ts";
+import type { SearchEntry } from "./search-core.ts";
 
-export { featuredSearches } from "./search-featured";
+export { featuredSearches } from "./search-featured.ts";
 
 const waterStepTitles: Record<number, string> = {
   1: "把本命玉牌交给勇勇",

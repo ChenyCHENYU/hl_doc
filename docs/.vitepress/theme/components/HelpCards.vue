@@ -105,7 +105,7 @@ const OP_RE = /点击|双击|选择|输入|打开|放置|弹出|确认|预览|�
 // 页签徽章 = 内容块总量（步骤/要点/词条），操作类专题不再显示 0
 function contentCount(c: CardEntry): number {
   if (c.sections?.length) {
-    return c.sections.reduce((n, s) => n + s.paras.length + s.terms.length, 0);
+    return c.sections.reduce((n, s) => n + s.paras.length + s.terms.length, c.tips.length);
   }
   return c.plain.length + c.terms.length + c.tips.length;
 }
@@ -122,20 +122,9 @@ const router = useRouter();
 function readTopic() {
   const topic = new URLSearchParams(router.route.query).get("topic");
   active.value = Math.max(0, entries.value.findIndex(entry => entry.src.replace(/\.htm$/, "") === topic || entry.topic === topic));
-  void nextTick(revealActiveTab);
 }
 onMounted(readTopic);
 watch(() => [router.route.path, router.route.query], readTopic, { flush: "post" });
-
-function revealActiveTab() {
-  const strip = tabs.value;
-  const button = strip?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[active.value];
-  if (!strip || !button) return;
-  const viewport = strip.getBoundingClientRect();
-  const tab = button.getBoundingClientRect();
-  if (tab.left < viewport.left) strip.scrollLeft += tab.left - viewport.left - 8;
-  else if (tab.right > viewport.right) strip.scrollLeft += tab.right - viewport.right + 8;
-}
 
 // 切换页签后把面板滚回可视区（短专题在长专题之后会被留在屏幕外）
 function switchTo(i: number) {
@@ -147,7 +136,10 @@ function switchTo(i: number) {
   void router.go(url.pathname + url.search + url.hash, { replace: true });
   requestAnimationFrame(() => {
     if (!panel.value) return;
-    const top = panel.value.getBoundingClientRect().top + window.scrollY - 130;
+    const strip = tabs.value;
+    const sticky = strip && getComputedStyle(strip).position === "sticky";
+    const offset = sticky ? strip.offsetHeight + parseFloat(getComputedStyle(strip).top) + 12 : 115;
+    const top = panel.value.getBoundingClientRect().top + window.scrollY - offset;
     if (window.scrollY > top - 40) {
       const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
       window.scrollTo({ top: Math.max(top, 0), behavior });
@@ -200,7 +192,7 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
           <h2 class="ht-title">{{ cur.topic }}</h2>
         </div>
         <span class="ht-chips">
-          <span class="ht-count-chip">{{ cur.terms.length }} 词条</span>
+          <span class="ht-count-chip">{{ contentCount(cur) }} 项</span>
         </span>
       </header>
 
@@ -286,23 +278,21 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
   top: calc(var(--vp-nav-height, 56px) + 10px);
   z-index: 20;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
   padding: 10px 12px;
   margin: 6px 0 20px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 14px;
   background: var(--vp-c-bg);
   box-shadow: 0 6px 24px -12px rgba(0, 0, 0, 0.25);
-  scrollbar-width: thin;
 }
 
 .ht-tab {
-  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 36px;
+  min-height: 40px;
   padding: 6px 16px;
   border: 1px solid var(--vp-c-divider);
   border-radius: 999px;
@@ -487,7 +477,19 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
   font-family: var(--vp-font-family-mono);
 }
 
+@media (max-width: 959px), (max-height: 550px) {
+  .ht-tabs { position: static; padding: 8px; gap: 6px; }
+  .ht-tab { padding: 6px 11px; gap: 5px; min-height: 44px; }
+}
+
 @media (max-width: 560px) {
+  .ht-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)); }
+  .ht-tab { justify-content: center; padding: 6px 3px; border-radius: 8px; white-space: normal; }
+  .ht-tab-name { text-wrap: balance; }
+  .ht-foot { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+  .ht-src { grid-row: 2; grid-column: 1/-1; text-align: center; }
+  .ht-page { padding: 7px 5px; white-space: normal; text-align: center; min-height: 44px; }
+  .ht-page.is-disabled { display: grid; align-items: center; }
   .ht-panel {
     padding: 18px 16px 16px;
   }

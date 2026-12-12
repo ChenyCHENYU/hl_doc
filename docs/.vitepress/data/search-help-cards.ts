@@ -1,6 +1,6 @@
-import cards from "./help-cards.json";
-import { helpCategories } from "./helpToc";
-import type { SearchEntry } from "./search-core";
+import cards from "./help-cards.json" with { type: "json" };
+import { helpCategories } from "./helpToc.ts";
+import type { SearchEntry } from "./search-core.ts";
 
 const categories = new Map(helpCategories.map(({ title, key }) => [title, key]));
 

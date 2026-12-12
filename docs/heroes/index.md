@@ -1,17 +1,19 @@
+---
+title: 幻灵英雄墙
+description: 收录幻灵玩家的养宠、组队与冒险故事。
+aside: false
+---
+
+<script setup>
+import CommunitySubmission from "../.vitepress/theme/components/CommunitySubmission.vue";
+</script>
+
 # 幻灵英雄墙
-
-展示幻灵游侠玩家风采的专栏：宠物养成大师、帮派领袖、商人玩家、武学宗师……
-每一位老玩家都是幻灵世界的活资料。
-
-> 卡片按稀有度分层：**传说**（金色边框 · 三星）、**史诗**（玉色边框 · 二星）、**精英**（银色边框 · 一星）。
-> 下方玩家均为**设计演示数据**，非真实玩家。
 
 <HeroWall />
 
 ## 投稿入驻
 
-英雄墙正在征集中，投稿方式：
+<CommunitySubmission :kinds="['hero']" />
 
-1. 在[站点留言板](/community/guestbook)留下投稿意向。
-2. 提供游戏昵称、称号、简介和代表性战绩或宠物，可附截图。
-3. 经本人确认后展示署名及内容。攻略和数据贡献还可在[作者与贡献者](/community/authors)关联代表作。
+有攻略或资料整理作品，也可以在[作者与贡献者](/community/authors)中关联署名和代表作。

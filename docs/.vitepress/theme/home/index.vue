@@ -5,11 +5,20 @@ import { EVO_ELEMENTS } from "../evolution";
 import { assetUrl } from "../assets";
 import { siteSections } from "../../data/site-catalog";
 import PetArt from "../components/PetArt.vue";
+import EvolutionShowcase from "../components/EvolutionShowcase.vue";
 import PortalSearch from "../components/PortalSearch.vue";
 import type PetQuickView from "../components/PetQuickView.vue";
 import { data } from "./catalog.data";
 
 const heroArt = assetUrl("hl/gallery/official-character-wallpaper-b1d578c12a5c.jpg");
+const heroWebp = [480, 720, 1024].map(width =>
+  `${heroArt}?x-oss-process=image/resize,w_${width}/format,webp/quality,q_82 ${width}w`
+).join(", ");
+const useWebp = ref(!import.meta.env.DEV);
+// The image request can finish before Vue attaches the error handler.
+function checkHero(img: unknown) {
+  if (img instanceof HTMLImageElement && img.complete && !img.naturalWidth) useWebp.value = false;
+}
 
 const routes = [
   { glyph: "火", tone: "fire", title: "火属性任务", text: "查材料、限时事项与火行令路线。", url: "/quests/fire" },
@@ -62,7 +71,10 @@ function elementLabel(element: string) {
           <PortalSearch home />
         </div>
         <figure class="portal-art">
-          <img :src="heroArt" width="1024" height="768" alt="《幻灵游侠》官方壁纸，三位游侠在蓝绿色星光中亮相" fetchpriority="high" />
+          <picture>
+            <source v-if="useWebp" type="image/webp" :srcset="heroWebp" sizes="(max-width: 620px) 100vw, (max-width: 760px) 38vw, (max-width: 1280px) 42vw, 536px" />
+            <img :ref="checkHero" :src="heroArt" width="1024" height="768" alt="《幻灵游侠》官方壁纸，三位游侠在蓝绿色星光中亮相" fetchpriority="high" @error="useWebp = false" />
+          </picture>
           <figcaption><a :href="withBase('/resources/#resource-gallery')">浏览画廊 <span aria-hidden="true">→</span></a><a href="https://hl.99.com/download/wallpaper.shtml" target="_blank" rel="noopener noreferrer">官方壁纸出处 <span aria-hidden="true">↗</span></a></figcaption>
         </figure>
       </section>

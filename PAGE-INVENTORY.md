@@ -17,8 +17,8 @@
 | 官方帮助 | `/guide/`、`/guide/titles`、`/guide/wugong`、`/guide/cards/*`、`/guide/topics/*` | 由分类入口进入具体页签或专题。原来的 52 篇长专题和 24 个帮助卡片内容继续收录。 |
 | 文库 | `/guide/library/`、`/guide/library/:id` | 489 篇玩家原文及 Mission 宝典按原路径访问；支持从全局搜索直达正文标题或小节。 |
 | 资源 | `/guide/archive-index`、`/resources/`、`/museum/`、`/about/` | 源索引映射原件与站内落点。画廊支持大图切换并记录图片加载失败。历史工具资料仅编目。 |
-| 社区 | `/community/`、`/community/guestbook`、`/community/authors`、`/heroes/` | 站点留言和文章讨论分串。作者档案关联作品和已核对贡献，英雄墙继续接受投稿。 |
-| 寄售 | `/market/` | 已审核的寄售和商人按区服、类目、昵称与专长筛选。初始为空，录入规则见下。 |
+| 社区 | `/community/`、`/community/groups`、`/community/guestbook`、`/community/authors`、`/heroes/` | 按兴趣和区服筛选玩家群，展开活动与群规。作者档案关联代表作，英雄墙展示玩家故事。 |
+| 寄售 | `/market/`、`/market/merchants/<id>.html`、`/market/?tab=listings` | 商人独立主页关联代表记录、玩家群和寄售。名录按区服、昵称与专长筛选，寄售按区服、类目与关键词筛选。 |
 
 ## 持续补资料
 
@@ -27,6 +27,9 @@
 - 投稿或来源勘误通过社区收集。可公开图片已归档，生产环境的 OSS 缺图需再同步。完整地图刷新点、掉落率及未结构化的 2026 宠物属性仍需对照来源。
 
 ## 作者卡与寄售录入
+
+- 商人、寄售和群资料三项全空时，显示 `directory-samples.ts` 的虚构示例。任一项录入正式资料后，三项示例一起退出，重新构建会按商人 ID 生成独立主页。正式 ID 请用小写字母或数字开头，可含连字符和下划线，保留 `demo-` 给示例。英雄墙在 `heroes.ts` 单独切换。
+- 在 `market.ts` 中用 `groupId` 关联群资料，`records` 填代表记录和站内路径，`mascot` 为稳定的宠物图鉴编号。`tier` 只控制传说、史诗、精英三档样式，不参与信誉认定。模板仅用于整理资料，未配置共享留言服务时不会收件。
 
 - 作者信息集中在 `docs/.vitepress/data/authors.ts`。单篇攻略可用 frontmatter 的 `authors: [jianyu]` 或现有 `<AuthorCard author="jianyu" />` 署名。同一篇只用一种方式，署名与原文致谢用各自对应的记录。
 - QQ、群号和邀请链接只在当事人同意后填 `contact`。入群链接采用群管理提供的公开腾讯邀请地址。联系字段不进入全站搜索索引。

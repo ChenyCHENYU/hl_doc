@@ -2,13 +2,12 @@
 import { withBase } from "vitepress";
 import { computed } from "vue";
 import { siteSections, type SiteEntry } from "../../data/site-catalog";
-import library from "../../data/library.json";
 import { assetUrl } from "../assets";
 import { EVO_ELEMENTS } from "../evolution";
 import PetArt from "./PetArt.vue";
 
 type ReadingLink = SiteEntry & { image?: string; petImage?: { ossKey: string; element: string } };
-const props = defineProps<{ path: string }>();
+const props = defineProps<{ path: string; category?: string }>();
 const charts: ReadingLink = {
   title: "五行与炉位图",
   link: "/advanced/charts#elements",
@@ -49,7 +48,6 @@ const routeLinks: Record<string, ReadingLink[]> = {
     { title: "神木令 1–18 速查", link: "/quests/wood", description: "按步骤查 NPC、交付物和仙木令分支。" },
   ],
 };
-const libraryCategory = new Map(library.map(entry => [`/guide/library/${entry.slug}`, entry.cat]));
 const libraryLinks: Record<string, ReadingLink[]> = {
   宠物养成: [evolution, { title: "灵石重塑", link: "/pets/prices", description: "按宠物名查获取方式和灵石价格。" }],
   宠物练级: [{ title: "地图与练级", link: "/maps/", description: "核对练级地图、常见怪物、坐标和防御参考。" }],
@@ -61,10 +59,10 @@ const libraryLinks: Record<string, ReadingLink[]> = {
 const normalize = (path: string) => path.replace(/\/$/, "") || "/";
 const links = computed(() => {
   const path = props.path;
-  if (path === "/" || /^\/pets\/\d+$/.test(path)) return [];
+  if (path === "/" || path === "/community/" || /^\/pets\/\d+$/.test(path)) return [];
   const section = siteSections.find(item => new RegExp(item.activeMatch).test(path));
   if (!section) return [];
-  const category = libraryCategory.get(path) ?? "";
+  const category = props.category ?? "";
   const topical = category.startsWith("锻造-") ? [charts] : libraryLinks[category] ?? [];
   const categoryLink = category ? [{
     title: `文库 · ${category}`, link: `/guide/library/?${new URLSearchParams({ cat: category })}`, description: "查阅同类原稿与玩家资料。",

@@ -1,18 +1,6 @@
 :root {
-  --field-bg: #f4f0e6;
-  --field-paper: #fffdf7;
-  --field-ink: #252c25;
-  --field-muted: #515b51;
-  --field-line: #dcd4c3;
-  --field-tint: #ebe5d6;
-  --field-accent: #795722;
-  --field-fire: #923f2e;
-  --field-wood: #346451;
-  --field-action: #263d33;
-  --field-action-text: #fffdf6;
+  color-scheme: dark;
   --field-serif: "Songti SC", "Noto Serif CJK SC", "SimSun", Georgia, serif;
-}
-.dark {
   --field-bg: #171a17;
   --field-paper: #202520;
   --field-ink: #f2ecde;

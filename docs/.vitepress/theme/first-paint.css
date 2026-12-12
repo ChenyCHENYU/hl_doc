@@ -1,0 +1,32 @@
+/* Sent with every page, including when scripts and the main stylesheet fail. */
+html { color-scheme: dark; background: #171a17; color: #f2ecde; -webkit-text-size-adjust: 100%; }
+dialog:not([open]) { display: none; }
+body { margin: 0; }
+@layer wiki-fallback {
+  html { font: 100%/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  img { max-width: 100%; height: auto; }
+  a { color: #e1bc76; }
+  input, button, select { font: inherit; max-width: 100%; }
+  .VPImage.logo { width: 24px; vertical-align: middle; }
+  .VPDoc { padding: 1rem; overflow-wrap: anywhere; }
+  .portal-shell { width: calc(100% - 2rem); margin: auto; }
+  .VPNavBar > .wrapper > .container { display: flex; justify-content: space-between; align-items: center; }
+  .VPNavBar > .wrapper { padding: 12px 16px; }
+  .VPNavBarMenu, .VPNavBarHamburger, .navbar-search kbd { display: none; }
+  .visually-hidden:not(:focus), .ps-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .VPSidebar, .VPLocalNav, .VPDocAside { display: var(--wiki-nav-display, none); }
+  .navbar-search-label { display: inline; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .field-search { display: flex; align-items: center; gap: 8px; }
+  .field-search input { flex: 1; min-width: 0; }
+  .filters input { width: 100%; }
+  .filters select { flex: 1; }
+  .attributes .records, .codex-cards, .portal-pets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 12px; }
+  .records article, .codex-card { padding: 12px; border: 1px solid #41493d; border-radius: 10px; background: #202520; }
+  .records header, .record-pet, .record-details > div { display: flex; align-items: center; gap: 8px; }
+  .records header, .record-details > div { justify-content: space-between; flex-wrap: wrap; }
+  .records .level-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); text-align: center; }
+  .records dt, .records footer { color: #bbbdb0; font-size: 13px; }
+  .records dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .pet-art-image { width: 46px; height: 46px; object-fit: contain; }
+}

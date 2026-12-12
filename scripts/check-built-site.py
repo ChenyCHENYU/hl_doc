@@ -36,6 +36,9 @@ class Page(HTMLParser):
         self.label_ids = set()
         self.heading_count = 0
         self.references = set()
+        self.dark = False
+        self.fallback = False
+        self.stylesheet = False
         self.first_heading = []
         self.sidebar_links = []
         self.pager = {}
@@ -49,6 +52,10 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
+        if tag in {'circle', 'line', 'text', 'polygon', 'polyline', 'path'}:
+            for key in ('x', 'y', 'cx', 'cy', 'x1', 'y1', 'x2', 'y2', 'points', 'd'):
+                if re.search(r'NaN|Infinity', values.get(key) or ''):
+                    raise ValueError(f'Invalid SVG coordinate in {tag}.{key}')
         attr = LOCAL_REFERENCES.get(tag)
         if attr and self.base != '/' and (url := values.get(attr)) and url.startswith('/') and not url.startswith('//'):
             if not url.startswith(self.base):
@@ -57,6 +64,12 @@ class Page(HTMLParser):
         if tag == 'nav' and values.get('id') == 'VPSidebarNav':
             self._in_sidebar = True
         classes = values.get('class', '').split()
+        if tag == 'html':
+            self.dark = 'dark' in classes
+        if tag == 'style' and values.get('id') == 'wiki-first-paint':
+            self.fallback = True
+        if tag == 'link' and values.get('rel') == 'stylesheet' and values.get('href'):
+            self.stylesheet = True
         if tag == 'a' and 'pager-link' in classes:
             for direction in ('prev', 'next'):
                 if direction in classes:
@@ -77,7 +90,10 @@ class Page(HTMLParser):
             self.heading_count += 1
         if tag == 'a' and values.get('name'):
             self.anchors.add(values['name'])
-        if tag in LOCAL_REFERENCES and (reference := values.get(LOCAL_REFERENCES[tag])):
+        # Connection hints target an origin, not an object. Requesting the
+        # bucket root would check listing permissions instead of image access.
+        hint = tag == 'link' and values.get('rel') in {'preconnect', 'dns-prefetch'}
+        if not hint and tag in LOCAL_REFERENCES and (reference := values.get(LOCAL_REFERENCES[tag])):
             self.references.add(reference)
         if tag == 'h1' and not self._saw_heading:
             self._heading = True
@@ -141,6 +157,21 @@ def check_references(pages, files):
     return checked, errors
 
 
+def check_asset_cache(files):
+    # Immutable files cannot be refreshed at the same URL after a deploy.
+    headers = files.get('/_headers')
+    if not headers or not re.search(
+        r'^/assets/\*\s*\n[ \t]+Cache-Control: public, max-age=31536000, immutable$',
+        headers.read_text(encoding='utf-8'), re.MULTILINE,
+    ):
+        return ['Missing Netlify cache policy for fingerprinted assets']
+    return [
+        f'{path}: asset with a long cache lifetime needs a content hash'
+        for path in files if path.startswith('/assets/')
+        and not re.search(r'\.[A-Za-z0-9_-]{8,}(?:\.lean)?\.[a-z0-9]+$', path)
+    ]
+
+
 def check_page_structure(pages):
     errors = []
     for path, page in pages.items():
@@ -195,7 +226,7 @@ def check_expected_pages(pages, docs, codex):
     expected = {'/404.html'}
     for source in docs.rglob('*.md'):
         relative = source.relative_to(docs)
-        if relative.parts[0].startswith('.') or relative.as_posix() == 'pets/[id].md':
+        if relative.parts[0].startswith('.') or relative.as_posix() in {'pets/[id].md', 'market/merchants/[id].md'}:
             continue
         expected.add('/' + relative.with_suffix('.html').as_posix())
     for path in sorted(expected - pages.keys()):
@@ -276,6 +307,10 @@ def main() -> None:
     validate_codex(codex, load_registry())
     cutouts = check_pet_cutouts(codex)
     page_errors = check_expected_pages(pages, DOCS, codex)
+    page_errors.extend(check_asset_cache(files))
+    for path, page in pages.items():
+        if not (page.dark and page.fallback and page.stylesheet):
+            page_errors.append(f'{path}: missing static dark theme, fallback or stylesheet')
     page_errors.extend(check_page_structure(pages))
     page_errors.extend(check_sidebar(pages, files))
     entries = json.loads((DOCS / '.vitepress/data/library.json').read_text('utf-8'))

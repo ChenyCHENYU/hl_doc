@@ -73,14 +73,15 @@ export const siteSections: SiteSection[] = [
   {
     key: "community",
     title: "玩家社区",
-    description: "留言勘误、查看作者档案和玩家寄售。",
+    description: "找商人、逛玩家群，查阅攻略作者和玩家故事。",
     activeMatch: "^/(community|heroes|market|about)(/|$)",
     entries: [
       { title: "社区总览", link: "/community/", description: "找到投稿、勘误和寄售入口" },
-      { title: "站点留言板", link: "/community/guestbook", description: "提交资料补充、错误和站点反馈" },
+      { title: "寄售与商人名录", link: "/market/", description: "按区服查商人主页与寄售" },
+      { title: "玩家交流群", link: "/community/groups", description: "按兴趣和区服找群，查看活动与群规" },
       { title: "作者与贡献者", link: "/community/authors", description: "阅读作者履历、代表作与公开资料" },
-      { title: "寄售与商人名录", link: "/market/", description: "按区服查宠物寄售与商人专长" },
       { title: "幻灵英雄墙", link: "/heroes/", description: "玩家与帮派风采" },
+      { title: "站点留言板", link: "/community/guestbook", description: "提交资料补充、错误和站点反馈" },
       { title: "关于本站", link: "/about/", description: "资料来源、版权与联系" },
     ],
   },

@@ -151,7 +151,9 @@ watch(() => router.route.path, closeForNavigation);
   .navbar-search-trigger kbd { display: inline; border: 1px solid var(--field-line); border-radius: 4px; padding: 0 4px; font-size: 11px; }
 }
 @media (max-width: 480px) {
-  .navbar-search-dialog { margin-top: 20px; max-height: calc(100dvh - 40px); }
+  .navbar-search-dialog { margin-top: max(10px, env(safe-area-inset-top)); max-height: calc(100dvh - 24px); }
+  .navbar-search-close, .navbar-search-trigger { min-width: 44px; min-height: 44px; }
+  .navbar-search-panel header { margin-bottom: 4px; }
   .navbar-search-panel { padding: 10px 12px 12px; }
 }
 </style>

@@ -6,8 +6,8 @@ let catalogIndex: Promise<SearchIndex> | undefined;
 let articleIndex: Promise<SearchIndex> | undefined;
 
 export function loadQuickIndex() {
-  quickIndex ??= Promise.all([import("./search-entries"), import("./search-community")])
-    .then(([quick, community]) => quick.quickSearchEntries.concat(community.communitySearchEntries).map(indexEntry))
+  quickIndex ??= import("./search-quick.data")
+    .then(({ data }) => data.map(indexEntry))
     .catch((error: unknown) => {
       quickIndex = undefined;
       throw error;

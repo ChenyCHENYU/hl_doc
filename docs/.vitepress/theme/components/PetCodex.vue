@@ -138,7 +138,7 @@ function clearLinkPreview(manual: boolean) {
       <div class="codex-overview-main"><b>{{ pets.length }}</b> 宠物条目</div>
       <div class="codex-counts">
         <span>图鉴图 <b>{{ withImg }}</b></span>
-        <span>2026 属性 <b>{{ withStats }}</b></span>
+        <a :href="withBase('/pets/attributes')">五系属性 <b>{{ withStats }}</b></a>
         <a :href="withBase('/pets/prices')">重塑价格 <b>{{ withPrice }}</b></a>
         <a :href="withBase('/pets/evolutions')">进化系谱 <b>{{ lineages }}</b></a>
       </div>
@@ -236,5 +236,11 @@ function clearLinkPreview(manual: boolean) {
 .codex-empty { color: var(--field-muted); }
 @media (max-width: 600px) {
   .codex-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .codex-overview { padding: 10px 12px; }
+  .codex-counts { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 6px 12px; }
+  .codex-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .codex-tabs button { min-height: 42px; padding-inline: 2px; font-size: 13px; }
+  .codex-tools input { width: 100%; }
+  .codex-card-price { font-size: 12px; }
 }
 </style>

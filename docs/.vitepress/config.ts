@@ -6,7 +6,11 @@ import { fileURLToPath } from "node:url";
 import { siteSections } from "./data/site-catalog.ts";
 import { petAcquisition } from "./data/pet-acquisition.ts";
 import { findPetStat, type PetStat } from "./theme/pet-stats.ts";
+import { assetHost } from "./theme/assets.ts";
+import { installReadingLayout } from "./theme/reading-layout.ts";
+import { directory } from "./data/directory.ts";
 const CONFIG_DIR = fileURLToPath(new URL(".", import.meta.url));
+const firstPaint = readFileSync(resolve(CONFIG_DIR, "theme/first-paint.css"), "utf8").trim();
 const ASSETS_BASE = resolve(CONFIG_DIR, "../../assets");
 type SidebarGroup = { text: string; collapsed: boolean; items: { text: string; link: string }[] };
 function readData(name: string) {
@@ -82,8 +86,14 @@ const deployUrl = process.env.DEPLOY_URL?.trim() ||
 
 export default defineConfig({
   base,
+  // The home page and sidebar each link to dozens of other pages.
+  router: { prefetchLinks: false },
   transformHtml(html, id) {
-    if (basename(id) !== "404.html") return;
+    // Force dark before the first paint, including WebViews that skip inline JS.
+    html = html.replace("<html ", '<html class="dark" ')
+      .replace("</title>", () => `</title>\n    <style id="wiki-first-paint">${firstPaint}</style>`)
+      .replace(/<link rel="preload stylesheet" href="([^"]+)" as="style"/g, '<link rel="stylesheet" href="$1"');
+    if (basename(id) !== "404.html") return html;
     // VitePress leaves the app root empty on the generated error page.
     return html.replace('<div id="app"></div>', `<div id="app"></div>
     <main class="wiki-static-not-found">
@@ -93,6 +103,13 @@ export default defineConfig({
     </main>`);
   },
   transformPageData(pageData) {
+    const merchant = directory.merchants.find(m => pageData.relativePath === `market/merchants/${m.id}.md`);
+    if (merchant) {
+      pageData.title = `${merchant.nickname} · 商人主页${directory.demo ? "示例" : ""}`;
+      pageData.description = `${merchant.servers.join("、")} · ${merchant.profile}`;
+      if (directory.demo) pageData.frontmatter.head = [["meta", { name: "robots", content: "noindex" }]];
+      return;
+    }
     const pet = petById.get(pageData.relativePath.match(/^pets\/(\d+)\.md$/)?.[1] ?? "");
     if (pet) {
       pageData.title = `${pet.name} - 宠物图鉴`;
@@ -107,6 +124,7 @@ export default defineConfig({
     }
     const article = articleBySlug.get(pageData.relativePath.match(/^guide\/library\/([^/]+)\.md$/)?.[1] ?? "");
     if (article) {
+      pageData.frontmatter.libraryCategory = article.cat;
       const siblings = libraryGroups.get(article.cat)!;
       const index = siblings.indexOf(article);
       pageData.frontmatter.prev = articleLink(siblings[index - 1]);
@@ -128,6 +146,7 @@ export default defineConfig({
   lang: "zh-CN",
   appearance: "force-dark",
   head: [
+    ["link", { rel: "preconnect", href: assetHost }],
     ["link", { rel: "icon", href: `${base}favicon.ico` }],
     ["meta", { name: "theme-color", content: "#171a17" }],
     ["meta", { name: "color-scheme", content: "dark" }],
@@ -138,6 +157,7 @@ export default defineConfig({
   ignoreDeadLinks: [/^\/pets\/\d+$/],
   markdown: {
     config(md) {
+      installReadingLayout(md);
       md.renderer.rules.table_open = (tokens, index, options, _env, renderer) => {
         tokens[index].attrJoin("class", "wiki-text-table");
         return renderer.renderToken(tokens, index, options);
@@ -146,6 +166,8 @@ export default defineConfig({
   },
   vite: {
     plugins: [hlLocalAssets()],
+    // Keep min/max-width media queries usable in older mobile WebViews.
+    build: { cssTarget: ["safari14", "chrome88"] },
     // 允许 TWIKOO_ENV_ID 等业务变量进入客户端（默认仅 VITE_ 前缀）
     envPrefix: ["VITE_", "TWIKOO_", "DEPLOY_"],
     server: {
@@ -155,7 +177,8 @@ export default defineConfig({
     },
   },
   themeConfig: {
-    logo: "/favicon.ico",
+    logo: "/logo.png",
+    skipToContentLabel: "跳到正文",
     nav: siteSections.map(({ key, title, activeMatch }) => ({ text: title, activeMatch, items: sidebarEntries(key) })),
     sidebar: {
       "/guide/": [

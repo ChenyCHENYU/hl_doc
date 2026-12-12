@@ -211,6 +211,15 @@ defineExpose({ open, openFromLink });
   .pet-preview-header, .pet-preview-footer { padding: 10px 12px; }
   .pet-preview-content { padding: 10px 12px 0; }
   .pet-preview-footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
-  .pet-preview-share { margin-inline-start: 0; }
+  .pet-preview-header { align-items: center; padding-block: 6px; }
+  .pet-preview-header h2 { font-size: 22px; }
+  .pet-preview-close { flex-basis: 44px; height: 44px; }
+  .pet-preview-footer { padding-top: 7px; gap: 6px; }
+  .pet-preview-pagination, .pet-preview-share { display: grid; width: 100%; text-align: center; }
+  .pet-preview-pagination { grid-template-columns: 1fr auto 1fr; }
+  .pet-preview-share { grid-template-columns: 1fr 1fr; }
+  .pet-preview-share a { display: grid; grid-auto-flow: column; align-items: center; justify-content: center; gap: 5px; }
+  .pet-preview-footer button, .pet-preview-share a { min-height: 42px; }
+  .pet-preview-share button { border-color: transparent; }
 }
 </style>

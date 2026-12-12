@@ -14,6 +14,22 @@ spec.loader.exec_module(audit)
 
 
 class SiteAuditTests(unittest.TestCase):
+    def test_oss_check_keeps_image_urls_and_ignores_connection_hints(self):
+        origin = f'https://{audit.OSS_HOST}'
+        page = audit.Page(f'''
+            <link rel="preconnect" href="{origin}">
+            <link rel="dns-prefetch" href="//{audit.OSS_HOST}">
+            <link rel="preload" as="image" href="{origin}/cover.webp">
+            <img src="{origin}/pet.png">
+        ''')
+        self.assertEqual(page.references, {f'{origin}/cover.webp', f'{origin}/pet.png'})
+        self.assertIn(origin, audit.Page(f'<img src="{origin}">').references)
+
+    def test_invalid_svg_coordinates_cannot_hide_node_labels(self):
+        for markup in ('<circle cx="NaN">', '<text y="Infinity">', '<path d="M0 0 LNaN 12">'):
+            with self.assertRaisesRegex(ValueError, 'Invalid SVG coordinate'):
+                audit.Page(f'<svg>{markup}</svg>')
+
     def test_project_site_keeps_navigation_and_search_inside_its_base(self):
         page = audit.Page('<a href="/hl_doc/pets/118?q=x#life">宠物</a><form action="/hl_doc/search/"></form>', '/hl_doc/')
         self.assertEqual(page.references, {'/pets/118?q=x#life', '/search/'})

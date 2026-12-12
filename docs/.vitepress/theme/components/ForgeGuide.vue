@@ -1,218 +1,201 @@
 <script setup lang="ts">
-// 锻造 · 乾坤五行炉 概念可视化（数据来自 help23 原文）
+import { computed, ref, useId } from "vue";
+import { withBase } from "vitepress";
 import { EVO_ELEMENTS } from "../evolution";
 
-const EL = EVO_ELEMENTS as Record<string, { label: string; color: string }>;
+defineProps<{ cycleOnly?: boolean }>();
 
-type El = keyof typeof EL;
-
-// 装备 → 五行 属性映射
-const EQUIP: { name: string; el: El; stat: string }[] = [
-  { name: "武器", el: "fire", stat: "攻击" },
-  { name: "防具", el: "metal", stat: "防御" },
-  { name: "鞋", el: "water", stat: "敏捷" },
-  { name: "身饰", el: "wood", stat: "内力" },
-  { name: "头饰", el: "earth", stat: "血量" },
-];
-
-// 使用流程
-const STEPS = [
-  { t: "得炉", d: "完成相关任务获得乾坤五行炉" },
-  { t: "投料", d: "宠物、物品、甚至银子都可以丢进炉里" },
-  { t: "选主炼", d: "系统询问本次炼化的主要成份" },
-  { t: "预览炼化", d: "不满意就调整物品位置多试几次，往往有意外效果" },
-];
-
-// 相生环：金→水→木→火→土→金
-const SHENG: [El, El][] = [
-  ["metal", "water"],
-  ["water", "wood"],
-  ["wood", "fire"],
-  ["fire", "earth"],
-  ["earth", "metal"],
-];
-// 相克星：金克木 木克土 土克水 水克火 火克金
-const KE: [El, El][] = [
-  ["metal", "wood"],
-  ["wood", "earth"],
-  ["earth", "water"],
-  ["water", "fire"],
-  ["fire", "metal"],
-];
-
-const C = 130;
-const R = 92;
-function pt(i: number, r = R): [number, number] {
-  const a = (Math.PI * 2 * i) / 5 - Math.PI / 2;
-  return [C + Math.cos(a) * r, C + Math.sin(a) * r];
-}
-const ORDER: El[] = ["metal", "water", "wood", "fire", "earth"];
-const nodes = ORDER.map((el, i) => ({ el, ...pt(i) }));
-const labelOf = (el: El) => EL[el]?.label ?? el;
-const colorOf = (el: El) => EL[el]?.color ?? "#888";
-
-// 弧线上带箭头（相生，顺时针外环）
-function arcPath(i: number): string {
-  const [x1, y1] = pt(i);
-  const [x2, y2] = pt((i + 1) % 5);
-  const mx = (x1 + x2) / 2;
-  const my = (y1 + y2) / 2;
-  const nx = mx - C;
-  const ny = my - C;
-  const len = Math.hypot(nx, ny) || 1;
-  const ox = (nx / len) * 14;
-  const oy = (ny / len) * 14;
-  const a1 = [x1 + ox * 0.9 + (-oy / 14) * 6, y1 + oy * 0.9 + (ox / 14) * 6];
-  const a2 = [x2 + ox * 0.9 + (-oy / 14) * 6, y2 + oy * 0.9 + (ox / 14) * 6];
-  return `M ${a1[0]} ${a1[1]} L ${a2[0]} ${a2[1]}`;
-}
-
-// 四条生克规则（主炼=装备，陪炼=加入物）
-const RULES: {
-  key: string;
-  name: string;
-  main: El;
-  side: El;
-  rel: "sheng" | "ke";
-  dir: "m2s" | "s2m";
-  effect: string;
-  example: string;
-  tone: "up" | "down" | "mix";
-}[] = [
-  {
-    key: "r1",
-    name: "主炼生陪炼",
-    main: "fire",
-    side: "earth",
-    rel: "sheng",
-    dir: "m2s",
-    effect: "主炼装备获得陪炼物对应的属性（上升）",
-    example: "武器（火）＋ 头饰（土）→ 武器附带加血",
-    tone: "up",
-  },
-  {
-    key: "r2",
-    name: "陪炼生主炼",
-    main: "fire",
-    side: "wood",
-    rel: "sheng",
-    dir: "s2m",
-    effect: "双方对应属性都上升，主炼装备为主",
-    example: "武器（火）＋ 身饰（木）→ 攻击、内力双双上升",
-    tone: "up",
-  },
-  {
-    key: "r3",
-    name: "主炼克陪炼",
-    main: "fire",
-    side: "metal",
-    rel: "ke",
-    dir: "m2s",
-    effect: "主炼装备的对应属性下降（可为负）",
-    example: "武器（火）＋ 防具（金）→ 武器防御下降——故意用它压低装备使用等级",
-    tone: "down",
-  },
-  {
-    key: "r4",
-    name: "陪炼克主炼",
-    main: "fire",
-    side: "water",
-    rel: "ke",
-    dir: "s2m",
-    effect: "直接降低主炼装备对应属性，陪炼越好降得越多",
-    example: "武器（火）＋ 鞋（水）→ 武器攻击下降",
-    tone: "down",
-  },
-];
-
-const TONE: Record<string, { label: string; cls: string }> = {
-  up: { label: "属性 ↑", cls: "is-up" },
-  down: { label: "属性 ↓", cls: "is-down" },
-  mix: { label: "混合", cls: "is-mix" },
+// help45 的相生顺序。前进一步为相生，前进两步为相克。
+const equipment = {
+  metal: { name: "防具", stat: "防御" },
+  water: { name: "鞋", stat: "敏捷" },
+  wood: { name: "身饰", stat: "内力" },
+  fire: { name: "武器", stat: "攻击" },
+  earth: { name: "头饰", stat: "血量" },
 };
+type ElementKey = keyof typeof equipment;
+const order: ElementKey[] = ["metal", "water", "wood", "fire", "earth"];
+const choices: ElementKey[] = ["fire", "metal", "water", "wood", "earth"];
+const selected = ref<ElementKey>("fire");
+const main = computed(() => equipment[selected.value]);
+const id = useId();
 
-const legendSheng = SHENG.map(([a, b]) => `${labelOf(a)}生${labelOf(b)}`).join(" · ");
-const legendKe = KE.map(([a, b]) => `${labelOf(a)}克${labelOf(b)}`).join(" · ");
+const radius = 94;
+function point(i: number): [number, number] {
+  const angle = 2 * Math.PI * i / order.length - Math.PI / 2;
+  return [130 + radius * Math.cos(angle), 138 + radius * Math.sin(angle)];
+}
+
+const nodes = order.map((el, i) => {
+  const [x, y] = point(i);
+  return { el, x, y, ...EVO_ELEMENTS[el] };
+});
+function neighbor(i: number, offset: number) {
+  return nodes[(i + offset + nodes.length) % nodes.length];
+}
+
+// 箭头终点留在节点外，避免文字和圆形边框遮住方向。
+const sheng = nodes.map((from, i) => {
+  const to = neighbor(i, 1);
+  const start = point(i + 0.25);
+  const end = point(i + 0.75);
+  return {
+    name: `${from.label}生${to.label}`,
+    path: `M ${start.join(" ")} A ${radius} ${radius} 0 0 1 ${end.join(" ")}`,
+  };
+});
+const ke = nodes.map((_, step) => {
+  const i = step * 2;
+  const from = neighbor(i, 0);
+  const to = neighbor(i, 2);
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const dx = Math.cos(angle) * 29;
+  const dy = Math.sin(angle) * 29;
+  return {
+    name: `${from.label}克${to.label}`,
+    x1: from.x + dx, y1: from.y + dy,
+    x2: to.x - dx, y2: to.y - dy,
+  };
+});
+
+const rings = [
+  { type: "sheng", label: "外环相生", color: "#e1bc76", edges: sheng },
+  { type: "ke", label: "内星相克", color: "#ef957e", edges: ke },
+];
+const description = rings.map(ring => ring.edges.map(edge => edge.name).join("、")).join("。");
+
+// help23 的四种生克方向和同类装备规则。变化均发生在主炼装备上。
+const rules = computed(() => {
+  const i = order.indexOf(selected.value);
+  const base = nodes[i];
+  const stat = main.value.stat;
+  const generates = neighbor(i, 1);
+  const generatedBy = neighbor(i, -1);
+  const controls = neighbor(i, 2);
+  const controlledBy = neighbor(i, -2);
+  return [
+    { side: generates, relation: `${base.label}生${generates.label}`, effect: `${equipment[generates.el].stat}上升`, up: true },
+    { side: generatedBy, relation: `${generatedBy.label}生${base.label}`, effect: `${stat}和${equipment[generatedBy.el].stat}上升，以${stat}为主`, up: true },
+    { side: controls, relation: `${base.label}克${controls.label}`, effect: `${equipment[controls.el].stat}下降，可能变为负值`, up: false },
+    { side: controlledBy, relation: `${controlledBy.label}克${base.label}`, effect: `${stat}下降，陪炼装备越好降得越多`, up: false },
+    { side: base, relation: "同类", effect: `${stat}可能上升`, up: true },
+  ];
+});
+
+const steps = [
+  { title: "取得五行炉", detail: "完成相关任务，打开「乾坤五行炉」。" },
+  { title: "放入材料", detail: "可放装备、宠物等物品。按炼化经验，可加入 1 至 7 件陪炼物。" },
+  { title: "指定主炼", detail: "选择主炼物，通常由它决定产物类型。" },
+  { title: "预览结果", detail: "先看属性和使用等级。若不合适，调整炉内位置再预览。" },
+];
 </script>
 
 <template>
-  <div class="fg">
-    <section class="fg-sec">
-      <h3 class="fg-title">装备五行 · 一图看懂</h3>
-      <div class="fg-equip">
-        <div v-for="e in EQUIP" :key="e.name" class="fg-equip-cell" :style="{ '--el': colorOf(e.el) }">
-          <span class="fg-equip-el">{{ labelOf(e.el) }}</span>
-          <b class="fg-equip-name">{{ e.name }}</b>
-          <span class="fg-equip-stat">主加{{ e.stat }}</span>
+  <div class="fg field-ui">
+    <section class="fg-cycle-sec">
+      <h2 class="fg-title">五行生克环</h2>
+      <div class="fg-panel">
+        <div v-if="!cycleOnly" class="fg-equip" role="group" aria-label="选择主炼装备">
+          <button
+            v-for="el in choices" :key="el" type="button" class="fg-equip-cell"
+            :aria-pressed="el === selected" :style="{ '--element': EVO_ELEMENTS[el].color }"
+            @click="selected = el"
+          >
+            <span class="fg-equip-el">{{ EVO_ELEMENTS[el].label }}</span>
+            <strong>{{ equipment[el].name }}</strong>
+            <span class="fg-stat">{{ equipment[el].stat }}</span>
+          </button>
         </div>
+
+        <div class="fg-cycle">
+          <figure class="fg-diagram">
+            <svg
+              viewBox="0 0 260 260" width="260" height="260" class="fg-svg"
+              role="img" :aria-label="`五行生克关系图。${description}`"
+            >
+              <defs>
+                <marker
+                  v-for="ring in rings" :id="`${id}-${ring.type}`" :key="ring.type"
+                  markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="9"
+                  refX="10" refY="4.5" orient="auto"
+                >
+                  <path d="M0 0 10 4.5 0 9 2 4.5Z" :fill="ring.color" />
+                </marker>
+              </defs>
+              <line
+                v-for="edge in ke" :key="edge.name" class="fg-ke-line"
+                :x1="edge.x1" :y1="edge.y1" :x2="edge.x2" :y2="edge.y2"
+                :stroke="rings[1].color" stroke-width="1.6" stroke-dasharray="5 4"
+                :marker-end="`url(#${id}-ke)`"
+              />
+              <path
+                v-for="edge in sheng" :key="edge.name" class="fg-sheng-line" :d="edge.path"
+                fill="none" :stroke="rings[0].color" stroke-width="2"
+                :marker-end="`url(#${id}-sheng)`"
+              />
+              <g v-for="n in nodes" :key="n.el">
+                <circle v-if="!cycleOnly && n.el === selected" :cx="n.x" :cy="n.y" r="26" fill="none" :stroke="n.color" />
+                <circle :cx="n.x" :cy="n.y" r="21" fill="#202520" :stroke="n.color" stroke-width="2" class="fg-node" />
+                <text
+                  :x="n.x" :y="n.y + 6.5" text-anchor="middle" font-size="19" font-weight="700"
+                  class="fg-node-text" :fill="n.color"
+                >{{ n.label }}</text>
+              </g>
+            </svg>
+            <figcaption class="fg-legend">
+              <span v-for="ring in rings" :key="ring.type" :class="ring.type" :style="{ color: ring.color }">
+                {{ ring.label }}
+              </span>
+            </figcaption>
+          </figure>
+
+          <div v-if="cycleOnly" class="fg-relations">
+            <div v-for="ring in rings" :key="ring.type">
+              <strong :style="{ color: ring.color }">{{ ring.label }}</strong>
+              <div class="fg-sequence">
+                <span v-for="edge in ring.edges" :key="edge.name">{{ edge.name }}</span>
+              </div>
+            </div>
+            <a :href="withBase('/guide/topics/help23')">按主炼装备查看属性变化 →</a>
+          </div>
+          <div v-else class="fg-results" aria-live="polite" aria-atomic="true">
+            <table class="fg-rules">
+              <caption>主炼{{ main.name }}<span>选择上方装备，查看陪炼效果</span></caption>
+              <thead>
+                <tr><th scope="col">陪炼</th><th scope="col">关系</th><th scope="col">{{ main.name }}的属性变化</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="rule in rules" :key="rule.side.el">
+                  <th scope="row">{{ equipment[rule.side.el].name }}</th>
+                  <td class="fg-rel">{{ rule.relation }}</td>
+                  <td class="fg-effect">
+                    <span :class="rule.up ? 'fg-up' : 'fg-down'" aria-hidden="true">{{ rule.up ? '↑' : '↓' }}</span>
+                    {{ rule.effect }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p v-if="!cycleOnly" class="fg-note">
+          身饰仅指加内力的装备。商店购入的装备可能有偏差，请以炉内预览为准。
+          图中「土克水」依据<a :href="withBase('/guide/topics/help45')">《五行生克关系》</a>，与下文旧稿末段写法有出入。
+        </p>
       </div>
-      <p class="fg-note">身饰主要指加内力的装备，其他身饰作特殊物品对待。</p>
     </section>
 
-    <section class="fg-sec fg-cycle-sec">
-      <h3 class="fg-title">五行生克环</h3>
-      <div class="fg-cycle">
-        <svg viewBox="0 0 260 260" class="fg-svg" aria-label="五行生克关系图">
-          <!-- 相克内星 -->
-          <line
-            v-for="([a, b], i) in KE"
-            :key="'k' + i"
-            :x1="nodes[ORDER.indexOf(a)].x"
-            :y1="nodes[ORDER.indexOf(a)].y"
-            :x2="nodes[ORDER.indexOf(b)].x"
-            :y2="nodes[ORDER.indexOf(b)].y"
-            class="fg-ke-line"
-          />
-          <!-- 相生外环（带箭头线段） -->
-          <g v-for="(s, i) in SHENG" :key="'s' + i">
-            <path :d="arcPath(i)" class="fg-sheng-line" />
-            <circle :r="2.6" class="fg-sheng-dot">
-              <animateMotion :dur="`${2.4 + i * 0.3}s`" repeatCount="indefinite" :path="arcPath(i)" />
-            </circle>
-          </g>
-          <!-- 节点 -->
-          <g v-for="n in nodes" :key="n.el">
-            <circle :cx="n.x" :cy="n.y" r="20" class="fg-node" :style="{ stroke: colorOf(n.el) }" />
-            <text :x="n.x" :y="n.y + 5.5" class="fg-node-text" :fill="colorOf(n.el)">{{ labelOf(n.el) }}</text>
-          </g>
-        </svg>
-        <div class="fg-legend">
-          <p><span class="fg-dot sheng"></span>外环相生：{{ legendSheng }}</p>
-          <p><span class="fg-dot ke"></span>内星相克：{{ legendKe }}</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="fg-sec">
-      <h3 class="fg-title">使用流程</h3>
+    <section v-if="!cycleOnly" class="fg-process">
+      <h2 class="fg-title">乾坤五行炉怎么用</h2>
       <ol class="fg-steps">
-        <li v-for="(s, i) in STEPS" :key="s.t">
-          <b>{{ i + 1 }}. {{ s.t }}</b>
-          <span>{{ s.d }}</span>
+        <li v-for="(step, i) in steps" :key="step.title">
+          <strong><span aria-hidden="true">0{{ i + 1 }}</span>{{ step.title }}</strong>
+          {{ step.detail }}
         </li>
       </ol>
-    </section>
-
-    <section class="fg-sec">
-      <h3 class="fg-title">四条核心规则 · 生克定属性</h3>
-      <div class="fg-rules">
-        <article v-for="r in RULES" :key="r.key" class="fg-rule" :class="TONE[r.tone].cls">
-          <header>
-            <span class="fg-pair">
-              <i :style="{ background: colorOf(r.main) }">{{ labelOf(r.main) }}</i>
-              <em class="fg-rel">{{ r.rel === "sheng" ? "生" : "克" }}</em>
-              <i :style="{ background: colorOf(r.side) }">{{ labelOf(r.side) }}</i>
-            </span>
-            <span class="fg-rule-tone">{{ TONE[r.tone].label }}</span>
-          </header>
-          <b class="fg-rule-name">{{ r.name }}</b>
-          <p class="fg-rule-effect">{{ r.effect }}</p>
-          <p class="fg-rule-example">{{ r.example }}</p>
-        </article>
-      </div>
       <aside class="fg-tip">
-        <b>压等小技巧</b>：攻 500 的刀要求修行 8000，你只有 3500？用「主炼克陪炼」把不重要的属性炼负，
-        使用等级会随之降到你能装备的区间——属性是拿来换的。
+        <strong>想降低使用等级？</strong>
+        例如用武器主炼、防具陪炼，火克金会降低武器的防御。先预览使用等级能降低多少，再决定是否炼化。
+        <a :href="withBase('/advanced/charts#qiankun')">对照八个炉位 →</a>
       </aside>
     </section>
   </div>
@@ -220,315 +203,145 @@ const legendKe = KE.map(([a, b]) => `${labelOf(a)}克${labelOf(b)}`).join(" · "
 
 <style scoped>
 .fg {
-  margin: 20px 0 28px;
-  display: grid;
-  gap: 26px;
+  margin: 1.4rem 0 2rem;
+  color: var(--field-ink);
+  line-height: 1.65;
 }
-
-.fg-sec {
-  min-width: 0;
+.fg .fg-title {
+  margin: 0 0 0.85rem;
+  padding: 0 0 0 0.65rem;
+  border: 0;
+  border-inline-start: 3px solid var(--field-accent);
+  color: var(--field-ink);
+  font: 750 1.15rem/1.35 var(--field-serif);
 }
-
-.fg-title {
-  margin: 0 0 12px;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--vp-c-text-1);
-  padding-left: 10px;
-  border-left: 3px solid var(--vp-c-brand-1);
+.fg-panel {
+  padding: clamp(0.7rem, 2vw, 1.25rem);
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  background: var(--field-paper);
 }
-
-/* ── 装备映射 ── */
 .fg-equip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 12px);
+  margin-bottom: 1rem;
 }
-
 .fg-equip-cell {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
   align-items: center;
-  gap: 3px;
-  padding: 14px 10px 12px;
-  border: 1px solid var(--vp-c-divider);
-  border-top: 3px solid var(--el);
-  border-radius: 12px;
-  background: var(--vp-c-bg-soft);
+  column-gap: 0.75rem;
+  min-height: 4.5rem;
+  padding: 0.5rem 0;
+  background: var(--field-bg);
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  line-height: 1.45;
+  text-align: start;
+  font-size: 0.94rem;
 }
-
+.fg-equip-cell:hover, .fg-equip-cell[aria-pressed="true"] { border-color: var(--element); }
+.fg-equip-cell[aria-pressed="true"] {
+  background: var(--field-tint);
+  box-shadow: inset 0 -3px var(--element);
+}
 .fg-equip-el {
-  font-size: 20px;
-  font-weight: 800;
-  color: var(--el);
-  line-height: 1.1;
+  grid-row: span 2;
+  color: var(--element);
+  font: 800 1.5rem/1 var(--field-serif);
 }
-
-.fg-equip-name {
-  font-size: 14px;
-  color: var(--vp-c-text-1);
-}
-
-.fg-equip-stat {
-  font-size: 12px;
-  color: var(--vp-c-text-3);
-}
-
-.fg-note {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--vp-c-text-3);
-}
-
-/* ── 五行环 ── */
+.fg-stat { color: var(--field-muted); font-size: 0.82rem; }
 .fg-cycle {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 18px;
+  gap: 1rem clamp(1rem, 3vw, 3rem);
 }
-
-.fg-svg {
-  width: 250px;
-  height: 250px;
-  flex-shrink: 0;
+.fg-diagram {
+  flex: 1 1 15rem;
+  min-width: 0;
+  max-width: 21rem;
+  margin: 0;
 }
-
-.fg-sheng-line {
-  fill: none;
-  stroke: var(--vp-c-brand-1);
-  stroke-width: 1.8;
-  marker-end: none;
-}
-
-.fg-sheng-dot {
-  fill: var(--vp-c-brand-1);
-}
-
-.fg-ke-line {
-  stroke: #b0563c;
-  stroke-width: 1.2;
-  stroke-dasharray: 5 4;
-  opacity: 0.75;
-  animation: hl-ke-flow 2.6s linear infinite;
-}
-
-@keyframes hl-ke-flow {
-  to { stroke-dashoffset: -18; }
-}
-
-.fg-node {
-  fill: var(--vp-c-bg);
-  stroke-width: 2.5;
-  animation: hl-node-breathe 3.6s ease-in-out infinite;
-}
-
-.fg-node {
-  fill: var(--vp-c-bg);
-  stroke-width: 2.5;
-}
-
-.fg-node-text {
-  font-size: 15px;
-  font-weight: 800;
-  text-anchor: middle;
-}
-
+.fg-svg { width: 100%; height: auto; aspect-ratio: 1; display: block; }
+.fg-node-text { font-family: var(--field-serif); }
 .fg-legend {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--vp-c-text-2);
-  min-width: 200px;
-  flex: 1;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.84rem;
 }
-
-.fg-legend p {
+.fg-legend span { display: inline-flex; gap: 0.4rem; align-items: center; }
+.fg-legend span::before { content: ""; width: 1.25rem; border-bottom: 2px solid; }
+.fg-legend .ke::before { border-bottom-style: dashed; }
+.fg-results, .fg-relations { flex: 2 1 22rem; min-width: 0; }
+.fg-relations { display: grid; gap: 1rem; }
+.fg-sequence { display: flex; flex-wrap: wrap; gap: 0.5rem 0; margin-top: 0.4rem; }
+.fg-sequence span { white-space: nowrap; }
+.fg-sequence span:not(:last-child)::after { content: "·"; padding: 0 0.55rem; color: var(--field-muted); }
+.fg .fg-rules {
+  display: table;
   margin: 0;
-  line-height: 1.7;
+  width: 100%;
+  text-align: start;
+  line-height: 1.6;
 }
-
-.fg-dot {
+.fg-rules caption {
+  text-align: start;
+  font-size: 1rem;
+  font-weight: 700;
+  padding-bottom: 0.6rem;
+  color: var(--field-ink);
+}
+.fg-rules caption span {
   display: inline-block;
-  width: 14px;
-  height: 3px;
-  border-radius: 2px;
-  margin-right: 8px;
-  vertical-align: middle;
+  margin-left: 0.65rem;
+  color: var(--field-muted);
+  font-size: 0.82rem;
+  font-weight: 400;
 }
-
-.fg-dot.sheng {
-  background: var(--vp-c-brand-1);
+.fg .fg-rules :is(td, th) {
+  padding: 0.56rem clamp(0.3rem, 1vw, 0.8rem);
+  border: 0;
+  border-bottom: 1px solid var(--field-line);
+  color: var(--field-ink);
 }
-
-.fg-dot.ke {
-  background: #b0563c;
-}
-
-/* ── 流程 ── */
-.fg-steps {
+.fg .fg-rules thead th { color: var(--field-muted); background: var(--field-bg); }
+.fg .fg-rules tbody th { background: none; }
+.fg .fg-rules th:first-child, .fg .fg-rules .fg-rel { width: 1%; white-space: nowrap; }
+.fg .fg-rules .fg-rel { color: var(--field-muted); }
+.fg .fg-rules td.fg-effect { position: relative; padding-inline-start: 1.55rem; }
+.fg-up, .fg-down { position: absolute; left: .42rem; font-weight: 700; }
+.fg-up { color: var(--field-wood); }
+.fg-down { color: var(--field-fire); }
+.fg .fg-note, .fg-tip, .fg-steps li { color: var(--field-muted); font-size: 0.9rem; }
+.fg .fg-note { margin: 1rem 0 0; }
+.fg a { display: inline-block; color: var(--field-accent); }
+.fg-process { margin-top: 1.75rem; }
+.fg .fg-steps {
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 10px;
-  counter-reset: fs;
 }
-
-.fg-steps li {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
-  background: var(--vp-c-bg-soft);
+.fg .fg-steps li { margin: 0; padding-top: 0.65rem; border-top: 1px solid var(--field-line); }
+.fg-steps strong { display: block; color: var(--field-ink); margin-bottom: 0.3rem; font-size: 1rem; }
+.fg-steps strong span { margin-right: 0.55rem; color: var(--field-accent); font-variant-numeric: tabular-nums; }
+.fg-tip { margin-top: 1rem; padding: 0.85rem 1rem; border-radius: 8px; background: var(--field-tint); }
+.fg-tip strong { color: var(--field-accent); }
+@media (max-width: 760px) {
+  .fg-equip-cell { grid-template-columns: auto; gap: 0.25rem; text-align: center; font-size: 0.87rem; }
+  .fg-equip-el { grid-row: auto; font-size: 1.2rem; }
+  .fg .fg-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
-.fg-steps b {
-  font-size: 14px;
-  color: var(--vp-c-brand-1);
-}
-
-.fg-steps span {
-  font-size: 12.5px;
-  line-height: 1.7;
-  color: var(--vp-c-text-2);
-}
-
-/* ── 规则卡 ── */
-.fg-rules {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.fg-rule {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border: 1px solid var(--vp-c-divider);
-  border-left: 3px solid var(--vp-c-divider);
-  border-radius: 12px;
-  background: var(--vp-c-bg-soft);
-}
-
-.fg-rule.is-up {
-  border-left-color: #2e9e6f;
-}
-
-.fg-rule.is-down {
-  border-left-color: #b0563c;
-}
-
-.fg-rule header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.fg-pair {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.fg-pair i {
-  font-style: normal;
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-.fg-rel {
-  font-style: normal;
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--vp-c-text-3);
-}
-
-.fg-rule-tone {
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.is-up .fg-rule-tone {
-  color: #2e9e6f;
-}
-
-.is-down .fg-rule-tone {
-  color: #b0563c;
-}
-
-.fg-rule-name {
-  font-size: 14.5px;
-  color: var(--vp-c-text-1);
-}
-
-.fg-rule-effect {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--vp-c-text-2);
-}
-
-.fg-rule {
-  animation: hl-fade-up 0.5s ease both;
-}
-
-.fg-rule:nth-child(1) { animation-delay: 0.05s; }
-.fg-rule:nth-child(2) { animation-delay: 0.15s; }
-.fg-rule:nth-child(3) { animation-delay: 0.25s; }
-.fg-rule:nth-child(4) { animation-delay: 0.35s; }
-
-.fg-equip-cell {
-  animation: hl-pop 0.45s ease both;
-}
-
-.fg-equip-cell:nth-child(1) { animation-delay: 0.05s; }
-.fg-equip-cell:nth-child(2) { animation-delay: 0.11s; }
-.fg-equip-cell:nth-child(3) { animation-delay: 0.17s; }
-.fg-equip-cell:nth-child(4) { animation-delay: 0.23s; }
-.fg-equip-cell:nth-child(5) { animation-delay: 0.29s; }
-
-@media (prefers-reduced-motion: reduce) {
-  .fg-ke-line, .fg-node, .fg-rule, .fg-equip-cell { animation: none; }
-}
-
-.fg-rule-example {
-  margin: 2px 0 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--vp-c-bg);
-  font-size: 12.5px;
-  line-height: 1.7;
-  color: var(--vp-c-text-3);
-}
-
-/* ── 技巧 ── */
-.fg-tip {
-  margin-top: 14px;
-  padding: 12px 16px;
-  border-left: 3px solid var(--vp-c-brand-1);
-  background: var(--vp-c-brand-soft);
-  border-radius: 0 10px 10px 0;
-  font-size: 13.5px;
-  line-height: 1.85;
-  color: var(--vp-c-text-2);
-}
-
-.fg-tip b {
-  color: var(--vp-c-brand-1);
+@media (max-width: 410px) {
+  .fg-rules caption span { display: block; margin-left: 0; }
+  .fg .fg-steps { grid-template-columns: minmax(0, 1fr); }
 }
 </style>

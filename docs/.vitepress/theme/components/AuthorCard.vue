@@ -57,6 +57,7 @@ const profile = computed(() => authorByKey[props.author]);
   overflow-wrap: anywhere;
   scroll-margin-top: 100px;
 }
+.author-card:target { border-color: var(--field-accent); }
 .author-main { display: flex; gap: 12px; align-items: center; }
 .author-avatar {
   display: grid;
@@ -84,7 +85,7 @@ const profile = computed(() => authorByKey[props.author]);
 .author-history dt { font-weight: 650; }
 .author-history dd { margin: 2px 0 0; color: var(--field-muted); }
 .author-reputation strong { color: var(--field-wood); margin-right: 6px; }
-.author-works { margin: 0; }
+.author-works { border-top: 1px solid var(--field-line); padding-top: 8px; margin: auto 0 0; }
 .author-works a { display: inline-flex; gap: 6px; align-items: center; min-height: 30px; color: var(--field-accent); font-size: 13px; }
 .author-works a:hover { text-decoration: underline; }
 </style>

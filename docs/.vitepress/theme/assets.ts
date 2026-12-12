@@ -1,4 +1,4 @@
-const assetHost = 'https://cheny-chenyu.oss-cn-chengdu.aliyuncs.com';
+export const assetHost = 'https://cheny-chenyu.oss-cn-chengdu.aliyuncs.com';
 
 export function assetUrl(path: string): string {
   const key = path.replace(/^\/hl-assets\//, '');
