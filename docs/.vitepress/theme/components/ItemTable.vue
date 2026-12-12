@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { items } from "../../data/items";
 import { equipment, shops } from "../../data/client-catalog.json";
 import { itemNoteKey, matchesItem } from "../../data/item-lookup";
@@ -115,7 +115,7 @@ function describeResistance(value: Record<string, number>) {
             <td>{{ i.id }}</td>
             <th scope="row">
               {{ i.name }}
-              <a v-if="stockedIds.has(i.id)" class="item-stock" :href="`/items/shops?q=${i.id}`">查货架</a>
+              <a v-if="stockedIds.has(i.id)" class="item-stock" :href="withBase(`/items/shops?q=${i.id}`)">查货架</a>
             </th>
             <td>{{ i.level }}</td>
             <td>{{ number.format(i.cost) }}</td>
@@ -138,7 +138,7 @@ function describeResistance(value: Record<string, number>) {
           <div v-for="[key, label] in equipmentStats" :key="key"><dt>{{ label }}</dt><dd>{{ i[key] }}</dd></div>
           <div><dt>抗性</dt><dd>{{ describeResistance(i.qualities as Record<string, number>) }}</dd></div>
         </dl>
-        <a v-if="stockedIds.has(i.id)" class="item-card-stock" :href="`/items/shops?q=${i.id}`">查货架 <span aria-hidden="true">→</span></a>
+        <a v-if="stockedIds.has(i.id)" class="item-card-stock" :href="withBase(`/items/shops?q=${i.id}`)">查货架 <span aria-hidden="true">→</span></a>
       </li>
     </ul>
 

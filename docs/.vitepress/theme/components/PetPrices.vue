@@ -4,7 +4,7 @@ import prices from "../../data/pet-prices.json";
 import codex from "../../data/pet-codex.json";
 import { formatPetPriceYuan, petRechargeTiers, readPetPrice } from "../../data/pet-price-format";
 import PetQuickView from "./PetQuickView.vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { normalizeLookup, readResultLimit, usePageQuery } from "../query-state";
 
 const rows = prices.map((price, index) => ({ ...price, index, amount: readPetPrice(price.special) }));
@@ -151,7 +151,7 @@ const averageMax = Math.max(1, ...averages.map((row) => row.avg));
                 <a
                   v-if="petIdFor(row) != null"
                   class="vp-raw"
-                  :href="`/pets/${petIdFor(row)}`"
+                  :href="withBase(`/pets/${petIdFor(row)}`)"
                   aria-haspopup="dialog"
                   @click="quickView?.openFromLink($event, petIdFor(row) ?? 0)"
                 >{{ row.name }}</a>

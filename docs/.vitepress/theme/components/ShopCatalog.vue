@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { equipment, shops } from "../../data/client-catalog.json";
 import { usePageQuery } from "../query-state";
 
@@ -65,7 +65,7 @@ usePageQuery(useRouter(), [keyword, shopFilter], {
           <thead><tr><th>物品</th><th>物品 ID</th><th>需求等级</th><th>档案标价</th></tr></thead>
           <tbody>
             <tr v-for="(item, index) in shop.matches" :key="`${item.id}-${index}`">
-              <th scope="row"><a :href="`/items/?tab=equipment&q=${item.id}`">{{ item.name }}</a></th>
+              <th scope="row"><a :href="withBase(`/items/?tab=equipment&q=${item.id}`)">{{ item.name }}</a></th>
               <td>{{ item.id }}</td>
               <td>{{ item.level }}</td>
               <td>{{ number.format(item.cost) }}</td>

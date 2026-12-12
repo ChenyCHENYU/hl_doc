@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import PortalSearch from "./PortalSearch.vue";
 
 const router = useRouter();
@@ -13,7 +13,7 @@ let opener: HTMLElement | null = null;
 
 async function open(from: HTMLElement | null) {
   if (!dialog.value || typeof dialog.value.showModal !== "function") {
-    await router.go("/search/");
+    await router.go(withBase("/search/"));
     return;
   }
   if (dialog.value.open) return;

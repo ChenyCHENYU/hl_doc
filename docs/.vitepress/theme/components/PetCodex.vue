@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import codex from "../../data/pet-codex.json";
 import stats2026 from "../../data/pet-stats-2026.json";
 import { petAcquisition } from "../../data/pet-acquisition";
@@ -139,8 +139,8 @@ function clearLinkPreview(manual: boolean) {
       <div class="codex-counts">
         <span>图鉴图 <b>{{ withImg }}</b></span>
         <span>2026 属性 <b>{{ withStats }}</b></span>
-        <a href="/pets/prices">重塑价格 <b>{{ withPrice }}</b></a>
-        <a href="/pets/evolutions">进化系谱 <b>{{ lineages }}</b></a>
+        <a :href="withBase('/pets/prices')">重塑价格 <b>{{ withPrice }}</b></a>
+        <a :href="withBase('/pets/evolutions')">进化系谱 <b>{{ lineages }}</b></a>
       </div>
     </div>
 
@@ -167,7 +167,7 @@ function clearLinkPreview(manual: boolean) {
       <a
         v-for="p in visible"
         :key="p.id"
-        :href="`/pets/${p.id}`"
+        :href="withBase(`/pets/${p.id}`)"
         class="codex-card vp-raw"
         :style="{ '--pet-color': ELEMENTS[p.element]?.color || '#b8860b' }"
         aria-haspopup="dialog"

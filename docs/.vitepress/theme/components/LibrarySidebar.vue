@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { computed, nextTick, ref, watch } from "vue";
 import entries from "../../data/library.json";
 
@@ -50,7 +51,7 @@ function toggle(category: string) {
       </button>
       <ul v-if="opened === category">
         <li v-for="article in nearby" :key="article.slug" class="library-entry" :class="{ 'is-active': article.slug === slug }">
-          <a :aria-current="article.slug === slug ? 'page' : undefined" :href="`/guide/library/${article.slug}.html`">{{ article.title }}</a>
+          <a :aria-current="article.slug === slug ? 'page' : undefined" :href="withBase(`/guide/library/${article.slug}.html`)">{{ article.title }}</a>
         </li>
         <li v-if="nearby.length < articles.length">
           <button class="shelf-more" type="button" @click="expand">展开本类全部 {{ articles.length }} 篇</button>

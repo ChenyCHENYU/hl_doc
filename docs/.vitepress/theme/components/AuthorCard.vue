@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { computed } from "vue";
 import { authorByKey } from "../../data/authors";
 import ContactDetails from "./ContactDetails.vue";
@@ -34,7 +35,7 @@ const profile = computed(() => authorByKey[props.author]);
     </p>
     <ul v-if="!compact && profile.works?.length" class="author-works">
       <li v-for="work in profile.works" :key="work.link">
-        <a :href="work.link">{{ work.title }} <span aria-hidden="true">›</span></a>
+        <a :href="withBase(work.link)">{{ work.title }} <span aria-hidden="true">›</span></a>
       </li>
     </ul>
   </aside>

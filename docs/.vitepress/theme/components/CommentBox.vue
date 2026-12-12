@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
-import { useData } from "vitepress";
+import { useData, withBase } from "vitepress";
 import { commentPath, commentStorageKeys, loadTwikoo, readLocalComments, TWIKOO_ENV_ID, type LocalComment } from "../comments";
 
 const props = defineProps<{ guestbook?: boolean }>();
@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
   <section id="discussion" class="cb vp-raw" aria-label="站点讨论">
     <header v-if="!guestbook" class="cb-head">
       <h2>文章讨论 <span v-if="!isLive && list.length" class="cb-count">{{ list.length }}</span></h2>
-      <a href="/community/guestbook.html">全站留言板</a>
+      <a :href="withBase('/community/guestbook.html')">全站留言板</a>
     </header>
 
     <template v-if="isLive">

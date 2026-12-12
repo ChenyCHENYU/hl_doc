@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import type { SiteEntry } from "../../data/site-catalog";
 
 defineProps<{
@@ -15,7 +16,7 @@ defineProps<{
       </header>
       <ul class="directory-grid">
         <li v-for="entry in section.entries" :key="entry.link">
-          <a class="directory-link" :href="entry.link">
+          <a class="directory-link" :href="withBase(entry.link)">
             <span><strong>{{ entry.title }}</strong><small>{{ entry.description }}</small></span>
             <span class="directory-arrow" aria-hidden="true">›</span>
           </a>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { stages, extraRules } from "../../data/ascension";
 import { questReference } from "../../data/quest-references";
 
@@ -65,13 +66,13 @@ const quickReferences: Record<string, { label: string; path: string; query: Reco
           </ul>
           <nav v-if="quickReferences[s.key]" class="asc-stage-links" :aria-label="`${s.turn}相关资料`">
             <a v-for="reference in quickReferences[s.key]" :key="reference.label"
-              :href="questReference(reference.path, reference.query, 'ascension', `asc-stage-${s.key}`)">{{ reference.label }}</a>
+              :href="withBase(questReference(reference.path, reference.query, 'ascension', `asc-stage-${s.key}`))">{{ reference.label }}</a>
           </nav>
           <p v-if="s.key === 'turn1'" class="asc-stage-links">
-            <a href="/quests/ascend#turn-1">旧版飞升原文</a>
+            <a :href="withBase('/quests/ascend#turn-1')">旧版飞升原文</a>
             <a href="https://hl.99.com/guide/intro/8.shtml" target="_blank" rel="noopener noreferrer">官方仙术说明</a>
           </p>
-          <p v-if="s.key === 'turn3'" class="asc-stage-links"><a href="/quests/ascend#turn-3">三转旧稿等级条件</a></p>
+          <p v-if="s.key === 'turn3'" class="asc-stage-links"><a :href="withBase('/quests/ascend#turn-3')">三转旧稿等级条件</a></p>
           <template v-if="s.key === 'turn4'">
             <div class="lookup-scroll asc-codex" tabindex="0" role="region" aria-label="四转五系图鉴只数">
               <table>
@@ -84,11 +85,11 @@ const quickReferences: Record<string, { label: string; path: string; query: Reco
             <p class="asc-stage-links"><a href="https://hl.99.com/guide/task/37.shtml" target="_blank" rel="noopener noreferrer">官方四转攻略 ↗</a></p>
           </template>
           <div v-if="s.key === 'turn5'" class="asc-stage-links">
-            <a href="/quests/fire#fire-permit">风火令后续任务</a>
-            <a href="/quests/water#water-permit">碧水令后续任务</a>
-            <a href="/quests/ascend#功德天神-·-功德">功德天神</a>
-            <a href="/quests/ascend#泯灭魔尊-·-功德">泯灭魔尊</a>
-            <a href="/quests/ascend#sec-7">全部职业流程</a>
+            <a :href="withBase('/quests/fire#fire-permit')">风火令后续任务</a>
+            <a :href="withBase('/quests/water#water-permit')">碧水令后续任务</a>
+            <a :href="withBase('/quests/ascend#功德天神-·-功德')">功德天神</a>
+            <a :href="withBase('/quests/ascend#泯灭魔尊-·-功德')">泯灭魔尊</a>
+            <a :href="withBase('/quests/ascend#sec-7')">全部职业流程</a>
             <a href="https://hl.99.com/guide/task/47.shtml" target="_blank" rel="noopener noreferrer">官方五转攻略 ↗</a>
           </div>
         </div>
@@ -101,8 +102,8 @@ const quickReferences: Record<string, { label: string; path: string; query: Reco
         <div v-for="rule in extraRules" :key="rule.k"><dt>{{ rule.k }}</dt><dd>{{ rule.v }}</dd></div>
       </dl>
       <p class="asc-stage-links">
-        <a href="/quests/ascend#sec-8">投胎步骤</a>
-        <a href="/guide/library/bd-032">投胎与飞升红利算法</a>
+        <a :href="withBase('/quests/ascend#sec-8')">投胎步骤</a>
+        <a :href="withBase('/guide/library/bd-032')">投胎与飞升红利算法</a>
       </p>
     </section>
   </div>

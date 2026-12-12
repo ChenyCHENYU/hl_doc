@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { maps, npcs } from "../../data/client-catalog.json";
 import { patchQuery, readResultLimit, usePageQuery } from "../query-state";
 
@@ -120,7 +120,7 @@ function mapNpcsHref(id: number) {
           <tr v-for="map in mapResults.slice(0, limit)" :key="map.id">
             <th scope="row">{{ map.name }}</th><td>{{ map.region }}</td><td>{{ map.id }}</td>
             <td>
-              <a v-if="npcCounts.get(map.id)" class="atlas-link" :href="mapNpcsHref(map.id)" :aria-label="`查同地图的 ${npcCounts.get(map.id)} 条记录（${map.name}）`">
+              <a v-if="npcCounts.get(map.id)" class="atlas-link" :href="withBase(mapNpcsHref(map.id))" :aria-label="`查同地图的 ${npcCounts.get(map.id)} 条记录（${map.name}）`">
                 查同地图的 {{ npcCounts.get(map.id) }} 条记录
               </a>
               <span v-else>—</span>
@@ -147,7 +147,7 @@ function mapNpcsHref(id: number) {
         <li v-for="map in mapResults.slice(0, limit)" :key="map.id">
           <strong>{{ map.name }}</strong>
           <small>{{ map.region || "区域待核对" }} · 地图 {{ map.id }}</small>
-          <a v-if="npcCounts.get(map.id)" class="atlas-link" :href="mapNpcsHref(map.id)" :aria-label="`查同地图的 ${npcCounts.get(map.id)} 条记录（${map.name}）`">查同地图的 {{ npcCounts.get(map.id) }} 条记录</a>
+          <a v-if="npcCounts.get(map.id)" class="atlas-link" :href="withBase(mapNpcsHref(map.id))" :aria-label="`查同地图的 ${npcCounts.get(map.id)} 条记录（${map.name}）`">查同地图的 {{ npcCounts.get(map.id) }} 条记录</a>
         </li>
       </template>
       <template v-else>

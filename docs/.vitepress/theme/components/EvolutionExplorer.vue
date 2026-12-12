@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { usePageQuery } from "../query-state";
 import codex from "../../data/pet-codex.json";
 import { buildEvolutionGraph, computeLineages, EVO_ELEMENTS, type EvoPet, type Lineage } from "../evolution";
@@ -78,7 +78,7 @@ function tier(i: number, len: number): string {
       <span class="ex-badge">{{ EVO_ELEMENTS[l.element]?.label }}系</span>
       <ol class="ex-chain" role="list" aria-label="正常进化顺序" :style="{ '--chain-count': l.chain.length }">
         <li v-for="(p, i) in l.chain" :key="p.id">
-          <a :href="`/pets/${p.id}`" aria-haspopup="dialog" class="ex-node vp-raw" :class="{ final: i === l.chain.length - 1 }" @click="quickView?.openFromLink($event, p.id)">
+          <a :href="withBase(`/pets/${p.id}`)" aria-haspopup="dialog" class="ex-node vp-raw" :class="{ final: i === l.chain.length - 1 }" @click="quickView?.openFromLink($event, p.id)">
             <PetArt size="thumbnail" :image="p.image" :color="EVO_ELEMENTS[p.element]?.color" :glyph="EVO_ELEMENTS[p.element]?.label" />
             <span class="ex-name">{{ p.name }}</span>
             <span class="ex-tier">{{ tier(i, l.chain.length) }}</span>
@@ -94,9 +94,9 @@ function tier(i: number, len: number): string {
     <div class="ex-special-list">
       <div v-for="edge in shownSpecial" :key="edge.id" class="ex-special-row">
         <span>{{ EVO_ELEMENTS[edge.from.element]?.label }}系</span>
-        <a :href="`/pets/${edge.from.id}`" class="vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, edge.from.id)">{{ edge.from.name }}</a>
+        <a :href="withBase(`/pets/${edge.from.id}`)" class="vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, edge.from.id)">{{ edge.from.name }}</a>
         <span>特殊 →</span>
-        <a v-if="edge.to" :href="`/pets/${edge.to.id}`" class="vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, edge.to.id)">{{ edge.to.name }}</a>
+        <a v-if="edge.to" :href="withBase(`/pets/${edge.to.id}`)" class="vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, edge.to.id)">{{ edge.to.name }}</a>
         <span v-else>{{ edge.targetName }}（目标档案待核）</span>
       </div>
     </div>

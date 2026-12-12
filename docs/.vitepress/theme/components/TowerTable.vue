@@ -111,7 +111,7 @@ const atkLines = trend("maxAtk");
       </nav>
       <input v-model="keyword" class="item-search" type="search" placeholder="查关数、怪物或五行" aria-label="筛选天关关数、怪物或五行" />
     </div>
-    <p v-if="view === 'roster'" class="item-count">取自《幻灵玩家宝典》。第 81 关起，原稿记为三战过一关。<a href="/guide/library/lib-099">查看百关原始记录 →</a></p>
+    <p v-if="view === 'roster'" class="item-count">取自《幻灵玩家宝典》。第 81 关起，原稿记为三战过一关。<a :href="withBase('/guide/library/lib-099')">查看百关原始记录 →</a></p>
     <p v-else class="item-count">《天关防御参数》记有 1–81 关及铜人殿，攻防数值到第 78 关。</p>
     <TowerRecords :rows="filtered" :columns="view === 'roster' ? rosterColumns : defenceColumns" :filter="query"
       :caption="view === 'roster' ? '单人天关守关阵容' : '关卡攻防参数'" />

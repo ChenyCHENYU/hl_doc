@@ -153,7 +153,7 @@ const radarLabels = computed(() =>
         <p v-if="statMatch.note" class="pd-stat-note">
           {{ statMatch.note }}
           <template v-if="pet.id === 6 && stat?.name === '兰萌萌'">
-            <a href="/guide/library/bd-002">怪物参数表</a> · <a href="/guide/library/bd-003">玩家练级路线</a>
+            <a :href="withBase('/guide/library/bd-002')">怪物参数表</a> · <a :href="withBase('/guide/library/bd-003')">玩家练级路线</a>
           </template>
         </p>
 
@@ -177,7 +177,7 @@ const radarLabels = computed(() =>
       <template v-for="lineage in evolution?.normal" :key="lineage.id">
         <ol class="pd-chain" role="list" aria-label="正常进化顺序" :style="{ '--chain-count': lineage.chain.length }">
           <li v-for="(p, i) in lineage.chain" :key="p.id">
-            <a :href="`/pets/${p.id}`" class="pd-chain-node vp-raw" :class="{ me: p.id === pet.id }" :aria-haspopup="inDialog ? undefined : 'dialog'" :aria-current="p.id === pet.id ? 'true' : undefined" @click="selectChainPet($event, p.id)">
+            <a :href="withBase(`/pets/${p.id}`)" class="pd-chain-node vp-raw" :class="{ me: p.id === pet.id }" :aria-haspopup="inDialog ? undefined : 'dialog'" :aria-current="p.id === pet.id ? 'true' : undefined" @click="selectChainPet($event, p.id)">
               <PetArt size="thumbnail" :image="p.image" :color="EL[p.element]?.color" :glyph="EL[p.element]?.label" />
               <strong>{{ p.name }}</strong>
               <small>{{ p.id === pet.id ? "当前宠物" : i === 0 ? "起点" : i === lineage.chain.length - 1 ? "链尾" : `第 ${i} 阶` }}</small>
@@ -190,16 +190,16 @@ const radarLabels = computed(() =>
       <div v-if="evolution?.special.length" class="pd-special">
         <p class="pd-special-title">历史特殊关系</p>
         <div v-for="edge in evolution.special" :key="edge.id" class="pd-special-row">
-          <a :href="`/pets/${edge.from.id}`" class="vp-raw" :class="{ me: edge.from.id === pet.id }" @click="selectChainPet($event, edge.from.id)">{{ edge.from.name }}</a>
+          <a :href="withBase(`/pets/${edge.from.id}`)" class="vp-raw" :class="{ me: edge.from.id === pet.id }" @click="selectChainPet($event, edge.from.id)">{{ edge.from.name }}</a>
           <span>特殊 →</span>
-          <a v-if="edge.to" :href="`/pets/${edge.to.id}`" class="vp-raw" :class="{ me: edge.to.id === pet.id }" @click="selectChainPet($event, edge.to.id)">{{ edge.to.name }}</a>
+          <a v-if="edge.to" :href="withBase(`/pets/${edge.to.id}`)" class="vp-raw" :class="{ me: edge.to.id === pet.id }" @click="selectChainPet($event, edge.to.id)">{{ edge.to.name }}</a>
           <span v-else>{{ edge.targetName }}（目标档案待核）</span>
         </div>
       </div>
       <p v-for="edge in evolution?.unresolved" :key="edge.id" class="pd-stat-note">{{ edge.from.name }} → {{ edge.targetName }}：正常进化目标档案待核。</p>
       <div class="pd-chain-footer">
         <p class="pd-source">关系据图鉴“正常进化”“非法进化”两列整理。历史特殊关系请对照游戏内规则。</p>
-        <a href="/pets/evolutions" class="pd-chain-more">查看全部系谱 <span aria-hidden="true">→</span></a>
+        <a :href="withBase('/pets/evolutions')" class="pd-chain-more">查看全部系谱 <span aria-hidden="true">→</span></a>
       </div>
     </div>
 
@@ -219,7 +219,7 @@ const radarLabels = computed(() =>
           <p>图鉴记载可由
             <template v-for="(parent, index) in predecessors" :key="parent.id">
               <template v-if="index > 0">、</template>
-              <a :href="`/pets/${parent.id}`" class="vp-raw" @click="selectChainPet($event, parent.id)">{{ parent.name }}</a>
+              <a :href="withBase(`/pets/${parent.id}`)" class="vp-raw" @click="selectChainPet($event, parent.id)">{{ parent.name }}</a>
             </template>
             进化。
           </p>
@@ -233,7 +233,7 @@ const radarLabels = computed(() =>
     <div v-if="related.length" class="pd-sec">
       <component :is="inDialog ? 'h3' : 'h2'" :id="inDialog ? undefined : 'pet-guides'">出现在这些攻略里</component>
       <div class="pd-related">
-        <a v-for="r in related" :key="r.slug" :href="`/guide/library/${r.slug}`" class="pd-rel-card">
+        <a v-for="r in related" :key="r.slug" :href="withBase(`/guide/library/${r.slug}`)" class="pd-rel-card">
           <b>{{ r.title }}</b><span>{{ r.cat }}</span>
         </a>
       </div>
@@ -241,7 +241,7 @@ const radarLabels = computed(() =>
     <component :is="previewComponent" v-if="previewComponent" ref="quickView" />
   </div>
   <div v-else>
-    <p>未找到该宠物，<a href="/pets/">返回图鉴</a>。</p>
+    <p>未找到该宠物，<a :href="withBase('/pets/')">返回图鉴</a>。</p>
   </div>
 </template>
 

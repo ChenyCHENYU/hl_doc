@@ -16,6 +16,12 @@
 
 4. 部署后绑定自定义域名（Settings → Domains）
 
+### GitHub Pages 备用入口
+
+[备用站](https://chenychenyu.github.io/hl_doc/) 使用同一仓库的 `main` 分支。Settings → Pages → Source 选择 GitHub Actions。发布流程在 [pages.yml](.github/workflows/pages.yml)，先构建并验证项目路径，再发布静态目录。可在 Actions 中手动重新运行。QQ 通知函数由 Vercel 承载。
+
+本地复现可执行 `WIKI_BASE=/hl_doc/ DEPLOY_URL=https://chenychenyu.github.io/hl_doc/ pnpm verify`，再执行 `WIKI_BASE=/hl_doc/ pnpm preview`。根路径构建直接运行 `pnpm verify`。主题内新加的站内链接或搜索跳转使用 VitePress 的 `withBase` 处理一次，已包含前缀的浏览器地址直接使用。
+
 ## 二、评论后端（Twikoo on Vercel，免费）
 
 1. 按 [Twikoo 云函数部署](https://twikoo.js.org/backend.html) 的 Vercel 章节部署后端。保管好数据库账号、连接串和管理密码。

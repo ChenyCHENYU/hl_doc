@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { mortalTitles, titleStages, godJobs, demonJobs } from "../../data/titles";
 </script>
 
@@ -22,19 +23,19 @@ import { mortalTitles, titleStages, godJobs, demonJobs } from "../../data/titles
           <thead><tr><th scope="col">阶段</th><th scope="col">仙道</th><th scope="col">魔道</th></tr></thead>
           <tbody>
             <tr v-for="stage in titleStages" :key="stage.key">
-              <th scope="row"><a :href="stage.href" :aria-label="`查看${stage.turn}飞升条件`">{{ stage.turn }} <span aria-hidden="true">→</span></a></th>
+              <th scope="row"><a :href="withBase(stage.href)" :aria-label="`查看${stage.turn}飞升条件`">{{ stage.turn }} <span aria-hidden="true">→</span></a></th>
               <td>{{ stage.immortal }}</td>
               <td>{{ stage.demon }}</td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>三转出征宠等级在几份旧资料中有不同记法。客户端帮助写作绿衣仙子和黄龙使均 800 级以上，具体区间可在<a href="/quests/ascension#asc-stage-turn3">三转条件对照</a>中查阅。</p>
+      <p>三转出征宠等级在几份旧资料中有不同记法。客户端帮助写作绿衣仙子和黄龙使均 800 级以上，具体区间可在<a :href="withBase('/quests/ascension#asc-stage-turn3')">三转条件对照</a>中查阅。</p>
     </section>
 
     <section aria-labelledby="fifth-turn-titles">
       <h2 id="fifth-turn-titles">五转职业称号</h2>
-      <p>旧玩家攻略中，仙魔各列五种称号，修行、养宠、功德两道都有。路线条件与守护佩见<a href="/quests/ascension#asc-stage-turn5">五转任务</a>。</p>
+      <p>旧玩家攻略中，仙魔各列五种称号，修行、养宠、功德两道都有。路线条件与守护佩见<a :href="withBase('/quests/ascension#asc-stage-turn5')">五转任务</a>。</p>
       <div class="title-jobs">
         <div>
           <h3>仙道 · 天神</h3>
@@ -54,8 +55,8 @@ import { mortalTitles, titleStages, godJobs, demonJobs } from "../../data/titles
     <nav class="title-sources" aria-label="称号与飞升资料来源">
       <a href="https://hl.99.com/guide/intro/interface11.shtml">官方旧版角色面板说明</a>
       <a href="https://hl.99.com/guide/task/47.shtml">官方旧版五转任务</a>
-      <a href="/quests/ascend#sec-7">玩家旧稿 · 五转职业</a>
-      <a href="/quests/ascend#sec-9">玩家旧稿 · 仙魔互转</a>
+      <a :href="withBase('/quests/ascend#sec-7')">玩家旧稿 · 五转职业</a>
+      <a :href="withBase('/quests/ascend#sec-9')">玩家旧稿 · 仙魔互转</a>
     </nav>
   </div>
 </template>

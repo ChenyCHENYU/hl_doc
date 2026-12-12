@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { computed } from "vue";
 import { topicNavigation } from "../topic-navigation";
 
@@ -9,10 +10,10 @@ const topic = computed(() => topicNavigation(props.cat));
 <template>
   <div class="th-wrap">
     <nav class="th-crumb" aria-label="资料分类">
-      <a :href="topic.parent.href">{{ topic.parent.label }}</a>
+      <a :href="withBase(topic.parent.href)">{{ topic.parent.label }}</a>
       <template v-if="topic.link">
         <span class="th-sep" aria-hidden="true">/</span>
-        <a :href="topic.link.href">{{ topic.link.label }}</a>
+        <a :href="withBase(topic.link.href)">{{ topic.link.label }}</a>
       </template>
     </nav>
     <span class="th-src">{{ topic.source }} · {{ src }}</span>

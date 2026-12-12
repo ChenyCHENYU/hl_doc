@@ -5,6 +5,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 import json
+import os
 from pathlib import Path
 import posixpath
 import re
@@ -22,13 +23,14 @@ OSS_HOST = 'cheny-chenyu.oss-cn-chengdu.aliyuncs.com'
 PET_CUTOUTS = DOCS / '.vitepress/data/pet-cutouts.json'
 LOCAL_REFERENCES = {
     'a': 'href', 'area': 'href', 'link': 'href', 'img': 'src', 'script': 'src',
-    'source': 'src', 'iframe': 'src',
+    'source': 'src', 'iframe': 'src', 'form': 'action',
 }
 
 
 class Page(HTMLParser):
-    def __init__(self, source: str) -> None:
+    def __init__(self, source: str, base: str = '/') -> None:
         super().__init__()
+        self.base = base
         self.anchors = set()
         self.ids = Counter()
         self.label_ids = set()
@@ -47,6 +49,11 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
+        attr = LOCAL_REFERENCES.get(tag)
+        if attr and self.base != '/' and (url := values.get(attr)) and url.startswith('/') and not url.startswith('//'):
+            if not url.startswith(self.base):
+                raise ValueError(f'URL outside deployment base {self.base}: {url}')
+            values[attr] = '/' + url[len(self.base):]
         if tag == 'nav' and values.get('id') == 'VPSidebarNav':
             self._in_sidebar = True
         classes = values.get('class', '').split()
@@ -257,10 +264,14 @@ def main() -> None:
     files = {'/' + p.relative_to(DIST).as_posix(): p for p in DIST.rglob('*') if p.is_file()}
     if not files:
         raise SystemExit('No build output found. Run pnpm build first.')
-    pages = {
-        path: Page(file.read_text(encoding='utf-8'))
-        for path, file in sorted(files.items()) if file.suffix == '.html'
-    }
+    base = os.environ.get('WIKI_BASE') or '/'
+    pages = {}
+    for path, file in sorted(files.items()):
+        if file.suffix == '.html':
+            try:
+                pages[path] = Page(file.read_text(encoding='utf-8'), base)
+            except ValueError as exc:
+                raise SystemExit(f'{path}: {exc}') from exc
     codex = json.loads(DEFAULT_CODEX.read_text(encoding='utf-8'))
     validate_codex(codex, load_registry())
     cutouts = check_pet_cutouts(codex)

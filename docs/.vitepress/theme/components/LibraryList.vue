@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import library from "../../data/library.json";
 import { normalizeLookup, readResultLimit, usePageQuery } from "../query-state";
 
@@ -108,7 +108,7 @@ const CAT_ICON: Record<string, string> = {
     <p class="item-count" role="status">找到 {{ filtered.length }} 篇 · 显示 {{ visible.length }} 篇 / 文库共 {{ entries.length }} 篇</p>
 
     <div ref="cards" class="lib-grid">
-      <a v-for="e in visible" :key="e.slug" :href="`/guide/library/${e.slug}`" class="lib-card" :style="{ borderLeftColor: CAT_COLOR[e.cat] ?? 'var(--vp-c-divider)' }">
+      <a v-for="e in visible" :key="e.slug" :href="withBase(`/guide/library/${e.slug}`)" class="lib-card" :style="{ borderLeftColor: CAT_COLOR[e.cat] ?? 'var(--vp-c-divider)' }">
         <span class="lib-icon" aria-hidden="true" :style="{ borderColor: (CAT_COLOR[e.cat] ?? '#b8860b') + '55', background: (CAT_COLOR[e.cat] ?? '#b8860b') + '14' }">{{ CAT_ICON[e.cat] ?? "汇" }}</span>
         <div class="lib-body">
           <div class="lib-title">{{ e.title }}</div>

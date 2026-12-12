@@ -1,3 +1,7 @@
+<script setup lang="ts">
+import { withBase } from "vitepress";
+</script>
+
 <template>
   <main class="nf">
     <div class="nf-code">404</div>
@@ -7,13 +11,13 @@
       <kbd>Ctrl</kbd>+<kbd>K</kbd>（macOS 为 <kbd>⌘</kbd>+<kbd>K</kbd>）可以直接搜索全站。
     </p>
     <div class="nf-links">
-      <a href="/" class="nf-link">首页</a>
-      <a href="/search/" class="nf-link">搜索资料</a>
-      <a href="/pets/" class="nf-link">宠物图鉴</a>
-      <a href="/guide/" class="nf-link">宝典指南</a>
-      <a href="/items/" class="nf-link">物品大全</a>
-      <a href="/monsters/" class="nf-link">怪物手册</a>
-      <a href="/quests/ascension" class="nf-link">飞升指南</a>
+      <a :href="withBase('/')" class="nf-link">首页</a>
+      <a :href="withBase('/search/')" class="nf-link">搜索资料</a>
+      <a :href="withBase('/pets/')" class="nf-link">宠物图鉴</a>
+      <a :href="withBase('/guide/')" class="nf-link">宝典指南</a>
+      <a :href="withBase('/items/')" class="nf-link">物品大全</a>
+      <a :href="withBase('/monsters/')" class="nf-link">怪物手册</a>
+      <a :href="withBase('/quests/ascension')" class="nf-link">飞升指南</a>
     </div>
   </main>
 </template>

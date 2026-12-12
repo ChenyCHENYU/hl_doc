@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { computed } from "vue";
 import { siteSections, type SiteEntry } from "../../data/site-catalog";
 import library from "../../data/library.json";
@@ -84,7 +85,7 @@ const links = computed(() => {
     <h2>继续查阅</h2>
     <ul>
       <li v-for="link in links" :key="link.link">
-        <a :href="link.link">
+        <a :href="withBase(link.link)">
           <PetArt
             v-if="link.petImage"
             class="reading-thumb"

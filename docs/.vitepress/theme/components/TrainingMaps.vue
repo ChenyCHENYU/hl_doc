@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import CopyField from "./CopyField.vue";
 import { trainingAreas as areas } from "../../data/training-maps";
 </script>
@@ -9,7 +10,7 @@ import { trainingAreas as areas } from "../../data/training-maps";
     <nav class="map-nav" aria-label="本页地图">
       <a v-for="area in areas" :key="area.id" :href="`#${area.id}`">新山{{ area.tier }}</a>
       <a href="#ice-crystal">玉洁桥</a>
-      <a href="/monsters/defence">天关防御表 ↗</a>
+      <a :href="withBase('/monsters/defence')">天关防御表 ↗</a>
     </nav>
 
     <section v-for="area in areas" :key="area.id" class="map-area">
@@ -33,15 +34,15 @@ import { trainingAreas as areas } from "../../data/training-maps";
         <div><dt>出现时段</dt><dd>每天 20:00–21:00，按游戏内时间确认。</dd></div>
         <div><dt>所需材料</dt><dd>先在玉洁桥打到 6 个冰石，再找常枫换冰晶。</dd></div>
       </dl>
-      <a href="/quests/fire#fire-step-10">返回火任务 · 第 10 步 →</a>
+      <a :href="withBase('/quests/fire#fire-step-10')">返回火任务 · 第 10 步 →</a>
     </section>
 
     <aside class="map-source">
       <h2 id="map-sources">资料依据</h2>
       <ul>
-        <li><a href="/guide/library/lib-009">宠物分布与怪物属性旧表</a></li>
-        <li><a href="/guide/library/bd-151">地图名称与编号对照</a></li>
-        <li><a href="/guide/library/bd-003">玩家练级路线及配装条件</a></li>
+        <li><a :href="withBase('/guide/library/lib-009')">宠物分布与怪物属性旧表</a></li>
+        <li><a :href="withBase('/guide/library/bd-151')">地图名称与编号对照</a></li>
+        <li><a :href="withBase('/guide/library/bd-003')">玩家练级路线及配装条件</a></li>
       </ul>
       <p>参考防御为旧资料及本地玩家记录对照。缺少区服或完整配装的数据用作试打线索。</p>
     </aside>

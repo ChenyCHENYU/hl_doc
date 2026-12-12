@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { nextTick, ref, shallowRef } from "vue";
 import { EVO_ELEMENTS } from "../evolution";
 import { assetUrl } from "../assets";
@@ -62,13 +63,13 @@ function elementLabel(element: string) {
         </div>
         <figure class="portal-art">
           <img :src="heroArt" width="1024" height="768" alt="《幻灵游侠》官方壁纸，三位游侠在蓝绿色星光中亮相" fetchpriority="high" />
-          <figcaption><a href="/resources/#resource-gallery">浏览画廊 <span aria-hidden="true">→</span></a><a href="https://hl.99.com/download/wallpaper.shtml" target="_blank" rel="noopener noreferrer">官方壁纸出处 <span aria-hidden="true">↗</span></a></figcaption>
+          <figcaption><a :href="withBase('/resources/#resource-gallery')">浏览画廊 <span aria-hidden="true">→</span></a><a href="https://hl.99.com/download/wallpaper.shtml" target="_blank" rel="noopener noreferrer">官方壁纸出处 <span aria-hidden="true">↗</span></a></figcaption>
         </figure>
       </section>
 
       <dl class="portal-stats" aria-label="站内资料数量">
         <div v-for="stat in data.stats" :key="stat.name">
-          <dt><a :href="stat.url">{{ stat.name }}</a></dt>
+          <dt><a :href="withBase(stat.url)">{{ stat.name }}</a></dt>
           <dd>{{ stat.count }}</dd>
         </div>
       </dl>
@@ -76,10 +77,10 @@ function elementLabel(element: string) {
       <section class="portal-section" aria-labelledby="route-title">
         <div class="portal-heading">
           <h2 id="route-title">常用玩法</h2>
-          <a href="/quests/">全部任务攻略 <span aria-hidden="true">↗</span></a>
+          <a :href="withBase('/quests/')">全部任务攻略 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="route-grid">
-          <a v-for="r in routes" :key="r.url" class="route-card" :data-tone="r.tone" :href="r.url">
+          <a v-for="r in routes" :key="r.url" class="route-card" :data-tone="r.tone" :href="withBase(r.url)">
             <span class="route-glyph" aria-hidden="true">{{ r.glyph }}</span>
             <span class="route-copy"><strong>{{ r.title }}</strong><span>{{ r.text }}</span></span>
             <span class="route-arrow" aria-hidden="true">↗</span>
@@ -90,14 +91,14 @@ function elementLabel(element: string) {
       <section class="portal-section" aria-labelledby="catalog-title">
         <div class="portal-heading">
           <h2 id="catalog-title">资料索引</h2>
-          <a href="/guide/catalog">全部栏目 <span aria-hidden="true">↗</span></a>
+          <a :href="withBase('/guide/catalog')">全部栏目 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="collection-grid">
           <section v-for="section in collections" :key="section.key" class="collection">
             <h3>{{ section.title }}</h3>
             <ul>
               <li v-for="entry in section.entries" :key="entry.link">
-                <a :href="entry.link">
+                <a :href="withBase(entry.link)">
                   <span><strong>{{ entry.title }}</strong><small>{{ entry.description }}</small></span>
                   <span class="collection-arrow" aria-hidden="true">↗</span>
                 </a>
@@ -110,13 +111,13 @@ function elementLabel(element: string) {
       <section class="portal-section portal-pet-section" aria-labelledby="pet-title">
         <div class="portal-heading">
           <h2 id="pet-title">经典宠物</h2>
-          <a href="/pets/">全部 {{ data.stats[0].count }} 只宠物 <span aria-hidden="true">↗</span></a>
+          <a :href="withBase('/pets/')">全部 {{ data.stats[0].count }} 只宠物 <span aria-hidden="true">↗</span></a>
         </div>
         <ul class="portal-pets">
           <li v-for="pet in data.pets" :key="pet.id">
             <a
               class="vp-raw"
-              :href="`/pets/?pet=${pet.id}`"
+              :href="withBase(`/pets/?pet=${pet.id}`)"
               aria-haspopup="dialog"
               @click="openPetPreview($event, pet.id, featuredIds)"
             >
@@ -131,14 +132,14 @@ function elementLabel(element: string) {
       <section class="portal-section portal-evolution" aria-labelledby="evolution-title">
         <div class="portal-heading">
           <h2 id="evolution-title">五行进化系谱</h2>
-          <a href="/pets/evolutions">浏览全部 {{ data.evolutionCount }} 条系谱 <span aria-hidden="true">↗</span></a>
+          <a :href="withBase('/pets/evolutions')">浏览全部 {{ data.evolutionCount }} 条系谱 <span aria-hidden="true">↗</span></a>
         </div>
         <EvolutionShowcase @preview="openPetPreview" />
       </section>
 
       <footer class="portal-credit">
         <p>非官方玩家资料站 · 内容整理自游戏客户端、玩家资料表格及<a href="https://hl.99.com/guide/" target="_blank" rel="noopener noreferrer">官方指南</a>。游戏原始素材版权归网龙、天晴数码。</p>
-        <a href="/about/">资料来源与勘误</a>
+        <a :href="withBase('/about/')">资料来源与勘误</a>
       </footer>
     </div>
     <component :is="quickViewComponent" v-if="quickViewComponent" ref="quickView" :pet-ids="previewIds" />

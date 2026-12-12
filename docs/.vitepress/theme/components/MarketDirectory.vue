@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { usePageQuery } from "../query-state";
 import { listings, merchants, type MarketListing } from "../../data/market";
 import ContactDetails from "./ContactDetails.vue";
@@ -103,7 +103,7 @@ usePageQuery(useRouter(), [section, selectedId, keyword, server, kind], {
         <p class="market-ask"><strong>{{ item.ask }}</strong> <small>卖家报价</small></p>
         <p class="market-meta">{{ byId.get(item.merchantId)?.nickname }} <time :datetime="item.updatedOn">{{ item.updatedOn }}</time></p>
         <div class="market-actions">
-          <a v-if="item.petId" :href="`/pets/?pet=${item.petId}`">查看宠物图鉴 ›</a>
+          <a v-if="item.petId" :href="withBase(`/pets/?pet=${item.petId}`)">查看宠物图鉴 ›</a>
           <button type="button" @click="selectMerchant(item.merchantId)">查看商人 ›</button>
         </div>
       </article>
@@ -125,7 +125,7 @@ usePageQuery(useRouter(), [section, selectedId, keyword, server, kind], {
       <template v-if="section === 'listings' && !publishedListings.length">
         <strong>暂无已发布的寄售</strong>
         <p>准备上架宠物、装备或材料，可先查看提交所需资料。</p>
-        <a href="/pets/">先浏览宠物图鉴 ›</a>
+        <a :href="withBase('/pets/')">先浏览宠物图鉴 ›</a>
       </template>
       <template v-else-if="section === 'merchants' && !merchants.length">
         <strong>暂无已公开的商人档案</strong>

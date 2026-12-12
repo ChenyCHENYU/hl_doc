@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { getQuestReturn } from "../../data/quest-references";
 
 const router = useRouter();
@@ -11,7 +11,7 @@ const destination = computed(() => mounted.value ? getQuestReturn(router.route.q
 
 <template>
   <p v-if="destination" class="quest-return">
-    <a :href="destination.href"><span aria-hidden="true">←</span> {{ destination.label }}</a>
+    <a :href="withBase(destination.href)"><span aria-hidden="true">←</span> {{ destination.label }}</a>
   </p>
 </template>
 

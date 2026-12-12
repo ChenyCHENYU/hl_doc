@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import {
   highlights, indexEntry, matchSearch, searchExcerpt, searchGroups, selectDirectSearchMatch,
   type SearchEntry, type SearchGroup,
@@ -195,7 +195,7 @@ function openLink(event: MouseEvent, url: string) {
   if (!props.compact || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   emit("navigate");
-  void router.go(url);
+  void router.go(withBase(url));
 }
 
 async function submitSearch() {
@@ -204,7 +204,7 @@ async function submitSearch() {
     submitting.value = true;
     emit("navigate");
     try {
-      await router.go(direct.value?.url ?? resultsUrl.value);
+      await router.go(withBase(direct.value?.url ?? resultsUrl.value));
     } finally {
       submitting.value = false;
     }
@@ -233,7 +233,7 @@ async function showMore() {
 
 <template>
   <div ref="searchRoot" class="field-ui ps-search" :class="{ 'ps-compact': compact, 'ps-home': home }" @keydown.esc="dismissResults">
-    <form class="field-search ps-input" action="/search/" role="search" @submit.prevent="submitSearch">
+    <form class="field-search ps-input" :action="withBase('/search/')" role="search" @submit.prevent="submitSearch">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.8" />
         <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
@@ -291,13 +291,13 @@ async function showMore() {
       <div v-if="isPartial && query && !isLoading" class="ps-recovery">
         <button class="ps-more ps-retry" type="button" @click="loadIndexes(true)">重试加载</button>
         <a v-if="isFull" class="vp-raw" :href="reloadUrl">重新打开搜索页</a>
-        <a v-else :class="{ 'vp-raw': compact }" :href="resultsUrl" @click="openLink($event, resultsUrl)">在完整搜索中重试</a>
+        <a v-else :class="{ 'vp-raw': compact }" :href="withBase(resultsUrl)" @click="openLink($event, resultsUrl)">在完整搜索中重试</a>
       </div>
 
       <ol v-if="shown.length" ref="results" class="ps-results" aria-label="搜索结果" @keydown.down="focusResult($event, 1)" @keydown.up="focusResult($event, -1)">
         <li v-for="(item, position) in shown" :key="item.url" :class="{ 'ps-direct': item === direct }">
           <span v-if="position === 1 && direct" class="ps-related-label">其他相关资料</span>
-          <a :href="item.url" :class="{ 'vp-raw': compact }" @click="openLink($event, item.url)">
+          <a :href="withBase(item.url)" :class="{ 'vp-raw': compact }" @click="openLink($event, item.url)">
             <div class="ps-result-body">
               <div class="ps-result-meta">
                 <span class="ps-kind" :data-group="item.group">{{ item.group }}</span>
@@ -322,7 +322,7 @@ async function showMore() {
         <button v-else-if="isFull" class="ps-more" type="button" @click="clearQuery">清空搜索</button>
       </div>
 
-      <a v-if="!isFull && !(isPartial && !isLoading)" class="ps-all" :class="{ 'vp-raw': compact }" :href="resultsUrl" @click="openLink($event, resultsUrl)">{{ query ? "查看完整结果" : "打开完整搜索" }} <span aria-hidden="true">→</span></a>
+      <a v-if="!isFull && !(isPartial && !isLoading)" class="ps-all" :class="{ 'vp-raw': compact }" :href="withBase(resultsUrl)" @click="openLink($event, resultsUrl)">{{ query ? "查看完整结果" : "打开完整搜索" }} <span aria-hidden="true">→</span></a>
       <button v-else-if="matches.length > shown.length && limit < MAX_SHARED_LIMIT" class="ps-more" type="button" @click="showMore">显示更多结果（还有 {{ matches.length - shown.length }} 条）</button>
       <p v-else-if="matches.length > shown.length" class="ps-state">已显示前 {{ MAX_SHARED_LIMIT }} 条。可以按资料类型缩小范围。</p>
     </div>

@@ -76,10 +76,12 @@ const articleLink = (article?: (typeof library)[number]) => article
   ? { text: article.title, link: `/guide/library/${article.slug}` }
   : false;
 const productionDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+const base = process.env.WIKI_BASE || "/";
 const deployUrl = process.env.DEPLOY_URL?.trim() ||
   (productionDomain ? `https://${productionDomain}` : undefined);
 
 export default defineConfig({
+  base,
   transformHtml(html, id) {
     if (basename(id) !== "404.html") return;
     // VitePress leaves the app root empty on the generated error page.
@@ -87,7 +89,7 @@ export default defineConfig({
     <main class="wiki-static-not-found">
       <h1>找不到这个页面</h1>
       <p>可以返回首页，或到搜索页查找资料。</p>
-      <nav aria-label="继续浏览"><a href="/">返回首页</a><a href="/search/">搜索资料</a></nav>
+      <nav aria-label="继续浏览"><a href="${base}">返回首页</a><a href="${base}search/">搜索资料</a></nav>
     </main>`);
   },
   transformPageData(pageData) {
@@ -126,7 +128,7 @@ export default defineConfig({
   lang: "zh-CN",
   appearance: "force-dark",
   head: [
-    ["link", { rel: "icon", href: "/favicon.ico" }],
+    ["link", { rel: "icon", href: `${base}favicon.ico` }],
     ["meta", { name: "theme-color", content: "#171a17" }],
     ["meta", { name: "color-scheme", content: "dark" }],
     ["meta", { property: "og:site_name", content: "幻灵宝典" }],

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { usePageQuery } from "../query-state";
 import { assetUrl } from "../assets";
 import catalog from "../../data/resource-catalog.json";
@@ -119,8 +119,8 @@ function src(item: GalleryItem): string {
       <a href="#resource-index">查看资料编目</a>
       <a href="#resource-gallery">查看壁纸画廊</a>
       <a v-if="skinSamples.length" href="#skin-samples">查看客户端皮肤</a>
-      <a href="/guide/archive-index">资料源索引</a>
-      <a href="/guide/catalog">全部栏目</a>
+      <a :href="withBase('/guide/archive-index')">资料源索引</a>
+      <a :href="withBase('/guide/catalog')">全部栏目</a>
     </nav>
 
     <h2 id="resource-index" class="gal-title">资料编目</h2>
@@ -152,7 +152,7 @@ function src(item: GalleryItem): string {
       </thead>
       <tbody>
         <tr v-for="e in filtered" :id="resourceAnchor(e.name)" :key="e.name">
-          <td class="pp-name"><a v-if="destinations[e.name]" :href="destinations[e.name]">{{ e.name }}</a><template v-else>{{ e.name }}</template></td>
+          <td class="pp-name"><a v-if="destinations[e.name]" :href="withBase(destinations[e.name])">{{ e.name }}</a><template v-else>{{ e.name }}</template></td>
           <td class="pp-sys">{{ e.type }}</td>
           <td>
             <span class="res-tag" :class="'st-' + e.status">{{ e.status }}</span>

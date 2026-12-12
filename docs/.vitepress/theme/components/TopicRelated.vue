@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useRoute } from "vitepress";
+import { useRoute, withBase } from "vitepress";
 import library from "../../data/library.json";
 
 interface LibEntry {
@@ -65,14 +65,14 @@ const relatedLib = computed(() => {
 
 const pagePath = (path: string) => path.replace(/\.html$/, "").replace(/\/$/, "");
 const all = computed(() => [...(STATIC[props.cat] ?? []), ...relatedLib.value]
-  .filter(entry => pagePath(entry.href) !== pagePath(route.path)));
+  .filter(entry => pagePath(withBase(entry.href)) !== pagePath(route.path)));
 </script>
 
 <template>
   <div v-if="all.length" class="tr-wrap">
     <div class="tr-title">相关内容</div>
     <div class="tr-grid">
-      <a v-for="r in all" :key="r.href + r.label" :href="r.href" class="tr-link">
+      <a v-for="r in all" :key="r.href + r.label" :href="withBase(r.href)" class="tr-link">
         <span>{{ r.label }}</span>
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <path d="M5 12h14M12 5l7 7-7 7" />

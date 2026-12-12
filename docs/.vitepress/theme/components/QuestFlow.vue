@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { computed, ref } from "vue";
 import flowsData from "../../data/quest-flows.json";
 import codex from "../../data/pet-codex.json";
@@ -103,7 +104,7 @@ const pets = computed(() => petIds.value.flatMap(id => petById.get(id) ?? []));
       <ul class="qf-prep">
         <li v-for="item in preparation" :key="item.title" class="qf-prep-card">
           <h3 class="qf-prep-term">
-            <a v-if="item.pet" :href="petHref(item.pet, 'water-materials')" class="vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, item.pet)">
+            <a v-if="item.pet" :href="withBase(petHref(item.pet, 'water-materials'))" class="vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, item.pet)">
               <PetArt size="inline" :image="petById.get(item.pet)?.image" :color="EL.water.color" :glyph="EL.water.label" />
               {{ item.title }}
             </a>
@@ -135,7 +136,7 @@ const pets = computed(() => petIds.value.flatMap(id => petById.get(id) ?? []));
               <h4>{{ step.title }}</h4>
               <p v-for="(paragraph, line) in step.paragraphs" :key="line" class="qf-step-text">
                 <template v-for="(part, i) in paragraph" :key="i">
-                  <a v-if="part.pet" :href="petHref(part.pet.id, `${props.flow}-step-${step.n}`)" aria-haspopup="dialog" class="qf-chip vp-raw" @click="quickView?.openFromLink($event, part.pet.id)">
+                  <a v-if="part.pet" :href="withBase(petHref(part.pet.id, `${props.flow}-step-${step.n}`))" aria-haspopup="dialog" class="qf-chip vp-raw" @click="quickView?.openFromLink($event, part.pet.id)">
                     <PetArt size="inline" :image="part.pet.image" :color="EL[part.pet.element]?.color" :glyph="EL[part.pet.element]?.label" />{{ part.text }}
                   </a>
                   <template v-else>{{ part.text }}</template>
@@ -147,7 +148,7 @@ const pets = computed(() => petIds.value.flatMap(id => petById.get(id) ?? []));
                   {{ waterSourceNotes[step.n] }} <a href="https://hl.99.com/guide/task/55.shtml" target="_blank" rel="noopener noreferrer">官方旧攻略</a>
                 </p>
                 <a v-if="step.n === 13" class="qf-step-link" href="#water-materials">查看配料和飞镖坐标 ↑</a>
-                <a v-if="waterMapLinks[step.n]" class="qf-step-link" :href="waterMapLinks[step.n].href">{{ waterMapLinks[step.n].label }} →</a>
+                <a v-if="waterMapLinks[step.n]" class="qf-step-link" :href="withBase(waterMapLinks[step.n].href)">{{ waterMapLinks[step.n].label }} →</a>
               </template>
             </div>
           </li>
@@ -161,12 +162,12 @@ const pets = computed(() => petIds.value.flatMap(id => petById.get(id) ?? []));
         <li><strong>霸王令</strong>去空灵园（31,87）找敖雪兽霸气，依次找石老头、乌云盖天取回聚水珠，再交给霸气换碧水令。</li>
         <li><strong>奇云令</strong>去空灵园找幻云兽瑶奇。此分支在旧攻略中记为彩虹仙子进化路线；需要碧水令时，先核对霸王令分支。</li>
       </ul>
-      <p><a href="/guide/library/bd-314">水任务后续原文</a> · <a href="https://hl.99.com/guide/task/55.shtml">官方旧攻略</a> · <a href="/quests/ascension#asc-stage-turn5">返回五转条件</a></p>
+      <p><a :href="withBase('/guide/library/bd-314')">水任务后续原文</a> · <a href="https://hl.99.com/guide/task/55.shtml">官方旧攻略</a> · <a :href="withBase('/quests/ascension#asc-stage-turn5')">返回五转条件</a></p>
     </section>
     <section v-if="pets.length" class="qf-sec" aria-labelledby="water-pets">
       <h2 id="water-pets" class="qf-title">任务宠物</h2>
       <div class="qf-pets">
-        <a v-for="pet in pets" :key="pet.id" :href="`/pets/${pet.id}`" class="qf-pet vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, pet.id)">
+        <a v-for="pet in pets" :key="pet.id" :href="withBase(`/pets/${pet.id}`)" class="qf-pet vp-raw" aria-haspopup="dialog" @click="quickView?.openFromLink($event, pet.id)">
           <PetArt size="inline" :image="pet.image" :color="EL[pet.element]?.color" :glyph="EL[pet.element]?.label" />
           {{ pet.name }}
         </a>

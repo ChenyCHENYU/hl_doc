@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { helpCategories } from "../../data/helpToc";
 import cardsData from "../../data/help-cards.json";
 import helpSidebar from "../../data/help-sidebar.json";
@@ -55,7 +56,7 @@ function topicLink(source: string, title: string, cat: string): string {
       <a
         v-for="t in cat.topics"
         :key="t.title + t.source"
-        :href="topicLink(t.source, t.title, cat.title)"
+        :href="withBase(topicLink(t.source, t.title, cat.title))"
         class="gc-topic"
         :title="'来源：游戏内宝典 ' + t.source"
       >
@@ -74,7 +75,7 @@ function topicLink(source: string, title: string, cat: string): string {
           {{ group.title }} <span class="gc-count">{{ group.topics.length }} 篇</span>
         </h3>
         <ul class="gc-links">
-          <li v-for="topic in group.topics" :key="topic.link"><a :href="topic.link">{{ topic.text }}</a></li>
+          <li v-for="topic in group.topics" :key="topic.link"><a :href="withBase(topic.link)">{{ topic.text }}</a></li>
         </ul>
       </div>
     </template>

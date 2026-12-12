@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
 import flows from "../../data/quest-flows.json";
 import { fireMaterialSteps, fireStagePets, fireStages } from "../../data/fire-checklist";
@@ -313,14 +314,14 @@ function refreshProgress(event: StorageEvent) {
                 </li>
               </ul>
               <p v-if="step.risk" class="fire-risk">
-                {{ step.risk }} <a v-if="step.n === 13 || step.n === 18" href="/guide/library/bd-315">完整旧攻略</a>
+                {{ step.risk }} <a v-if="step.n === 13 || step.n === 18" :href="withBase('/guide/library/bd-315')">完整旧攻略</a>
               </p>
               <p class="step-reward"><b>本步拿到</b> 火行令 {{ step.n }}<span v-if="step.result && step.n !== 19"> · {{ step.result }}</span></p>
               <div v-if="step.n === 10 || fireStagePets[step.n]" class="fire-links" aria-label="本步相关资料">
-                <a v-if="step.n === 10" :href="referenceAt('/maps/#ice-crystal', {}, step.n)">玉洁桥坐标与出现时段</a>
-                <a v-if="step.n === 10" :href="referenceAt('/maps/atlas', { tab: 'npc', map: '300039', q: '常枫' }, step.n)">常枫的地图档案</a>
-                <a v-if="step.n === 14" :href="referenceAt('/maps/atlas', { tab: 'npc', map: '500008', q: '小叮咚' }, step.n)">紫阳门的小叮咚</a>
-                <a v-for="pet in fireStagePets[step.n] ?? []" :key="pet.id" :href="referenceAt(`/pets/${pet.id}`, {}, step.n)" class="vp-raw" aria-haspopup="dialog" @click="petPreview?.openFromLink($event, pet.id)">{{ pet.name }}图鉴</a>
+                <a v-if="step.n === 10" :href="withBase(referenceAt('/maps/#ice-crystal', {}, step.n))">玉洁桥坐标与出现时段</a>
+                <a v-if="step.n === 10" :href="withBase(referenceAt('/maps/atlas', { tab: 'npc', map: '300039', q: '常枫' }, step.n))">常枫的地图档案</a>
+                <a v-if="step.n === 14" :href="withBase(referenceAt('/maps/atlas', { tab: 'npc', map: '500008', q: '小叮咚' }, step.n))">紫阳门的小叮咚</a>
+                <a v-for="pet in fireStagePets[step.n] ?? []" :key="pet.id" :href="withBase(referenceAt(`/pets/${pet.id}`, {}, step.n))" class="vp-raw" aria-haspopup="dialog" @click="petPreview?.openFromLink($event, pet.id)">{{ pet.name }}图鉴</a>
               </div>
               <details v-if="materialByStep.has(step.n)" class="step-source">
                 <summary>查材料 · {{ materialByStep.get(step.n)?.term }}</summary>
@@ -346,7 +347,7 @@ function refreshProgress(event: StorageEvent) {
         <li><strong>魅影</strong>在守侯洞窟（29,52）。旧攻略记载，需登记至少 18 只火系宠物，完成送信和白玉扇支线，最后带 800 级以上、忠诚 100 的幻变天狼出征。</li>
         <li><strong>碧云</strong>在百草池（29,17）。跟进沙城水源支线，交回胡老头的感谢信，可取得风火令和九阳丹。</li>
       </ul>
-      <p><a href="/guide/library/bd-315">火任务后续原文</a> · <a href="https://hl.99.com/guide/task/45.shtml">官方旧攻略</a> · <a href="/quests/ascension#asc-stage-turn5">返回五转条件</a></p>
+      <p><a :href="withBase('/guide/library/bd-315')">火任务后续原文</a> · <a href="https://hl.99.com/guide/task/45.shtml">官方旧攻略</a> · <a :href="withBase('/quests/ascension#asc-stage-turn5')">返回五转条件</a></p>
     </section>
     <PetQuickView ref="petPreview" :pet-ids="firePetIds" />
   </div>

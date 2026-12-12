@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DefaultTheme from "vitepress/theme";
-import { useData, useRouter } from "vitepress";
+import { useData, useRouter, withBase } from "vitepress";
 import { computed, onMounted, ref } from "vue";
 import LibrarySidebar from "./components/LibrarySidebar.vue";
 import ReadingProgress from "./components/ReadingProgress.vue";
@@ -17,7 +17,7 @@ const router = useRouter();
 const { frontmatter, page } = useData();
 const mounted = ref(false);
 onMounted(() => { mounted.value = true; });
-const routePath = computed(() => router.route.path.replace(/\.html$/, "").replace(/\/$/, "") || "/");
+const routePath = computed(() => "/" + page.value.relativePath.replace(/(^|\/)index\.md$/, "").replace(/\.md$/, ""));
 const discussionRoutes = /^\/(guide\/(library\/(lib|bd)-[^/]+|topics\/[^/]+|cards\/[^/]+|titles|wugong)|quests\/[^/]+|advanced\/(manxing-[^/]+|charts|tips)|museum|pets\/\d+)$/;
 const showComments = computed(() => routePath.value !== "/community/guestbook" &&
   (frontmatter.value.comments ?? discussionRoutes.test(routePath.value)));
@@ -51,14 +51,14 @@ const readingPage = computed(() =>
       </template>
       <template #doc-before>
         <nav v-if="routePath !== '/'" class="wiki-breadcrumb" aria-label="页面位置">
-          <a href="/">首页</a>
+          <a :href="withBase('/')">首页</a>
           <template v-if="sectionHome && routePath !== sectionHome.link.replace(/\/$/, '')">
             <span aria-hidden="true">/</span>
-            <a :href="sectionHome.link">{{ sectionHome.title }}</a>
+            <a :href="withBase(sectionHome.link)">{{ sectionHome.title }}</a>
           </template>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{{ page.title }}</span>
-          <a v-if="reportHref" class="wiki-report" :href="reportHref">反馈资料错误</a>
+          <a v-if="reportHref" class="wiki-report" :href="withBase(reportHref)">反馈资料错误</a>
         </nav>
         <QuestReturn v-if="routePath !== '/'" />
       </template>

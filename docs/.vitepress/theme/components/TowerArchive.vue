@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import TowerRecords from "./TowerRecords.vue";
 import archive from "../../data/tower-2016.json";
 import { usePageQuery } from "../query-state";
@@ -50,7 +50,7 @@ usePageQuery(useRouter(), [query, mode], {
     </div>
     <TowerRecords :rows="rows" :columns="[['level', '等级'], ['element', '五行'], ...columns[mode]]" :filter="lookup" :caption="mode === 'defence' ? '2016 防御参考' : '2016 实测伤害'" />
     <p v-if="!rows.length" role="status">2016 原表没有匹配记录。
-      <a v-if="/^\d+$/.test(lookup) && +lookup >= 79 && +lookup <= 100" :href="`/monsters/?view=roster&floor=${lookup}#百层天关`">查看第 {{ lookup }} 关的守关阵容 →</a>
+      <a v-if="/^\d+$/.test(lookup) && +lookup >= 79 && +lookup <= 100" :href="withBase(`/monsters/?view=roster&floor=${lookup}#百层天关`)">查看第 {{ lookup }} 关的守关阵容 →</a>
     </p>
   </div>
 </template>

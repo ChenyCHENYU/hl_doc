@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
-import { useRouter } from "vitepress";
+import { useRouter, withBase } from "vitepress";
 import { data as rows } from "../../data/pet-attributes.data";
 import { EVO_ELEMENTS } from "../evolution";
 import { usePageQuery, normalizeLookup, readResultLimit } from "../query-state";
@@ -58,7 +58,7 @@ async function more() {
     <div ref="list" class="records">
       <article v-for="row in visible" :key="row.element + row.name" tabindex="-1">
         <header>
-          <a v-if="row.pet" class="record-pet vp-raw" :aria-label="row.name === row.pet.name ? `查看${row.name}档案` : `${row.name}，查看${row.pet.name}档案`" :href="`/pets/${row.pet.id}`" aria-haspopup="dialog"
+          <a v-if="row.pet" class="record-pet vp-raw" :aria-label="row.name === row.pet.name ? `查看${row.name}档案` : `${row.name}，查看${row.pet.name}档案`" :href="withBase(`/pets/${row.pet.id}`)" aria-haspopup="dialog"
             @click="preview?.openFromLink($event, row.pet.id)">
             <PetArt v-if="row.pet.artKey" class="record-art" size="thumbnail" :image="{ ossKey: row.pet.artKey }"
               :glyph="EVO_ELEMENTS[row.element]?.label" :color="EVO_ELEMENTS[row.element]?.color" />

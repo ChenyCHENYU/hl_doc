@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { computed, ref } from "vue";
 import { data } from "../home/catalog.data";
 import { EVO_ELEMENTS } from "../evolution";
@@ -34,7 +35,7 @@ const rules = [
 
     <ol :aria-label="`${EVO_ELEMENTS[active.element].label}系进化顺序`" class="lineage">
       <li v-for="(pet, i) in active.chain" :key="pet.id">
-        <a :href="`/pets/?pet=${pet.id}`" class="lineage-pet vp-raw" aria-haspopup="dialog" @click="emit('preview', $event, pet.id, orderedIds)">
+        <a :href="withBase(`/pets/?pet=${pet.id}`)" class="lineage-pet vp-raw" aria-haspopup="dialog" @click="emit('preview', $event, pet.id, orderedIds)">
           <PetArt class="lineage-art" size="thumbnail" :image="pet.image" :color="EVO_ELEMENTS[pet.element]?.color" :glyph="EVO_ELEMENTS[pet.element]?.label" />
           <strong>{{ pet.name }}</strong>
           <small>{{ i === 0 ? "起点" : (i === active.chain.length - 1 ? "链尾" : `进化 ${i}`) }}</small>
@@ -51,9 +52,9 @@ const rules = [
     </dl>
 
     <div class="lineage-links" aria-label="进化资料">
-      <a href="/guide/library/lib-011">进化幻化全攻略</a>
-      <a href="/guide/library/lib-012">五转飞养宠与宠物技能</a>
-      <a href="/advanced/charts">2026 宠物进化表</a>
+      <a :href="withBase('/guide/library/lib-011')">进化幻化全攻略</a>
+      <a :href="withBase('/guide/library/lib-012')">五转飞养宠与宠物技能</a>
+      <a :href="withBase('/advanced/charts')">2026 宠物进化表</a>
     </div>
   </div>
 </template>

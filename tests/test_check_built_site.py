@@ -14,6 +14,12 @@ spec.loader.exec_module(audit)
 
 
 class SiteAuditTests(unittest.TestCase):
+    def test_project_site_keeps_navigation_and_search_inside_its_base(self):
+        page = audit.Page('<a href="/hl_doc/pets/118?q=x#life">宠物</a><form action="/hl_doc/search/"></form>', '/hl_doc/')
+        self.assertEqual(page.references, {'/pets/118?q=x#life', '/search/'})
+        with self.assertRaisesRegex(ValueError, 'outside deployment base'):
+            audit.Page('<a href="/pets/">图鉴</a>', '/hl_doc/')
+
     def test_page_structure_requires_unique_heading_ids_and_resolvable_labels(self):
         def check(markup):
             return audit.check_page_structure({'/resources/index.html': audit.Page(markup)})

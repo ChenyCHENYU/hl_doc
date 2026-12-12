@@ -4,6 +4,7 @@ description: 幻灵宝典的资料来源、贡献者、版本说明与勘误渠�
 ---
 
 <script setup>
+import { withBase } from "vitepress";
 import { data } from "../.vitepress/theme/home/catalog.data";
 </script>
 
@@ -12,7 +13,7 @@ import { data } from "../.vitepress/theme/home/catalog.data";
 幻灵宝典收录《幻灵游侠》2.5 的游戏内帮助、玩家宝典、攻略原文和结构化数据。资料有版本差异时，页面会标注来源，方便按区服和版本核对。
 
 <div class="dash-cards">
-  <a v-for="stat in data.stats" :key="stat.name" :href="stat.url" class="dash-card">
+  <a v-for="stat in data.stats" :key="stat.name" :href="withBase(stat.url)" class="dash-card">
     <b>{{ stat.count }}</b><span>{{ stat.name }}</span>
   </a>
 </div>

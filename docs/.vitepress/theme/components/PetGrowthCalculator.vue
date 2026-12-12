@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withBase } from "vitepress";
 import { computed, nextTick, reactive, ref, useId } from "vue";
 import { calculateManualGrowth, formatGrowthValue, type GrowthField, type ManualGrowthResult } from "../pet-growth";
 
@@ -42,7 +43,7 @@ function reset() {
     <header>
       <span class="growth-source-tag">历史公式 · 手工对照</span>
       <h3 :id="`${uid}-title`">用攻、防、敏读数计算平均成长</h3>
-      <p>按<a href="/advanced/manxing-jianyu#成长计算">剑雨原稿「成长计算」</a>计算。
+      <p>按<a :href="withBase('/advanced/manxing-jianyu#成长计算')">剑雨原稿「成长计算」</a>计算。
         请手工填写初始与当前使用同一口径、尚未爆属性的三围；结果用于数值对照，当前客户端适用性需自行核对。</p>
     </header>
 
@@ -91,7 +92,7 @@ function reset() {
       <summary>查看公式与适用口径</summary>
       <p><code>平均成长 = (当前攻击 + 当前防御 + 当前敏捷 − 初始三围合计) ÷ (当前等级 − 1)</code></p>
       <p>原稿采用初始三围合计 10。改填实测初始值时，请保持与当前读数的口径一致；生命值不计入三围。本工具仅处理未爆属性的直接读数，不进行爆属性补值、带章换算或升级收益预测。</p>
-      <p>来源：<a href="/advanced/manxing-jianyu#成长计算">《满属性理论基础：剑雨》· 成长计算</a>。
+      <p>来源：<a :href="withBase('/advanced/manxing-jianyu#成长计算')">《满属性理论基础：剑雨》· 成长计算</a>。
         原稿提示实测与应用可能存在偏差，此处保留为历史资料的手工算术对照。</p>
     </details>
   </section>
