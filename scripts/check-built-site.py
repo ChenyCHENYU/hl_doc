@@ -36,6 +36,7 @@ class Page(HTMLParser):
         self.references = set()
         self.first_heading = []
         self.sidebar_links = []
+        self.pager = {}
         self.sidebar_current = []
         self.sidebar_active = 0
         self._in_sidebar = False
@@ -48,9 +49,13 @@ class Page(HTMLParser):
         values = dict(attrs)
         if tag == 'nav' and values.get('id') == 'VPSidebarNav':
             self._in_sidebar = True
+        classes = values.get('class', '').split()
+        if tag == 'a' and 'pager-link' in classes:
+            for direction in ('prev', 'next'):
+                if direction in classes:
+                    self.pager[direction] = values.get('href', '')
         if self._in_sidebar:
-            classes = values.get('class', '').split()
-            if all(name in classes for name in ('VPSidebarItem', 'is-link', 'is-active')):
+            if 'is-active' in classes and ({'VPSidebarItem', 'is-link'} <= set(classes) or 'library-entry' in classes):
                 self.sidebar_active += 1
             if tag == 'a' and values.get('href'):
                 self.sidebar_links.append(values['href'])
@@ -153,6 +158,31 @@ def check_sidebar(pages, files):
     return errors
 
 
+def check_library_navigation(pages, files, entries):
+    groups = {}
+    for entry in entries:
+        groups.setdefault(entry['cat'], []).append(f"/guide/library/{entry['slug']}.html")
+    errors = []
+    for paths in groups.values():
+        for i, path in enumerate(paths):
+            page = pages.get(path)
+            if not page:
+                errors.append(f'Missing library article {path}')
+                continue
+            if len(page.sidebar_current) != 1:
+                errors.append(f'{path}: expected one current article in the sidebar')
+            expected = {}
+            if i > 0:
+                expected['prev'] = paths[i - 1]
+            if i + 1 < len(paths):
+                expected['next'] = paths[i + 1]
+            actual = {key: (resolve_reference(path, href, files) or ('',))[0]
+                      for key, href in page.pager.items()}
+            if actual != expected:
+                errors.append(f'{path}: expected adjacent articles {expected}, found {actual}')
+    return errors
+
+
 def check_expected_pages(pages, docs, codex):
     errors = []
     expected = {'/404.html'}
@@ -237,6 +267,8 @@ def main() -> None:
     page_errors = check_expected_pages(pages, DOCS, codex)
     page_errors.extend(check_page_structure(pages))
     page_errors.extend(check_sidebar(pages, files))
+    entries = json.loads((DOCS / '.vitepress/data/library.json').read_text('utf-8'))
+    page_errors.extend(check_library_navigation(pages, files, entries))
     checked, broken = check_references(pages, files)
     if page_errors or broken:
         errors = [*page_errors, *sorted(broken)]

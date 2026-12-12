@@ -3,7 +3,7 @@
 1. 云狐/AD 满属性 docx -> docs/advanced/manxing-*.md（含图位标记）
 2. 剑雨理论 .doc -> textutil 转 txt 再转 md
 3. 小技巧 txt(GBK) -> docs/advanced/tips.md
-4. 玩法图表 jpg 归档到 assets/hl/charts/ + 生成 charts.md
+4. 归档玩法原图；charts.md 的说明和锚点由编辑维护
 """
 
 import re
@@ -196,16 +196,10 @@ charts = [
     (RES_ROOT / "乾坤五行炉.png", "qiankun-furnace.jpg", "乾坤五行炉（五行炼化）"),
     (RES_ROOT / "八卦炉.jpg", "bagua-furnace.jpg", "八卦炉"),
 ]
-chart_lines = []
-for src, name, title in charts:
-    if src.exists():
+for src, name, _ in charts:
+    if src.is_file():
         (CHARTS / name).write_bytes(src.read_bytes())
-    chart_lines.append(f"## {title}\n\n<AdvChart img=\"/hl-assets/hl/charts/{name}\" title=\"{title}\" />\n")
 
-(OUT / "charts.md").write_text(
-    "---\ntitle: 玩法图表\n---\n\n# 玩法图表\n\n高分辨率大图已归档，正式环境经 OSS 图床（`hl/charts/`）分发。\n\n" + "\n".join(chart_lines) + "\n<AuthorCard author=\"dongge\" />\n",
-    "utf-8",
-)
-
-# 栏目首页由编辑维护，抽取仅重建来源正文。
-print(f"advanced: jianyu {n3} chars, yunhu {n1} imgs, ad {n2} imgs, charts {len(charts)}")
+# The chart landing page adds workbook screenshots and links that do not exist
+# in these two image directories. Keep its curated text and published anchors.
+print(f"advanced: jianyu {n3} chars, yunhu {n1} imgs, ad {n2} imgs")

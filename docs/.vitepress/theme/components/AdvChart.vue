@@ -11,6 +11,9 @@ const previewSource = ref("");
 const dialog = ref<HTMLDialogElement | null>(null);
 const headingId = useId();
 const opener = ref<HTMLAnchorElement | null>(null);
+const actualSize = ref(false);
+const previewWidth = ref(0);
+const previewArea = ref<HTMLElement | null>(null);
 const scrollOwner = Symbol("chart-preview");
 let openerTop = 0;
 
@@ -33,11 +36,19 @@ function preview(event: MouseEvent) {
   if (!dialog.value?.showModal || event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
   opener.value = event.currentTarget as HTMLAnchorElement;
-  previewSource.value = opener.value.querySelector("img")?.currentSrc || src.value;
+  const image = opener.value.querySelector("img");
+  previewSource.value = image?.currentSrc || src.value;
+  previewWidth.value = image?.naturalWidth || size.value?.[0] || 0;
+  actualSize.value = false;
   openerTop = opener.value.getBoundingClientRect().top;
   dialog.value.showModal();
   petPreviewOwnership.open(scrollOwner);
   document.documentElement.classList.add("pet-preview-open");
+}
+
+function toggleSize() {
+  actualSize.value = !actualSize.value;
+  previewArea.value?.scrollTo(0, 0);
 }
 
 onBeforeUnmount(releaseScroll);
@@ -68,9 +79,13 @@ onBeforeUnmount(releaseScroll);
       >
         <header>
           <strong :id="headingId">{{ title }}</strong>
-          <button type="button" autofocus @click="dialog?.close()">关闭</button>
+          <div class="chart-tools">
+            <button v-if="previewWidth" type="button" :aria-pressed="actualSize" @click="toggleSize">原始尺寸</button>
+            <button type="button" autofocus @click="dialog?.close()">关闭</button>
+          </div>
         </header>
-        <div class="adv-chart-original">
+        <div ref="previewArea" class="adv-chart-original" :class="{ 'actual-size': actualSize }"
+          :style="{ '--image-width': previewWidth + 'px' }" tabindex="0" role="region" :aria-label="title + '图像区域'">
           <RetryImage v-if="opener" :key="src" :src="previewSource || src" :alt="title" />
         </div>
       </dialog>
@@ -96,7 +111,9 @@ onBeforeUnmount(releaseScroll);
 }
 
 .adv-chart-frame :deep(img) {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  margin-inline: auto;
   height: auto;
   display: block;
 }
@@ -113,11 +130,15 @@ figcaption {
 }
 figcaption a { color: var(--field-accent); text-decoration: underline; text-underline-offset: 3px; }
 figcaption a:focus-visible { outline: 2px solid var(--field-accent); outline-offset: -2px; }
-.adv-chart-dialog { inset: 0; width: max-content; max-width: calc(100% - 24px); max-height: 94dvh; margin: auto; padding: 0; border: 1px solid var(--field-line); border-radius: 12px; color: var(--field-ink); background: var(--field-paper); }
+.adv-chart-dialog { inset: 0; width: fit-content; max-width: calc(100% - 24px); max-height: 94dvh; margin: auto; padding: 0; border: 1px solid var(--field-line); border-radius: 12px; color: var(--field-ink); background: var(--field-paper); }
 .adv-chart-dialog::backdrop { background: rgb(0 0 0 / 70%); }
 .adv-chart-dialog[open] { display: flex; flex-direction: column; }
 .adv-chart-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 14px; border-bottom: 1px solid var(--field-line); }
+.chart-tools { display: flex; flex-shrink: 0; gap: 6px; }
+.chart-tools [aria-pressed="true"] { color: var(--field-accent); border-color: currentColor; }
 .adv-chart-dialog button { padding: 6px 9px; border: 1px solid var(--field-line); border-radius: 5px; }
-.adv-chart-original { overflow: auto; overscroll-behavior: contain; }
+.adv-chart-original { min-width: 0; overflow: auto; overscroll-behavior: contain; }
 .adv-chart-original :deep(img) { display: block; width: auto; max-width: 100%; height: auto; }
+.adv-chart-original.actual-size :deep(img) { width: var(--image-width); max-width: none; }
+.adv-chart-original:focus-visible { outline: 2px solid var(--field-accent); outline-offset: -2px; }
 </style>

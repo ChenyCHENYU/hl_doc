@@ -36,6 +36,7 @@ export const siteSections: SiteSection[] = [
     activeMatch: "^/(pets|items)(/|$)",
     entries: [
       { title: "宠物图鉴", link: "/pets/", description: "按五行查成长、进化和获取方式" },
+      { title: "2026 五系属性原表", link: "/pets/attributes", description: "按原名查一级属性、成长和原稿位置" },
       { title: "进化系谱", link: "/pets/evolutions", description: "查看普通进化和非法进化分支" },
       { title: "重塑价格", link: "/pets/prices", description: "灵石、折扣和历史充值档位参考" },
       { title: "物品大全", link: "/items/", description: "按物品名查用途和来源" },

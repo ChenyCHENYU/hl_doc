@@ -8,6 +8,8 @@ import PetCodex from "../.vitepress/theme/components/PetCodex.vue";
 
 点卡片直接查看属性、进化链、获取方式和灵石参考价格。弹窗内可切换上一只、下一只，关闭后保留筛选和浏览位置。
 
+找 2026 原稿中的宠物或要核对成长数值，可以按原名、五行和资料状态筛选。[查五系属性原表](/pets/attributes)
+
 <PetCodex />
 
 ## 进化体系

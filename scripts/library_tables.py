@@ -112,3 +112,81 @@ def bilingual_article(lines, pets):
     if rows:
         blocks.append(table(headers, rows))
     return ["本篇保留美服旧稿的英文名称和获取记录。查灵石重塑请见[重塑价格表](/pets/prices)。", *blocks]
+
+
+def partners_article(lines, pets):
+    rows, chests = [], []
+    for line in lines:
+        record = re.fullmatch(r"第(\d+)关 (\d+)级(\S+?)(?: ([金木水火土])(?:属性)?)?(?: 宝箱)?(?: \((.+?)\))?", line)
+        if record:
+            floor, level, monster, element, reward = record.groups()
+            if reward and reward.startswith("1级"):
+                reward = "1级" + pet_link(reward[2:], pets)
+            rows.append([floor, level, pet_link(monster, pets), element or "—", reward or "未载", ""])
+        elif line.startswith("注意") or line.startswith("(混宠"):
+            rows[-1][-1] = line.removeprefix("注意:").strip("()")
+        elif chest := re.fullmatch(r"\((.+?)宝箱是(.+)\)", line):
+            chests.append([chest[1], pet_link(chest[2], pets)])
+        elif line not in ("夫妻天关的怪物及奖励", "天关 怪物等级和名字 怪物属性 宝箱奖励"):
+            raise ValueError(f"未识别的夫妻天关原稿行：{line}")
+    if [int(row[0]) for row in rows] != list(range(1, 21)) or len(chests) != 5:
+        raise ValueError("夫妻天关原稿应有 20 关与 5 处宝箱")
+    blocks = []
+    for start in (0, 10):
+        blocks.extend([f"## 第 {start + 1}–{start + 10} 关",
+                       table(["关卡", "原载等级", "守关怪物", "五行", "宝箱奖励", "原稿补充"], rows[start:start + 10])])
+    blocks.extend(["## 第 20 关的宝箱位置", table(["位置", "原载内容"], chests)])
+    return blocks
+
+
+def brother_tower_article(lines, pets):
+    records, blocks = [], []
+    for line in lines:
+        record = re.fullmatch(r"(\d+) (.+)", line)
+        if record:
+            floor, description = record.groups()
+            # Only link a whole named monster. Names such as 精灵鼠 are distinct from 精灵.
+            description = re.sub(r"[\u4e00-\u9fff]+", lambda m: pet_link(m[0], pets), description)
+            records.append([int(floor), description, []])
+        elif records:
+            records[-1][2].append(line)
+        elif not line.startswith("兄弟天关怪物及奖励"):
+            raise ValueError(f"未识别的兄弟天关原稿行：{line}")
+    if [r[0] for r in records] != list(range(1, 101)):
+        raise ValueError("兄弟天关原稿应逐关覆盖 1–100")
+    for start in range(0, 100, 20):
+        blocks.append(f"## 第 {start + 1}–{start + 20} 关")
+        batch = []
+        for floor, record, notes in records[start:start + 20]:
+            batch.append([floor, record])
+            if notes:
+                blocks.append(table(["关卡", "怪物与关卡记录"], batch))
+                blocks.extend(notes)
+                batch = []
+        if batch:
+            blocks.append(table(["关卡", "怪物与关卡记录"], batch))
+    return blocks
+
+
+def blood_blade_article(lines, other_slug, other_blood):
+    """Two independently titled manuscripts share a process but disagree on final HP."""
+    first = lines.index("步骤 攻击属性 防御属性")
+    second = lines.index("步骤 简单说明 攻击属性 内力属性")
+    final = lines.index("步骤 简单说明")
+    blocks = [html.escape(line, quote=False) for line in lines[1:first]]
+    attack = [re.fullmatch(r"(\d+) ([+-]\d+) ([+-]\d+) (.+)", line) for line in lines[first + 1:second]]
+    mana = [re.fullmatch(r"(\d+) (.+?) (\+\d+内)\s*<(.+)>", line) for line in lines[second + 1:final]]
+    ending = [re.fullmatch(r"(\d+) (.+)", line) for line in lines[final + 1:]]
+    for rows, size in ((attack, 27), (mana, 9), (ending, 4)):
+        if any(m is None for m in rows) or [int(m[1]) for m in rows] != list(range(1, size + 1)):
+            raise ValueError("金光刀血内刀原稿步骤有变，请核对来源")
+    blocks.extend([
+        "## 加攻减防",
+        table(["步骤", "攻击", "防御", "材料"], [m.groups() for m in attack]),
+        "## 加内力",
+        table(["步骤", "修行与攻击", "内力", "点位与备注"], [m.groups() for m in mana]),
+        "## 加血与成品",
+        "\n".join(f"{m[1]}. {html.escape(m[2], quote=False)}" for m in ending),
+        f"另一份原稿记作 [+{other_blood} 血、+3969 内](/guide/library/{other_slug})，两份记录的成品血量有差异。",
+    ])
+    return blocks

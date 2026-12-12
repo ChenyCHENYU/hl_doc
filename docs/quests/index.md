@@ -22,7 +22,7 @@ const sections = [
     key: "version", title: "规则、回归与旧攻略",
     entries: [
       { title: "旧版飞升与投胎", link: "/quests/ascend", description: "保留旧流程、职业选择、红利公式和版本勘误" },
-      { title: "2025 新宠终极规则", link: "/quests/rules2025", description: "查新版宠物终极的必要条件与限制" },
+      { title: "2025 新宠终极规则", link: "/quests/rules2025", description: "对照 2025 玩家笔记中的四代成长、重塑范围与超限记录" },
       { title: "进化幻化公式", link: "/quests/formula", description: "对照宠物进化、幻化和装备条件" },
       { title: "老玩家回归", link: "/quests/return", description: "查官方客户端更新安排与回归后的资料入口" },
     ],

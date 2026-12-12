@@ -6,6 +6,7 @@ import tower from "./tower-defense.json";
 import flows from "./quest-flows.json";
 import { stages } from "./ascension";
 import { items } from "./items";
+import { itemNoteEntries } from "./item-lookup";
 import { fireStages } from "./fire-checklist";
 import { trainingAreas } from "./training-maps";
 import { featuredSearches } from "./search-featured";
@@ -126,14 +127,7 @@ export const quickSearchEntries: SearchEntry[] = [
       primary: true,
     };
   }),
-  ...items.map((item): SearchEntry => {
-    const name = item.name?.replace(/^※/, "").trim();
-    return {
-      group: "物品", key: `item-${item.id}`, title: name || `物品说明 ${item.id}`,
-      url: `/items/?tab=notes&q=${item.id}`, detail: item.note || "",
-      aliases: [String(item.id), ...(item.inventer ? [item.inventer] : [])],
-    };
-  }),
+  ...itemNoteEntries(items),
   ...roster.map((row): SearchEntry => ({
     group: "天关", key: `solo-floor-${row.floor}`, title: `天关 ${row.floor} · ${row.monsters.join("、")}`,
     url: `/monsters/?view=roster&floor=${row.floor}#百层天关`,

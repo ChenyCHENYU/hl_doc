@@ -3,7 +3,9 @@ function anchorPart(value: string) {
 }
 
 export function resourceAnchor(name: string) {
-  return `catalog-${anchorPart(name)}`;
+  // Keep published links to the furnace entry working after correcting the source extension.
+  const stableName = name === "乾坤五行炉.png / 八卦炉.jpg" ? "乾坤五行炉.jpg / 八卦炉.jpg" : name;
+  return `catalog-${anchorPart(stableName)}`;
 }
 
 export function galleryAnchor(file: string) {

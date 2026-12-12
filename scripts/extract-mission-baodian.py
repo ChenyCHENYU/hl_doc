@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from library_pet_links import PetLinks
+from library_tables import blood_blade_article, brother_tower_article, partners_article
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAY = Path("/Users/cheny/play/▲幻灵游侠优化资源▲/▲幻灵游侠优化资源▲/幻灵7大宝典")
@@ -48,7 +49,7 @@ DECOR = re.compile(r"^[\s━─═◆◇★☆*·.。,'\-—﹏′\u3000]+$")
 
 
 def norm_title(s: str) -> str:
-    return re.sub(r"[◆◇★\s。，.\d！!?？:：;；,、()\[\]（）-]+", "", s)
+    return re.sub(r"[◆◇★\s。，.！!?？:：;；,、()\[\]（）-]+", "", s)
 
 
 def parse_mission(path: Path):
@@ -182,7 +183,22 @@ def escape_md(line: str) -> str:
     return line
 
 
-def categorize(title: str, first_line: str) -> str:
+def categorize(title: str, first_line: str, source_path: str) -> str:
+    # The directories distinguish published quest guides from forging recipes
+    # mentioning quest equipment, and from the 3.0 planned-content notices.
+    source_groups = source_path.split("->")[:-1]
+    if any(group in ("物品装备任务篇", "人宠技能任务篇", "飞升转世任务篇") for group in source_groups):
+        return "任务与飞升"
+    if "五行属性资料篇" in source_groups and title.endswith("属性任务"):
+        return "任务与飞升"
+    if "【修炼区】" in source_groups and ("任务" in title or title in ("夫妻双飞攻略", "幻灵“进入英雄冢”攻略")):
+        return "任务与飞升"
+    if "天关" in title:
+        return "天关攻略"
+    if title.startswith(("-减血666幻装", "300级++")) and ("幻装" in title or "宠物装备做法" in title):
+        return "锻造-饰品"
+    if title.startswith("招衣++"):
+        return "锻造-防具"
     for cat, kws in CATEGORIES:
         for kw in kws:
             if kw in title or kw in first_line:
@@ -228,18 +244,32 @@ def main():
                 continue
             seen_titles.add(nt)
             seen_hashes.add(h)
-            cat = categorize(short, content[0])
+            cat = categorize(short, content[0], title)
             kept.append({"title": short, "cat": cat, "src": name, "exe": exe, "content": content})
             n_kept += 1
         stats.append(f"{name}: 解析 {n_raw} 条 → 收 {n_kept} 条")
+
+    # Existing public article URLs must survive changes to deduplication or the input order.
+    article_ids = json.loads((ROOT / "scripts/mission-article-ids.json").read_text())
+    titles = {entry["title"] for entry in kept}
+    if titles != set(article_ids) or len(set(article_ids.values())) != len(article_ids):
+        raise ValueError(f"文库来源与固定编号不一致；请核对新增或缺失标题：{titles ^ set(article_ids)}")
+    kept.sort(key=lambda entry: article_ids[entry["title"]])
 
     # ── 写 bd-NNN.md ──
     for old in OUT.glob("bd-*.md"):
         old.unlink()
     entries_json = []
-    for idx, e in enumerate(kept, start=1):
-        slug = f"bd-{idx:03d}"
-        paras = enrich_bd([escape_md(l) for l in e["content"]])
+    for e in kept:
+        slug = article_ids[e["title"]]
+        if e["title"] == "金光刀煅造血内刀的数据(+3969内、+4611血)":
+            paras = blood_blade_article(e["content"], "lib-053", 4602)
+        elif e["title"] == "夫妻天关的怪物及奖励":
+            paras = partners_article(e["content"], pet_links.ids)
+        elif e["title"] in ("兄弟天关怪物及奖励", "兄弟天关怪物及奖励(全)"):
+            paras = brother_tower_article(e["content"], pet_links.ids)
+        else:
+            paras = enrich_bd([escape_md(l) for l in e["content"]])
         body_md = "\n\n".join(paras)
 
         body_md = pet_links.link(body_md, limit=120, skip=("\\", "#", "|", "<", ">", "`", "["))

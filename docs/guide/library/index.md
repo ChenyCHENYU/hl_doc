@@ -1,3 +1,8 @@
+---
+prev: false
+next: false
+---
+
 <script setup>
 import LibraryList from "../../.vitepress/theme/components/LibraryList.vue";
 </script>

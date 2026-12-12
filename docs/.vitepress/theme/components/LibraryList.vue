@@ -66,6 +66,8 @@ const CAT_COLOR: Record<string, string> = {
   "锻造-饰品": "#9a7fd1",
   "锻造-其他": "#c4875a",
   战斗与PK: "#d1893b",
+  天关攻略: "#d4af78",
+  任务与飞升: "#72b7a4",
   综合其他: "#97a0b0",
 };
 
@@ -78,6 +80,8 @@ const CAT_ICON: Record<string, string> = {
   "锻造-饰品": "饰",
   "锻造-其他": "锻",
   战斗与PK: "斗",
+  天关攻略: "关",
+  任务与飞升: "升",
   综合其他: "汇",
 };
 </script>

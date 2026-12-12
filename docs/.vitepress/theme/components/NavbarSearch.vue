@@ -69,7 +69,7 @@ watch(() => router.route.path, closeForNavigation);
       ref="trigger"
       type="button"
       class="navbar-search-trigger"
-      aria-label="全站搜索"
+      :aria-label="`全站搜索 ${modifier} K`"
       aria-haspopup="dialog"
       :aria-expanded="opened"
       :aria-controls="`${titleId}-dialog`"
@@ -78,7 +78,7 @@ watch(() => router.route.path, closeForNavigation);
     >
       <span class="navbar-search-icon" aria-hidden="true"></span>
       <span class="navbar-search-label">搜索</span>
-      <kbd>{{ modifier }} K</kbd>
+      <kbd aria-hidden="true">{{ modifier }} K</kbd>
     </button>
 
     <Teleport to="body">

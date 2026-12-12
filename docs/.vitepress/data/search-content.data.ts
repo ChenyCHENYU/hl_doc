@@ -1,4 +1,5 @@
 import { createContentLoader, type ContentData } from "vitepress";
+import { readAttributes } from "./pet-attributes-source.ts";
 import type { SearchEntry, SearchGroup } from "./search-core";
 
 const headingPattern = /<h([1-6])(?:\s[^>]*)?>([\s\S]*?)<\/h\1>/gi;
@@ -74,5 +75,12 @@ export declare const data: SearchEntry[];
 export default createContentLoader("**/*.md", {
   render: true,
   globOptions: { ignore: ["**/.vitepress/**", "**/node_modules/**"] },
-  transform: (pages) => pages.flatMap(entriesFor),
+  transform: pages => [
+    ...pages.flatMap(entriesFor),
+    ...readAttributes().filter(row => !row.pet).map((row): SearchEntry => ({
+      group: "宠物", title: row.name, primary: true,
+      url: `/pets/attributes?q=${encodeURIComponent(row.name)}&element=${row.element}`,
+      detail: `2026 五系原稿 · ${row.group} · ${row.source}`,
+    })),
+  ],
 });

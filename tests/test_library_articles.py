@@ -26,3 +26,29 @@ class LibraryArticleTests(unittest.TestCase):
     def test_long_terms_retain_label_exactly_once_with_or_without_punctuation(self):
         for tail in ["甲" * 151, ("甲" * 70 + "。") * 3]:
             self.assertEqual("".join(mission.enrich_bd(["加内过程：" + tail])), "**加内过程**：" + tail)
+
+    def test_numbered_recipe_variants_remain_distinct(self):
+        self.assertNotEqual(mission.norm_title("七夕武器（做法1）"), mission.norm_title("七夕武器（做法2）"))
+        self.assertNotEqual(mission.norm_title("300级 +222攻击 -666血"), mission.norm_title("300级 +235攻击 -705血"))
+
+    def test_published_recipe_addresses_and_conflicting_end_values(self):
+        import json
+        docs = scripts.parent / "docs"
+        manifest = json.loads((scripts / "mission-article-ids.json").read_text())
+        index = json.loads((docs / ".vitepress/data/library.json").read_text())
+        self.assertEqual(manifest, {e["title"]: e["slug"] for e in index if e["slug"].startswith("bd-")})
+        for slug, hp, alternate in [("lib-053", 4602, "bd-345"), ("bd-345", 4611, "lib-053")]:
+            body = (docs / f"guide/library/{slug}.md").read_text()
+            self.assertIn(f"3. 连砸41个极限头饰、得到：+{hp}血", body)
+            self.assertIn(f"(/guide/library/{alternate})", body)
+            self.assertEqual(body.count("| 27 |"), 1)
+
+    def test_archived_group_tower_floors_and_original_step_context(self):
+        import re
+        library = scripts.parent / "docs/guide/library"
+        for slug, floors in (("bd-028", 20), ("bd-030", 100), ("bd-283", 100)):
+            content = (library / f"{slug}.md").read_text()
+            self.assertEqual([int(n) for n in re.findall(r"^\| (\d+) \|", content, re.M)], list(range(1, floors + 1)))
+            self.assertNotIn("[精灵](/pets/231)鼠", content)
+        self.assertEqual(re.findall(r"\{#hidden-(\d+)\}", (library / "lib-100.md").read_text()), ["55", "63", "70", "76", "80"])
+        self.assertIn("在猎人洞窟里(14,33)", (library / "lib-137.md").read_text())

@@ -170,7 +170,6 @@ function clearLinkPreview(manual: boolean) {
         :href="`/pets/${p.id}`"
         class="codex-card vp-raw"
         :style="{ '--pet-color': ELEMENTS[p.element]?.color || '#b8860b' }"
-        :aria-label="`查看${p.name}详情`"
         aria-haspopup="dialog"
         @click="quickView?.openFromLink($event, p.id)"
       >

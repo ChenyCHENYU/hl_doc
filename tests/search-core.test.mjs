@@ -192,11 +192,11 @@ test("highlights include the numeric words or floor title the player actually se
 
 test("pet questions resolve a pet identity and show the relevant acquisition answer", () => {
   for (const [query, path, expected] of [
-    ["请问水晶儿怎么获得？", "/pets/48", /4088 灵石/],
-    ["晶天使多少灵石", "/pets/50", /3988 灵石/],
-    ["竞光犬重塑价", "/pets/202", /3988 灵石/],
-    ["幻晶刚重塑需要多少灵石", "/pets/54", /价格表未收录/],
-    ["幻晶刚怎么进化", "/pets/54", /进化系谱/],
+    ["请问水晶儿怎么获得？", "/pets/48#pet-acquisition", /4088 灵石/],
+    ["晶天使多少灵石", "/pets/50#pet-acquisition", /3988 灵石/],
+    ["竞光犬重塑价", "/pets/202#pet-acquisition", /3988 灵石/],
+    ["幻晶刚重塑需要多少灵石", "/pets/54#pet-acquisition", /价格表未收录/],
+    ["幻晶刚怎么进化", "/pets/54#pet-evolution", /进化系谱/],
   ]) {
     const hit = search(query)[0];
     assert.equal(hit?.url, path, query);
@@ -210,4 +210,17 @@ test("spoken wood task queries link to the exact stage", () => {
     assert.deepEqual(search(query).map(item => item.url), ["/quests/wood#wood-step-3"], query);
   }
   assert.deepEqual(search("神木令30"), []);
+});
+
+
+test("capture questions open the acquisition section and show the historic location even for priced pets", () => {
+  for (const query of ["大嘴鳄哪里抓", "哪里能抓到大嘴鳄", "请问大嘴鳄在哪里捉？"]) {
+    const hit = search(query)[0];
+    assert.equal(hit?.url, "/pets/113#pet-acquisition");
+    assert.match(searchExcerpt(hit, query), /旧图鉴出处：明月桥80级/);
+    assert.ok(selectDirectSearchMatch(search(query), query));
+  }
+  const question = "晶天使在哪抓";
+  assert.match(searchExcerpt(search(question)[0], question), /未注明捕捉地点/);
+  assert.equal(search("大嘴鳄")[0].url, "/pets/113");
 });

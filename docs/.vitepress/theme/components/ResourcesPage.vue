@@ -45,13 +45,13 @@ const loadedImages = ref(new Map<string, string>());
 const missingSkins = ref(new Set<string>());
 const destinations: Record<string, string> = {
   "幻灵7大宝典/": "/guide/library/",
-  "【2026五系图鉴大全】/": "/pets/",
+  "【2026五系图鉴大全】/": "/pets/attributes",
   "天关防御参数.xlsx": "/monsters/defence",
   "重塑宠物价格.xlsx": "/pets/prices",
   "宠物进化表2026.png": "/advanced/charts#evolution-2026",
   "招系数排名.png": "/advanced/charts#skill-coefficients",
   "开荒装备.png": "/advanced/charts#starter-equipment",
-  "乾坤五行炉.jpg / 八卦炉.jpg": "/advanced/charts#qiankun",
+  "乾坤五行炉.png / 八卦炉.jpg": "/advanced/charts#qiankun",
   "火任务.jpg": "/quests/fire",
   "水任务、火属性任务、全部飞升、新宠终极规则、公式及回归文稿": "/quests/",
   "进化幻化公式及装备介绍.txt": "/quests/formula",

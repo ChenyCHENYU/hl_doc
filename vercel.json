@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npx --yes pnpm@11.21.0 install --frozen-lockfile",
+  "buildCommand": "npx --yes pnpm@11.21.0 build",
+  "outputDirectory": "docs/.vitepress/dist",
+  "rewrites": [
+    { "source": "/guide/library", "destination": "/guide/library/index.html" },
+    { "source": "/:section(advanced|community|guide|items|maps|monsters|pets|quests)/:page([a-zA-Z0-9_-]+)", "destination": "/:section/:page.html" },
+    { "source": "/guide/:group(cards|topics|library)/:page([a-zA-Z0-9_-]+)", "destination": "/guide/:group/:page.html" }
+  ]
+}

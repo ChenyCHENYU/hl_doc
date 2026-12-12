@@ -27,7 +27,7 @@ const rangeLabel = (index: number) => {
 </script>
 
 <template>
-  <section v-if="rows.length" class="tower-records" :aria-label="caption">
+  <div v-if="rows.length" class="tower-records">
     <div class="record-controls">
       <span role="status">{{ caption }} · {{ rows.length }} 条</span>
       <div v-if="pages > 1" class="record-pager">
@@ -56,7 +56,7 @@ const rangeLabel = (index: number) => {
         </tbody>
       </table>
     </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>

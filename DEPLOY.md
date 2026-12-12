@@ -5,18 +5,14 @@
 ## 一、部署站点本体（Vercel）
 
 1. 仓库推到 GitHub（本目录 `huanling-wiki` 作为仓库根；若放在 monorepo 子目录，Vercel 项目里把 **Root Directory** 设为 `huanling-wiki`）
-2. Vercel → New Project → 导入仓库，设置：
-   - Framework Preset: **VitePress**（或 Other）
-   - Build Command: `pnpm build`
-   - Output Directory: `docs/.vitepress/dist`
-   - Install Command: `pnpm install --frozen-lockfile`
+2. 在 Vercel 导入仓库，选择 Node.js 24.x。仓库根目录的 `vercel.json` 指定了依赖安装、构建、输出目录以及无扩展名链接的映射。升级 `package.json` 的 pnpm 版本时同步更新两条命令。
 3. 环境变量（Project → Settings → Environment Variables）：
 
    | 变量 | 说明 |
    |---|---|
    | `TWIKOO_ENV_ID` | Twikoo 服务端地址（见下），如 `https://hl-twikoo-xxx.vercel.app` |
    | `TWIKOO_CLIENT_VERSION` | 评论前端版本，与所部署的 Twikoo 后端保持一致。默认沿用 1.6.44 |
-   | `DEPLOY_URL` | 正式站完整地址，用于生成 sitemap、规范网址和分享网址。未配置时省略这三项 |
+   | `DEPLOY_URL` | 正式站完整地址，用于生成 sitemap、规范网址和分享网址。默认使用 Vercel 提供的 `VERCEL_PROJECT_PRODUCTION_URL`，两者均为空时省略这三项 |
 
 4. 部署后绑定自定义域名（Settings → Domains）
 

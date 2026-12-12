@@ -73,7 +73,7 @@ type SearchIntent =
   | { kind: "step"; quest: "fire" | "water" | "wood"; number: number }
   | { kind: "floor"; number: number; archive: boolean; field?: TowerField }
   | { kind: "ascension"; number: number }
-  | { kind: "pet"; name: string; action: "acquire" | "reshape" | "evolve" }
+  | { kind: "pet"; name: string; action: "acquire" | "capture" | "reshape" | "evolve" }
   | { kind: "shop"; name: string };
 
 const hanDigits = "零一二三四五六七八九";
@@ -126,12 +126,16 @@ function parseIntent(phrase: string, question: string): SearchIntent | undefined
     .replace(/[吗呢啊呀]+$/, "");
   const patterns = [
     ["reshape", /^(.+?)(?:重塑(?:价格|价|需要多少灵石|要多少灵石|多少灵石|多少钱)?|(?:需要|要|花)?多少灵石|灵石价格|怎么重塑)$/],
-    ["acquire", /^(.+?)(?:从哪(?:里)?获得|怎么获得|如何获得|如何获取|怎么获取|去哪(?:里)?抓|在哪(?:里)?抓|哪(?:里)?抓|怎么抓|在哪(?:里)?捉|从哪来|怎么得(?:到)?|怎么弄到|哪里能抓到|获取方式|出处)$/],
+    ["capture", /^(.+?)(?:去哪里?|在哪里?|哪里?能?|怎么)(?:抓|捉)(?:到)?$|^(?:去哪里?|在哪里?|哪里?能?)(?:抓|捉)(?:到)?(.+)$/],
+    ["acquire", /^(.+?)(?:从哪(?:里)?获得|怎么获得|如何获得|如何获取|怎么获取|从哪来|怎么得(?:到)?|怎么弄到|获取方式|出处)$/],
     ["evolve", /^(.+?)(?:进化路线|进化系谱|进化图|怎么进化|如何进化|进化成什么|由什么进化|怎么来的)$/],
   ] as const;
   for (const [action, pattern] of patterns) {
     const match = petQuestion.match(pattern);
-    if (match) return { kind: "pet", action, name: match[1].replace(/(?:这只)?宠物$/, "") || match[1] };
+    if (match) {
+      const name = match[1] ?? match[2];
+      return { kind: "pet", action, name: name.replace(/(?:这只)?宠物$/, "") || name };
+    }
   }
 }
 
@@ -204,7 +208,11 @@ function stockMatches(stock: { id: number; key: string }, term: string) {
   return id ? String(stock.id) === id : stock.key === term;
 }
 
-function shoppingDestinations(item: IndexedEntry, intent: SearchIntent | undefined): SearchEntry[] {
+function searchDestinations(item: IndexedEntry, intent: SearchIntent | undefined): SearchEntry[] {
+  if (intent?.kind === "pet" && intentScore(item, intent)) {
+    const section = intent.action === "evolve" ? "pet-evolution" : "pet-acquisition";
+    return [{ ...item.entry, url: `${item.entry.url}#${section}` }];
+  }
   if (intent?.kind !== "shop") return [item.entry];
   const stocks = item.stocks?.filter((stock) => stockMatches(stock, intent.name)) ?? [];
   if (!stocks.length) return [item.entry];
@@ -243,7 +251,7 @@ export function matchSearch(index: IndexedEntry[], query: string, group?: Search
     return [{ item, score: score + referenceBonus + primaryBonus - archivePenalty, order }];
   });
 
-  return scored.sort((a, b) => b.score - a.score || a.order - b.order).flatMap(({ item }) => shoppingDestinations(item, intent));
+  return scored.sort((a, b) => b.score - a.score || a.order - b.order).flatMap(({ item }) => searchDestinations(item, intent));
 }
 
 export function isDirectSearchMatch(entry: SearchEntry, query: string): boolean {
@@ -278,6 +286,8 @@ export function searchExcerpt(entry: SearchEntry, query: string, maxLength = 122
   if (fieldValue) return `${field} ${fieldValue} · ${entry.detail}`;
   if (intent?.kind === "pet" && intentScore(indexEntry(entry), intent)) {
     if (intent.action === "reshape") return entry.petAcquisition?.reshape || "现有重塑价格表未收录这一形态，可查看图鉴中的进化与获取线索。";
+    if (intent.action === "capture") return entry.petAcquisition?.archive
+      ? `旧图鉴出处：${entry.petAcquisition.archive}` : "旧图鉴未注明捕捉地点，可查看已收录的获取方式。";
     if (intent.action === "evolve") return "打开档案，查看这个形态所在的进化系谱。";
     return entry.petAcquisition?.reshape || entry.petAcquisition?.archive || entry.detail;
   }

@@ -531,35 +531,6 @@ html.pet-preview-open { overflow: hidden; }
 }
 
 /* ================================================================
-   文库阅读模式
-   ================================================================ */
-.lib-nav {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 40px;
-  padding-top: 18px;
-  border-top: 1px solid var(--vp-c-divider);
-}
-
-.lib-nav a {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--vp-c-brand-1);
-  text-decoration: none;
-}
-
-.lib-nav a:hover {
-  text-decoration: underline;
-}
-
-.lib-nav .lib-nav-home {
-  color: var(--vp-c-text-3);
-  font-weight: 500;
-}
-
-/* ================================================================
    数据卡（通用）与图鉴徽标
    ================================================================ */
 .dash-cards {
@@ -588,12 +559,6 @@ html.pet-preview-open { overflow: hidden; }
 .dash-card span {
   font-size: 12px;
   color: var(--vp-c-text-3);
-}
-
-.lib-nav .lib-nav-dim {
-  color: var(--vp-c-text-3);
-  opacity: 0.4;
-  font-size: 12px;
 }
 
 /* ================================================================
@@ -764,4 +729,8 @@ html.pet-preview-open { overflow: hidden; }
 @keyframes hl-slide-in {
   from { opacity: 0; transform: translateX(-10px); }
   to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 959px) {
+  .wiki-frame .VPSidebar:not(.open) { visibility: hidden; }
 }

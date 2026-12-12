@@ -231,7 +231,7 @@ function elementLabel(element: string) {
 .portal-credit { display: flex; justify-content: space-between; gap: 14px 26px; padding: 20px 0 28px; color: var(--field-muted); font-size: 13px; line-height: 1.7; }
 .portal-credit p { margin: 0; }
 .portal-credit > a { flex: none; color: var(--field-accent); }
-.portal-credit p a { color: var(--field-accent); }
+.portal-credit p a { color: var(--field-accent); text-decoration: underline; text-underline-offset: 3px; }
 .portal-credit a:hover { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 960px) {
   .portal-pets { grid-template-columns: repeat(4, minmax(0, 1fr)); }

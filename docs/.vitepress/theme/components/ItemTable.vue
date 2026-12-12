@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { useRouter } from "vitepress";
 import { items } from "../../data/items";
 import { equipment, shops } from "../../data/client-catalog.json";
-import { usePageQuery } from "../query-state";
+import { itemNoteKey, matchesItem } from "../../data/item-lookup";
+import { readResultLimit, usePageQuery } from "../query-state";
 
 const keyword = ref("");
 const tab = ref<"notes" | "equipment">("notes");
-const limit = ref(50);
-const terms = computed(() => normalize(keyword.value).split(/\s+/).filter(Boolean));
+const pageSize = 50;
+const limit = ref(pageSize);
+const record = ref("");
+const results = ref<HTMLElement>();
 const number = new Intl.NumberFormat("zh-CN");
 const qualityNames: Record<string, string> = { poison: "毒", freeze: "冰", sleep: "睡", chaos: "乱" };
 const stockedIds = new Set(shops.flatMap((shop) => shop.items));
@@ -17,30 +20,46 @@ const equipmentStats = [
   ["life", "生命"], ["power", "内力"],
 ] as const;
 
-function normalize(value: string) {
-  return value.normalize("NFKC").replaceAll("※", "").toLowerCase().trim();
-}
-
-function matches(fields: (string | number | undefined)[]) {
-  return terms.value.every((term) => fields.some((field) =>
-    typeof field === "number" ? String(field) === term : normalize(field ?? "").includes(term)));
-}
-
-const notes = computed(() => items.filter((item) => matches([item.name, item.note, item.inventer, item.id])));
-const stats = computed(() => equipment.filter((item) => matches([item.name, item.id])));
+const notes = computed(() => items.filter(item => (!record.value || itemNoteKey(item) === record.value)
+  && matchesItem(keyword.value, item.id, [item.name, item.note, item.inventer])));
+const stats = computed(() => equipment.filter(item => matchesItem(keyword.value, item.id, [item.name])));
 const total = computed(() => tab.value === "notes" ? notes.value.length : stats.value.length);
-watch([keyword, tab], () => { limit.value = 50; });
 
-usePageQuery(useRouter(), [keyword, tab], {
-  keys: ["q", "tab"],
+usePageQuery(useRouter(), [keyword, tab, limit, record], {
+  keys: ["q", "tab", "show", "record"],
   read(params) {
     keyword.value = params.get("q") ?? "";
     const requested = params.get("tab");
+    record.value = requested === "notes" ? params.get("record") ?? "" : "";
     tab.value = requested === "notes" || requested === "equipment" ? requested
-      : terms.value.length && !notes.value.length && stats.value.length ? "equipment" : "notes";
+      : keyword.value.trim() && !notes.value.length && stats.value.length ? "equipment" : "notes";
+    limit.value = readResultLimit(params.get("show"), pageSize, total.value);
   },
-  write: () => ({ q: keyword.value.trim(), tab: keyword.value.trim() || tab.value === "equipment" ? tab.value : null }),
+  write: () => ({
+    q: keyword.value.trim(), tab: keyword.value.trim() || tab.value === "equipment" ? tab.value : null,
+    show: limit.value > pageSize ? String(limit.value) : null, record: record.value,
+  }),
 });
+
+function resetSelection() {
+  record.value = "";
+  limit.value = pageSize;
+}
+
+function selectTab(value: typeof tab.value) {
+  if (tab.value === value) return;
+  tab.value = value;
+  resetSelection();
+}
+
+async function showMore() {
+  const firstNew = limit.value;
+  limit.value = Math.min(firstNew + 100, total.value);
+  await nextTick();
+  const list = results.value?.querySelectorAll<HTMLElement>(".item-table, .item-cards");
+  const visible = Array.from(list ?? []).find(element => element.getClientRects().length);
+  visible?.querySelectorAll<HTMLElement>("tbody tr, li.item-card")[firstNew]?.focus();
+}
 
 function describeResistance(value: Record<string, number>) {
   return Object.entries(value).map(([key, amount]) => `${qualityNames[key]} ${amount}`).join(" · ") || "—";
@@ -48,26 +67,28 @@ function describeResistance(value: Record<string, number>) {
 </script>
 
 <template>
-  <div class="item-lookup field-ui">
+  <div ref="results" class="item-lookup field-ui">
     <div class="item-lookup-tools">
       <div class="pc-tabs" role="group" aria-label="物品资料类型">
-        <button type="button" class="pc-tab" :class="{ active: tab === 'notes' }" :aria-pressed="tab === 'notes'" @click="tab = 'notes'">
+        <button type="button" class="pc-tab" :class="{ active: tab === 'notes' }" :aria-pressed="tab === 'notes'" @click="selectTab('notes')">
           物品说明 <span>{{ items.length }}</span>
         </button>
-        <button type="button" class="pc-tab" :class="{ active: tab === 'equipment' }" :aria-pressed="tab === 'equipment'" @click="tab = 'equipment'">
+        <button type="button" class="pc-tab" :class="{ active: tab === 'equipment' }" :aria-pressed="tab === 'equipment'" @click="selectTab('equipment')">
           客户端数值 <span>{{ equipment.length }}</span>
         </button>
       </div>
-      <input v-model="keyword" class="item-search" type="search" aria-label="搜索物品"
+      <input v-model="keyword" @input="resetSelection" class="item-search" type="search" aria-label="搜索物品"
         :placeholder="tab === 'notes' ? '如 风火令、银花婆婆' : '如 乌云剑、300'" />
     </div>
     <p class="item-count" role="status">找到 {{ total }} 条，当前显示 {{ Math.min(limit, total) }} 条。</p>
+
+    <button v-if="record" type="button" class="pc-tab" @click="resetSelection">查看同编号的全部记录</button>
 
     <div v-if="tab === 'notes' && notes.length" class="lookup-scroll item-table" role="region" aria-label="物品说明结果" tabindex="0">
       <table>
         <thead><tr><th>条目</th><th>名称</th><th>记录 NPC</th><th>描述</th></tr></thead>
         <tbody>
-          <tr v-for="i in notes.slice(0, limit)" :key="i.id">
+          <tr v-for="i in notes.slice(0, limit)" :key="itemNoteKey(i)" tabindex="-1">
             <td>{{ i.id }}</td>
             <th scope="row">{{ i.name || "未记录名称" }}</th>
             <td>{{ i.inventer || "—" }}</td>
@@ -77,7 +98,7 @@ function describeResistance(value: Record<string, number>) {
       </table>
     </div>
     <ul v-if="tab === 'notes' && notes.length" class="item-cards" aria-label="物品说明结果">
-      <li v-for="i in notes.slice(0, limit)" :key="i.id" class="item-card">
+      <li v-for="i in notes.slice(0, limit)" :key="itemNoteKey(i)" tabindex="-1" class="item-card">
         <div class="item-card-heading"><strong>{{ i.name || "未记录名称" }}</strong><small>条目 {{ i.id }}</small></div>
         <p>{{ i.note }}</p>
         <small v-if="i.inventer">记录 NPC · {{ i.inventer }}</small>
@@ -90,7 +111,7 @@ function describeResistance(value: Record<string, number>) {
           <tr><th>物品 ID</th><th>名称</th><th>需求等级</th><th>标价</th><th>攻</th><th>防</th><th>敏</th><th>生命</th><th>内力</th><th>抗性</th></tr>
         </thead>
         <tbody>
-          <tr v-for="i in stats.slice(0, limit)" :key="i.id">
+          <tr v-for="i in stats.slice(0, limit)" :key="i.id" tabindex="-1">
             <td>{{ i.id }}</td>
             <th scope="row">
               {{ i.name }}
@@ -109,7 +130,7 @@ function describeResistance(value: Record<string, number>) {
       </table>
     </div>
     <ul v-if="tab === 'equipment' && stats.length" class="item-cards" aria-label="客户端数值结果">
-      <li v-for="i in stats.slice(0, limit)" :key="i.id" class="item-card">
+      <li v-for="i in stats.slice(0, limit)" :key="i.id" tabindex="-1" class="item-card">
         <div class="item-card-heading"><strong>{{ i.name }}</strong><small>物品 ID {{ i.id }}</small></div>
         <dl class="item-card-values">
           <div><dt>需求等级</dt><dd>{{ i.level }}</dd></div>
@@ -123,11 +144,11 @@ function describeResistance(value: Record<string, number>) {
 
     <div v-if="!total" class="item-empty">
       <p>当前分类没有匹配的物品。</p>
-      <button v-if="tab === 'notes' && stats.length" type="button" class="pc-tab" @click="tab = 'equipment'">查看客户端数值中的 {{ stats.length }} 条</button>
-      <button v-else-if="tab === 'equipment' && notes.length" type="button" class="pc-tab" @click="tab = 'notes'">查看物品说明中的 {{ notes.length }} 条</button>
+      <button v-if="tab === 'notes' && stats.length" type="button" class="pc-tab" @click="selectTab('equipment')">查看客户端数值中的 {{ stats.length }} 条</button>
+      <button v-else-if="tab === 'equipment' && notes.length" type="button" class="pc-tab" @click="selectTab('notes')">查看物品说明中的 {{ notes.length }} 条</button>
     </div>
     <p v-if="total > limit" class="item-lookup-more">
-      <button type="button" class="pc-tab" @click="limit += 100">显示更多（还剩 {{ total - limit }} 条）</button>
+      <button type="button" class="pc-tab" @click="showMore">显示更多（还剩 {{ total - limit }} 条）</button>
     </p>
   </div>
 </template>

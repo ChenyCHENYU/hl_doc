@@ -13,7 +13,6 @@ function readData(name: string) {
   return JSON.parse(readFileSync(resolve(CONFIG_DIR, "data", name), "utf-8"));
 }
 const helpSidebarGroups: SidebarGroup[] = readData("help-sidebar.json");
-const librarySidebar: SidebarGroup[] = readData("library-sidebar.json");
 const sidebarEntries = (key: string) =>
   siteSections.find(section => section.key === key)?.entries.map(({ title, link }) => ({ text: title, link })) ?? [];
 
@@ -68,7 +67,17 @@ const petStatRecords: PetStat[] = readData("pet-stats-2026.json");
 const library: { slug: string; title: string; cat: string }[] = readData("library.json");
 const petById = new Map(petCodex.map(pet => [String(pet.id), pet]));
 const articleBySlug = new Map(library.map(article => [article.slug, article]));
-const deployUrl = process.env.DEPLOY_URL?.trim();
+const libraryGroups = new Map<string, typeof library>();
+for (const article of library) {
+  if (!libraryGroups.has(article.cat)) libraryGroups.set(article.cat, []);
+  libraryGroups.get(article.cat)!.push(article);
+}
+const articleLink = (article?: (typeof library)[number]) => article
+  ? { text: article.title, link: `/guide/library/${article.slug}` }
+  : false;
+const productionDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+const deployUrl = process.env.DEPLOY_URL?.trim() ||
+  (productionDomain ? `https://${productionDomain}` : undefined);
 
 export default defineConfig({
   transformHtml(html, id) {
@@ -95,8 +104,12 @@ export default defineConfig({
       return;
     }
     const article = articleBySlug.get(pageData.relativePath.match(/^guide\/library\/([^/]+)\.md$/)?.[1] ?? "");
-    if (article && !pageData.frontmatter.description) {
-      pageData.description = `《${article.title}》收录于《幻灵游侠》玩家文库，分类为${article.cat}。`;
+    if (article) {
+      const siblings = libraryGroups.get(article.cat)!;
+      const index = siblings.indexOf(article);
+      pageData.frontmatter.prev = articleLink(siblings[index - 1]);
+      pageData.frontmatter.next = articleLink(siblings[index + 1]);
+      if (!pageData.frontmatter.description) pageData.description = `《${article.title}》收录于《幻灵游侠》玩家文库，分类为${article.cat}。`;
     }
   },
   transformHead({ head, page, description, siteConfig }) {
@@ -150,13 +163,13 @@ export default defineConfig({
       ],
       "/guide/library/": [
         { text: "玩家文库", items: [{ text: "文库总览", link: "/guide/library/" }, { text: "游戏内宝典", link: "/guide/" }, { text: "资料源索引", link: "/guide/archive-index" }] },
-        ...librarySidebar,
       ],
       "/pets/": [
         {
           text: "宠物图鉴",
           items: [
             { text: "图鉴总览", link: "/pets/" },
+            { text: "2026 五系属性原表", link: "/pets/attributes" },
             { text: "进化系谱大全", link: "/pets/evolutions" },
             { text: "重塑价格表", link: "/pets/prices" },
           ],

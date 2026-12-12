@@ -16,7 +16,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from library_pet_links import PetLinks
-from library_tables import article_lines, bilingual_article, defence_article, forging_article, solo_tower, tower_article
+from library_tables import article_lines, bilingual_article, blood_blade_article, defence_article, forging_article, solo_tower, tower_article
 
 ROOT = Path(__file__).resolve().parent.parent
 EXE = Path("/Users/cheny/play/东哥定制全套服务/东哥定制全套服务/幻灵玩家宝典.exe")
@@ -254,6 +254,10 @@ def is_clean_line(ln: str) -> bool:
 
 
 def categorize(title: str) -> str:
+    if title in quest_titles or title in ascension_quest_titles:
+        return "任务与飞升"
+    if "天关" in title:
+        return "天关攻略"
     for cat, kws in CATEGORIES:
         if any(k in title for k in kws):
             return cat
@@ -334,6 +338,23 @@ def enrich_block(b: str) -> str:
 
 pets = {pet["name"]: pet["id"] for pet in json.loads((DATA / "pet-codex.json").read_text())}
 pet_links = PetLinks(pets)
+# These short source chapters contain prose separated by HTML row breaks.
+# A title and the first NPC/coordinate can share one formatted block.
+quest_titles = {
+    "混乱攻击任务", "催眠攻击", "沙城佛经任务(少林金刚拳)", "醉拳任务",
+    "酷刺头任务、宠物加忠诚任务", "幻影锦云甲任务(地仙装备)", "飞纷皓月甲任务(夜叉装备)",
+    "逍遥战衣任务", "御风而行(飞行石)", "名剑山庄降妖任务", "庄周梦蝶", "雪狼湖(真爱仙履)任务",
+    "林捕头的玉佩", "恋之守护任务", "升级药任务", "送物得甲任务", "除小贼任务", "送木柄任务",
+    "丑剑客升级任务",
+}
+ascension_quest_titles = {
+    "水属性任务", "火属性任务", "幻灵入江湖与退江湖攻略", "五行炼化之乾坤五行炉(开炼化功能)",
+    "兵解攻略", "五转飞升详细攻略（整理中）", "仙魔互转(限制800级以上)", "四转仙魔飞升任务(大罗金仙及魔神)",
+    "三转仙魔飞升任务(天仙及阿修罗的飞升)", "二转飞升全攻略－－任务攻略整理ing", "各级双飞简明攻略", "投胎转世",
+}
+injury_title = "宠物受伤度全攻略（老鸟勿进）"
+qixi_title = "七夕 -140 敏武器制作血敏武器的数据(+4632血、+1138敏)(旧数据)"
+hidden_title = "兄弟天关隐藏关揭密"
 THRESHOLD = max(8, len(raw_pages) // 8)
 OUT.mkdir(parents=True, exist_ok=True)
 for old in OUT.glob("lib-*.md"):
@@ -356,23 +377,39 @@ for idx, ((title, html), blocks) in enumerate(zip(raw_pages, all_blocks), start=
         body.append(enrich_block(b) if not structured else b)
     # These source articles encode records with BRs. Physical HTML newlines
     # can split a single name or row, and the generic forum cleaner drops rows.
-    structured_article = title in {
+    prose_article = title in quest_titles or title in (injury_title, qixi_title, hidden_title)
+    structured_article = prose_article or title.startswith("金光刀煅造血内刀的数据") or title in {
         "单人“百层天关”怪物分布", "天关挂机的人防和人敏(理论版,待验证)", "金光刀锻造纯攻刀的数据、攻略",
     } or "美服所有宠物的中英文对照表" in html.decode("gbk", "replace")
     if structured_article:
         lines = article_lines(html.decode("gbk"))
-        if title == "单人“百层天关”怪物分布":
+        if prose_article:
+            body = []
+            for line in lines[1:]:
+                if title == injury_title:
+                    line = re.sub(r"^(\d+\..+)$", r"## \1", line)
+                    line = re.sub(r"^[abc]\.", "- ", line)
+                elif title == hidden_title and (heading := re.match(r"^第(\d+)关[，,]?", line)):
+                    body.append(f"## 第 {heading[1]} 关 {{#hidden-{heading[1]}}}")
+                    line = line[heading.end():]
+                elif title == qixi_title:
+                    line = re.sub(r"^(\d+) ", r"\1. ", line)
+                    line = line.replace("、点击这里查看数据", "")
+                body.append(line)
+        elif title == "单人“百层天关”怪物分布":
             roster = solo_tower(lines)
             (DATA / "tower-roster.json").write_text(json.dumps(roster, ensure_ascii=False, indent=2) + "\n", "utf-8")
             body = tower_article(roster, pets)
         elif title.startswith("天关挂机的人防"):
             body = defence_article(lines, pets)
+        elif title.startswith("金光刀煅造血内刀的数据"):
+            body = blood_blade_article(lines, "bd-345", 4611)
         elif title.startswith("金光刀锻造"):
             body = forging_article(lines)
         else:
             title = "美服宠物与物品中英文对照表"
             body = bilingual_article(lines, pets)
-    if len(body) < 3:
+    if len(body) < 3 and not prose_article:
         continue
     if not structured_article and title and body and title[:10] in body[0]:
         body = body[1:]
@@ -387,11 +424,10 @@ for idx, ((title, html), blocks) in enumerate(zip(raw_pages, all_blocks), start=
     ]
     body_md = "\n\n".join(body)
 
-    if not structured_article:
+    if not structured_article or prose_article:
         body_md = pet_links.link(body_md, limit=len(pets), skip=("#", "|", "<", ">", ":::", "```", "["))
     md.append(body_md)
 
-    md.append('\n<div class="lib-nav">\n  <span class="lib-prev-slot"></span>\n  <a href="/guide/library/" class="lib-nav-home">返回文库</a>\n  <span class="lib-next-slot"></span>\n</div>\n')
     content = re.sub(r"\n{3,}", "\n\n", "\n".join(md)).strip() + "\n"
     content = re.sub(r"(?m)^\*{2,}\s*$\n?", "", content)
     content = content.replace("****", "")
@@ -401,23 +437,6 @@ for idx, ((title, html), blocks) in enumerate(zip(raw_pages, all_blocks), start=
 groups: dict[str, list] = {}
 for e in entries:
     groups.setdefault(e["cat"], []).append(e)
-
-for cat, items in groups.items():
-    for idx, e in enumerate(items):
-        fpath = OUT / f"{e['slug']}.md"
-        if not fpath.exists():
-            continue
-        content = fpath.read_text("utf-8")
-        prev_html = next_html = '<span class="lib-nav-dim">—</span>'
-        if idx > 0:
-            p = items[idx - 1]
-            prev_html = f'<a href="/guide/library/{p["slug"]}">&#8249; 上一篇 · {p["title"][:18]}</a>'
-        if idx + 1 < len(items):
-            nx = items[idx + 1]
-            next_html = f'<a href="/guide/library/{nx["slug"]}">下一篇 · {nx["title"][:18]} &#8250;</a>'
-        content = content.replace('<span class="lib-prev-slot"></span>', prev_html)
-        content = content.replace('<span class="lib-next-slot"></span>', next_html)
-        fpath.write_text(content, "utf-8")
 
 sidebar = [
     {"text": cat, "collapsed": True, "items": [{"text": e["title"][:12], "link": f"/guide/library/{e['slug']}"} for e in items]}

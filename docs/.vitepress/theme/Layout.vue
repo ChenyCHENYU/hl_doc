@@ -2,6 +2,7 @@
 import DefaultTheme from "vitepress/theme";
 import { useData, useRouter } from "vitepress";
 import { computed, onMounted, ref } from "vue";
+import LibrarySidebar from "./components/LibrarySidebar.vue";
 import ReadingProgress from "./components/ReadingProgress.vue";
 import NotFound from "./components/NotFound.vue";
 import NavbarSearch from "./components/NavbarSearch.vue";
@@ -41,6 +42,9 @@ const readingPage = computed(() =>
     <Layout>
       <template #not-found>
         <NotFound />
+      </template>
+      <template #sidebar-nav-after>
+        <LibrarySidebar v-if="routePath === '/guide/library' || routePath.startsWith('/guide/library/')" :path="routePath" />
       </template>
       <template #nav-bar-content-before>
         <NavbarSearch />

@@ -106,15 +106,19 @@ for skin in sorted(skin_dir.iterdir()) if skin_dir.is_dir() else []:
     skin_samples.append({"name": skin.name, "file": key})
 (DATA / "skin-samples.json").write_text(json.dumps(skin_samples, ensure_ascii=False, indent=1) + "\n", "utf-8")
 
+stats_audit = json.loads((DATA / "pet-stats-2026-audit.json").read_text("utf-8"))
+library = json.loads((DATA / "library.json").read_text("utf-8"))
+base_articles = sum(entry["slug"].startswith("lib-") for entry in library)
+
 CATALOG = [
-    ("幻灵7大宝典/", "宝典合集", "已上线", "玩家文库 483 篇：玩家宝典.exe 139 + 六份 Mission.txt 宝典 344（extract-mission-baodian.py）"),
-    ("【2026五系图鉴大全】/", "图鉴数据", "已上线", "173 只宠物标准属性，已接入宠物图鉴详情"),
-    ("天关防御参数.xlsx", "数据表格", "已上线", "82 关防御参数表，怪物手册可筛选查询"),
+    ("幻灵7大宝典/", "宝典合集", "已上线", f"玩家文库 {len(library)} 篇，其中《幻灵玩家宝典》{base_articles} 篇、六份资料包 {len(library) - base_articles} 篇。"),
+    ("【2026五系图鉴大全】/", "图鉴数据", "已上线", f"五份原稿共 {stats_audit['entries']} 条，{stats_audit['byStatus']['source_parsed']} 条完整解析、{stats_audit['byStatus']['needs_review']} 条待核。可逐行查阅。"),
+    ("天关防御参数.xlsx", "数据表格", "已上线", "编号 1–81 关，另有铜人殿，共 82 条记录。编号关卡的攻防参考数值记录至第 78 关。"),
     ("重塑宠物价格.xlsx", "数据表格", "已上线", "两份价格表的有效记录已核对，按幻兽名或五行查灵石与历史折算。"),
     ("宠物进化表2026.png", "图表", "已上线", "玩法图表页"),
     ("招系数排名.png", "图表", "已上线", "玩法图表页"),
     ("开荒装备.png", "图表", "已上线", "玩法图表页"),
-    ("乾坤五行炉.jpg / 八卦炉.jpg", "图表", "已上线", "玩法图表页"),
+    ("乾坤五行炉.png / 八卦炉.jpg", "图表", "已上线", "玩法图表页"),
     ("火任务.jpg", "图表", "已上线", "任务攻略·火属性任务"),
     ("水任务、火属性任务、全部飞升、新宠终极规则、公式及回归文稿", "攻略文档", "已上线", "任务攻略栏目；旧宝典中的木任务另有神木令速查。"),
     ("进化幻化公式及装备介绍.txt", "攻略文档", "已上线", "任务攻略栏目"),

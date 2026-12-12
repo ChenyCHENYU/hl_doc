@@ -32,7 +32,7 @@ function readHomeCatalog() {
       { count: library.length, name: "文库文章", url: "/guide/library/" },
       { count: items.length, name: "物品条目", url: "/items/" },
       { count: tower.length, name: "天关关卡", url: "/monsters/" },
-      { count: attributes.length, name: "2026 属性条目", url: "/pets/" },
+      { count: attributes.length, name: "2026 属性条目", url: "/pets/attributes" },
       { count: gallery.length, name: "画廊藏图", url: "/resources/" },
     ],
     pets: featured.flatMap((name) => {

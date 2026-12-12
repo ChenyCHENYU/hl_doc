@@ -10,18 +10,18 @@ defineProps<{ items: TermDef[] }>();
 </script>
 
 <template>
-  <div class="td-grid">
+  <dl class="td-grid">
     <div v-for="t in items" :key="t.term" class="td-card">
-      <div class="td-term">{{ t.term }}</div>
-      <div class="td-def" v-html="highlight(t.def)"></div>
+      <dt class="td-term">{{ t.term }}</dt>
+      <dd class="td-def" v-html="highlight(t.def)"></dd>
     </div>
-  </div>
+  </dl>
 </template>
 
 <style scoped>
 .td-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 12px;
   margin: 14px 0 22px;
 }
@@ -31,17 +31,7 @@ defineProps<{ items: TermDef[] }>();
   border-radius: 12px;
   background: var(--vp-c-bg-soft);
   padding: 14px 16px;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.td-card:hover {
-  border-color: rgba(184, 134, 11, 0.4);
-  box-shadow: 0 6px 18px rgba(184, 134, 11, 0.1);
-}
-
-.dark .td-card:hover {
-  border-color: rgba(240, 201, 78, 0.4);
-  box-shadow: 0 6px 18px rgba(240, 201, 78, 0.14);
+  overflow-wrap: anywhere;
 }
 
 .td-term {
@@ -52,7 +42,8 @@ defineProps<{ items: TermDef[] }>();
 }
 
 .td-def {
-  font-size: 13.5px;
+  margin: 0;
+  font-size: 14px;
   line-height: 1.75;
   color: var(--vp-c-text-2);
 }

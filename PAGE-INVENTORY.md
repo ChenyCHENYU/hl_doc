@@ -15,7 +15,7 @@
 | 地图 | `/maps/`、`/maps/atlas` | 已整理练级坐标和档案中的地图/NPC 所在图分开。后续补刷新点或掉落先核对区服。 |
 | 天关 | `/monsters/`、`/monsters/defence`、`/monsters/archive-2016` | 玩家宝典原稿记有 1–100 关守关怪物。2016 实测和攻防参数均止于第 78 关，另保留参数表 79–81 关的等级与铜人殿。 |
 | 官方帮助 | `/guide/`、`/guide/titles`、`/guide/wugong`、`/guide/cards/*`、`/guide/topics/*` | 由分类入口进入具体页签或专题。原来的 52 篇长专题和 24 个帮助卡片内容继续收录。 |
-| 文库 | `/guide/library/`、`/guide/library/:id` | 483 篇玩家原文及 Mission 宝典按原路径访问；支持从全局搜索直达正文标题或小节。 |
+| 文库 | `/guide/library/`、`/guide/library/:id` | 489 篇玩家原文及 Mission 宝典按原路径访问；支持从全局搜索直达正文标题或小节。 |
 | 资源 | `/guide/archive-index`、`/resources/`、`/museum/`、`/about/` | 源索引映射原件与站内落点。画廊支持大图切换并记录图片加载失败。历史工具资料仅编目。 |
 | 社区 | `/community/`、`/community/guestbook`、`/community/authors`、`/heroes/` | 站点留言和文章讨论分串。作者档案关联作品和已核对贡献，英雄墙继续接受投稿。 |
 | 寄售 | `/market/` | 已审核的寄售和商人按区服、类目、昵称与专长筛选。初始为空，录入规则见下。 |
