@@ -2,7 +2,8 @@ import type { MarkdownRenderer } from "vitepress";
 
 // Both VitePress pages and the search index render the original, generated
 // Markdown. Parse only the known article bodies, never frontmatter or Vue tags.
-const articlePath = /^guide\/(?:library\/((?:bd|lib)-\d+)|topics\/(help(?:20|46|47|50|51|63|65)))\.md$/;
+const articlePath = /^guide\/(?:library\/((?:bd|lib)-\d+)|topics\/(help\d+))\.md$/;
+const legacyShape = /^help(?:20|46|47|50|51|63)$/;
 const numberedTitle = /^(?:[一二三四五六七八九十]{1,3}[、，.．]|[（(][一二三四五六七八九十]+[)）])[^*<>[\]。！？]{1,25}[。！]?$/;
 const trainingTitle = /^[金木水火土]属性(?:宠物)?练[级宠]路线[:：]?$/;
 const shortHelpTitle = /^(?:1、安家置业|2、房屋交易|创招的条件|如何调整招数|可以使用的内力上限|可以选择的攻击系数|攻击效果的计算|攻击效果超过1000的招数|施展系数和使用等级|世界的主要角色|世界地理分布|社会关系 · 建筑物 · 经济活动|遇到问题如何求救|第[一二三四]、.{2,10}。|[^。！？?]{2,22}[?？])$/;
@@ -57,6 +58,116 @@ function section(slug: string, line: string) {
 function table(headers: string[], rows: string[][]) {
   const row = (cells: string[]) => "| " + cells.map(cell => cell.replaceAll("|", "\\|")).join(" | ") + " |";
   return [row(headers), row(headers.map(() => "---")), ...rows.map(row)].join("\n");
+}
+
+// Split each named record from its continuation lines without inventing
+// fields for older entries with missing descriptions.
+function referenceTable(body: string, columns: string[], entry: RegExp) {
+  const blocks: string[] = [];
+  let rows: string[][] = [];
+  function flush() {
+    if (rows.length) blocks.push(table(columns, rows));
+    rows = [];
+  }
+  for (const raw of body.trim().split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^#{2,3} |^- /.test(line)) {
+      flush();
+      blocks.push(line);
+      continue;
+    }
+    const match = line.match(entry);
+    if (match) {
+      const [, name, description] = match;
+      rows.push([name, description]);
+    } else if (rows.length) {
+      const last = rows.at(-1)!;
+      last[1] = last[1] ? last[1] + " " + line : line;
+    } else {
+      blocks.push(line);
+    }
+  }
+  flush();
+  return blocks.join("\n\n");
+}
+
+function shapeReference(slug: string, body: string) {
+  if (slug === "lib-002") {
+    const sections = body.replace(/^[二三四五]、([木水火土])属性的图鉴$/gm, "## $1系")
+      .replace(/^(?=\*\*\[酷刺头\])/m,
+        "表格记录的是旧稿中的获取方式。空白条目表示原稿缺少说明，可打开宠物图鉴查询。\n\n## 金系\n\n")
+      .replace(/^(\[[^\]\n]+\]\(\/pets\/\d+\)) *\n([：:])/gm, "$1$2")
+      .replace(/(?: |(?<=）))(?=\[[^\]\n]+\]\(\/pets\/\d+\)[：:])/g, "\n")
+      .replace(/^(\[白骨战士\].+(?: *\n\[(?:骷髅战士|重生战士)\].+){2})/m,
+        (_, chains: string) => "\n### 旧稿记载的进化链\n\n" +
+          chains.split("\n").map(chain => "- " + chain.trimEnd()).join("\n") +
+          "\n\n### 其他火系获取记录\n\n");
+    return referenceTable(sections, ["宠物", "旧稿获取记录"],
+      /^(?:\*\*)?(\[[^\]\n]+\]\(\/pets\/\d+\)|[\u3400-\u9fff]{1,9})(?:\s*\*\*)?\s*[：:](.*)$/u);
+  }
+  if (slug === "bd-031" || slug === "lib-094") {
+    const starts = /^(兑卷|冰石|飞羽|无极草|无量水晶|长命锁)(?=——)/gm;
+    const sections: Record<string, string> = {
+      兑卷: "鲁班秘录", 冰石: "材料与掉落", 飞羽: "装备及道具", 无极草: "草药及任务道具", 无量水晶: "水晶与宝石", 长命锁: "装备配方",
+    };
+    const [records, formulas] = body.split(/(?=^\*\*玄武丹\*\*：)/m);
+    const lookup = referenceTable(records.replace(starts, name => `## ${sections[name]}\n\n${name}`),
+      ["物品", "旧稿用途及出处"], /^([^—]{1,30})——\s*(.*)$/);
+    return formulas ? lookup + "\n\n## 丹药配方\n\n" + formulas : lookup;
+  }
+  const sections: Record<string, string> = {
+    火淬之令: "仙道令牌、守护佩与任务道具", 紫阳丹: "丹药", 龟壳: "炼化材料",
+    掠天之令: "魔道令牌与任务道具", 忘尘水晶: "水晶与宝石", 乾卷秘录: "鲁公秘录",
+  };
+  return referenceTable(body.replace(/^\S+(?= )/gm, name => sections[name] ? `## ${sections[name]}\n\n${name}` : name),
+    ["物品", "旧稿用途"], /^(\S+) (.+)$/);
+}
+
+function shapeShopArchive(body: string) {
+  const sections = body.replace(/^(药品|武器|护甲|鞋子|身饰|头饰)$/gm, "## $1")
+    .replace(/^幻灵\*\*3\.0\*\*各地图宠物分布大全$/m, "## 3.0 各地图宠物分布")
+    .replace(/^(水城地区|树城地区|山城地区|沙城地区|椰风海岸|北国风光|深蓝海域)$/gm, "### $1");
+  return sections.replace(/^名称 商店效果 (使用等级(?:\/价格)?) 来源\n\n((?:(?!##|名称)[^\n]+\n\n)+)/gm,
+    (source, level: string, records: string) => {
+      const rows = records.trim().split("\n\n").map(line =>
+        line.match(/^(\S+) (\S+) (\d+(?:\/\d+)?) (.+)$/)?.slice(1));
+      if (!rows.every(row => row) || rows.length < 2) return source;
+      return table(["名称", "商店效果", level, "来源"], rows as string[][]) + "\n\n";
+    }).replace(/^地图名称 最大数量 怪物等级 怪物名称\n\n/m, "")
+    .replace(/^(### .+\n\n)((?:(?:[^\n]+ )?\d+只 \d+ [^\n]+\n\n){2,})/gm,
+      (source, heading: string, records: string) => {
+        const entries = records.trim().split("\n\n").map(line => line.match(/^(?:(.+?) )?(\d+只) (\d+) (.+)$/));
+        if (entries.some(entry => !entry)) return source;
+        let map = "";
+        const rows = entries.map(entry => {
+          const [, name, quantity, level, pets] = entry!;
+          if (name) map = name;
+          return [map, quantity, level, pets];
+        });
+        return heading + table(["地图", "最大数量", "怪物等级", "怪物名称"], rows) + "\n\n";
+      });
+}
+
+function markTrainingRanges(body: string) {
+  return body.replace(/^[=]{8,}\s*$/gm, "")
+    // A single range opens a block even when the export used only a hard break.
+    .replace(/\n+(\d+-\*\*\d+级\*\*)(?: +| *\n(?=[^\n]))/g, "\n\n$1　");
+}
+
+function shapeTribulations(body: string) {
+  const sections = body.replace(/^(地仙|夜叉|天仙|阿修罗|大罗金仙|魔神|天神以及魔尊)(\([^\n]+)$/gm, "## $1\n\n$1$2");
+  const headings = ["天劫", "怪物", "属性", "倍数"];
+  return sections.replace(/^天劫 怪物 属性 倍数 天劫 怪物 属性 倍数\n\n((?:\d+ [^\n]+\n\n)+)/gm,
+    (source, records: string) => {
+      const tier = /^(\d+) (.+?) ((?:[金木水火土] ?)+) (\*{0,2}\d+(?:\.\d+)?\*{0,2})$/;
+      const rows = records.trim().split("\n\n").flatMap(line => line.split(/ (?=\d{3,4} )/))
+        .map(line => line.match(tier)?.slice(1));
+      if (rows.some(row => !row)) return source;
+      return table(headings, (rows as string[][]).sort((a, b) => Number(a[0]) - Number(b[0]))) + "\n\n";
+    })
+    .replace(/^劫级 怪物 倍数((?:\n\n\d+ 随机 \*\*[\d.]+\*\*)+)/m, (_, records: string) =>
+      table(["劫级", "怪物", "倍数"], records.trim().split("\n\n").map(line => line.split(" "))));
 }
 
 const statHeaders = ["宠物", "等级", "攻", "防", "敏", "血", "五行", "备注"];
@@ -231,6 +342,33 @@ function towerRecords(body: string) {
 }
 
 function shapeBody(slug: string, body: string) {
+  if (/^(lib-002|bd-031|lib-094|bd-281)$/.test(slug)) return shapeReference(slug, body);
+  if (slug === "bd-160") return shapeShopArchive(body);
+  if (slug === "bd-037") return shapeTribulations(body);
+  if (slug === "lib-082") body = body.replace(/^:love[1-4]：([^。…\n]+)(?:…+)? *$/gm, "\n## $1\n");
+  if (/^(lib-00[45]|bd-003|bd-221)$/.test(slug)) body = markTrainingRanges(body);
+  if (slug === "bd-040") {
+    body = body
+      .replace(/^([1-4])\. ((?:以装备|以宠物|以药物|用银子).+)$/gm, "### $2")
+      .replace(/^当两个装备进行炼化的时候：$/m, "#### 当两个装备进行炼化的时候")
+      .replace(/^(如果[^，\n]+)，/gm, "**$1**，");
+  }
+  if (slug === "bd-163") {
+    body = body.replace(/^简单说明如下$/m, "## 飞升条件与永久精神力")
+      .replace(/^这里给出每次都\*\*120级\*\*飞升，相应次数时的精神点数列表$/m, "## 120 级飞升精神力对照")
+      .replace(/^官方发布幻灵\*\*3\.0\*\*人物飞升对出征宠物的要求$/m, "## 3.0 测试稿中的出征宠物要求")
+      .replace(/^次数 每次累积的精神力百分比 永久精神力 玩家精神力((?:\n\n\d+ \d+ \d+ \d+)+)/m, (_, data: string) =>
+        table(["次数", "累计比例（%）", "永久精神力", "玩家精神力"], data.trim().split("\n\n").map(line => line.split(" "))));
+  }
+  if (slug === "lib-012" || slug === "bd-006") {
+    body = body.replace(/^—{5,}(.+)$/gm, "## $1")
+      .replace(/^([金木水火土])属性 *$/gm, "### $1属性")
+      .replace(/^(宠物技能的学习地点|各宠物技能的作用) *$/gm, "## $1")
+      .replace(/(## (宠物技能的学习地点|各宠物技能的作用)\s+)([\s\S]+?)(?=\n## |\n:::|$)/g,
+        (_, heading: string, topic: string, records: string) => heading +
+          referenceTable(records, ["技能", topic === "宠物技能的学习地点" ? "旧稿获取记录" : "旧稿效果说明"],
+            /^([\u3400-\u9fff]{2,12})--\s*(.+)$/) + "\n\n");
+  }
   if (slug === "bd-002") return distribution(body);
   if (slug === "lib-009") {
     // This archive used the first data record as the table header.
@@ -286,24 +424,60 @@ function shapeBody(slug: string, body: string) {
   return sections;
 }
 
+function shapeHelp(slug: string, body: string) {
+  if (slug === "help63") {
+    return shapeBody(slug, body)
+      .replace(/^(等级达到三级)/m, "### 建立住宅小区\n\n$1")
+      .replace(/^(进入小区以后)/m, "### 买地、建房与管理费\n\n$1")
+      .replace(/^(选择回家以后)/m, "### 钥匙、拆房与存放\n\n$1")
+      .replace(/^(管理费如果欠缴[^\n]+)/m, "::: warning 欠缴管理费\n$1\n:::");
+  }
+  if (slug === "help68") {
+    return body.replace(/^目前宠物可以获得勋章的途径有五个：$/m, "## 勋章获得方式")
+      .replace(/^([一二三四五])、([^；。\n]+)(?:；|。)/gm, (_, index: string, title: string) =>
+        `${"一二三四五".indexOf(index) + 1}. **${title}**　`);
+  }
+  if (legacyShape.test(slug)) return shapeBody(slug, body);
+  return body;
+}
+
+function shapeAdvancedGuide(body: string) {
+  return body
+    .replace(/^- \*\*（[12]）(.+?)[:：]?\*\*$/gm, "### $1\n")
+    .replace(/^用攻衣锻宠（(.+)）：$/gm, "### 用攻衣锻宠\n\n$1")
+    .replace(/^第([一二三四五六七])步：/gm, (_, i: string) => `${"一二三四五六七".indexOf(i) + 1}. `)
+    .replace(/^注意事项：(.+)$/m, "::: warning 锻造预览注意事项\n$1\n:::");
+}
+
 export function installReadingLayout(md: MarkdownRenderer) {
   md.core.ruler.before("block", "reading-layout", state => {
-    const found = articlePath.exec(state.env.relativePath ?? "");
-    if (!found || state.inlineMode) return;
+    if (state.inlineMode) return;
+    const path = state.env.relativePath ?? "";
+    if (path === "advanced/manxing-jianyu.md") {
+      state.src = shapeAdvancedGuide(state.src);
+      return;
+    }
+    const found = articlePath.exec(path);
+    if (!found) return;
     const slug = found[1] || found[2];
     const intro = state.src.match(/^[\s\S]*?<TopicHeader [^\n]+\/>\s*(?:> [^\n]+\s*)?/);
     if (!intro) return;
     const source = state.src.slice(intro[0].length);
-    const body = shapeBody(slug, source);
+    const body = slug.startsWith("help") ? shapeHelp(slug, source) : shapeBody(slug, source);
     const count = body.match(/^## /gm)?.length ?? 0;
-    const toc = count >= 3 && count <= 26 && !/^## /m.test(source) ? "[[toc]]\n\n" : "";
+    const subheadings = body.match(/^### /gm)?.length ?? 0;
+    const toc = body !== source && count >= 2 && count + subheadings >= 3 && count <= 26 &&
+      !/^## |^\[\[toc\]\]/m.test(source) ? "[[toc]]\n\n" : "";
     state.src = intro[0] + toc + body;
   });
 
   md.core.ruler.after("block", "reading-styles", state => {
     const found = articlePath.exec(state.env.relativePath ?? "");
-    if (!found) return;
-    const slug = found[1] || found[2];
+    const path = state.env.relativePath ?? "";
+    if (!found && !/^(quests\/ascend|advanced\/manxing-jianyu)\.md$/.test(path)) return;
+    const slug = found?.[1] || found?.[2];
+    const cardTables = /^(help23|help65|lib-002|lib-012|bd-006|bd-031|lib-094|bd-281)$/.test(slug ?? "") ||
+      path === "quests/ascend.md";
     const labels: string[] = [];
     let column = 0;
     state.tokens.forEach((token, i, tokens) => {
@@ -317,6 +491,12 @@ export function installReadingLayout(md: MarkdownRenderer) {
       if (token.type === "th_open") labels.push(next);
       if (token.type === "tr_open") column = 0;
       if (token.type === "td_open" && slug === "bd-002") token.attrSet("data-label", labels[column++]);
+      if (token.type === "table_open" && cardTables) token.attrJoin("class", "reading-card-table");
+      if (cardTables && /^(table|thead|tbody|tr|th|td)_open$/.test(token.type)) {
+        const roles: Record<string, string> = { table: "table", thead: "rowgroup", tbody: "rowgroup", tr: "row", th: "columnheader", td: "cell" };
+        token.attrSet("role", roles[token.tag]);
+        if (token.tag === "td") token.attrSet("data-label", labels[column++]);
+      }
       if (token.level !== 0) return;
       if (token.type === "toc_open") {
         token.attrJoin("class", "archive-index");
@@ -331,5 +511,46 @@ export function installReadingLayout(md: MarkdownRenderer) {
         if (/^\d+-\*\*\d+级\*\*/.test(next)) token.attrJoin("class", "archive-level");
       }
     });
+  });
+
+  md.core.ruler.before("inline", "reading-paragraphs", state => {
+    if (!articlePath.test(state.env.relativePath ?? "")) return;
+    // Split long plain prose at sentence boundaries. Lists, callouts,
+    // links, hard breaks and historical data need their original structure.
+    const tokens = state.tokens;
+    const result: typeof tokens = [];
+    for (let i = 0; i < tokens.length; i++) {
+      const open = tokens[i];
+      const inline = tokens[i + 1];
+      if (open.type !== "paragraph_open" || open.level !== 0 || open.attrs ||
+        inline?.type !== "inline" || inline.content.length < 215 || /[\[\]<>`*_\\|\n]/.test(inline.content)) {
+        result.push(open);
+        continue;
+      }
+      const lines: string[] = [];
+      let pending = "";
+      for (const sentence of inline.content.split(/(?<=[。！？])(?![”’）])/u)) {
+        if (pending.length >= 90 && sentence.length >= 28) {
+          lines.push(pending);
+          pending = "";
+        }
+        pending += sentence;
+      }
+      lines.push(pending);
+      if (lines.length === 1) {
+        result.push(open);
+        continue;
+      }
+      const close = tokens[i + 2];
+      for (const line of lines) {
+        const part = new state.Token("inline", "", 0);
+        part.content = line;
+        part.level = inline.level;
+        part.children = [];
+        result.push(open, part, close);
+      }
+      i += 2;
+    }
+    state.tokens = result;
   });
 }

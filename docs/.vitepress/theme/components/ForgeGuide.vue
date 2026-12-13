@@ -179,7 +179,7 @@ const steps = [
         </div>
         <p v-if="!cycleOnly" class="fg-note">
           身饰仅指加内力的装备。商店购入的装备可能有偏差，请以炉内预览为准。
-          图中「土克水」依据<a :href="withBase('/guide/topics/help45')">《五行生克关系》</a>，与下文旧稿末段写法有出入。
+          图中「土克水」依据<a :href="withBase('/guide/topics/help45')">《五行生克关系》</a>。游戏帮助的锻造旧稿有一处误写为「土克火」。
         </p>
       </div>
     </section>

@@ -64,6 +64,8 @@
 .wiki-frame .vp-doc .archive-table tbody tr:hover { background: var(--field-tint); }
 .wiki-frame .vp-doc .archive-table :is(th, td) { color: var(--field-ink); }
 .wiki-frame .vp-doc .archive-table:focus-visible { outline: 2px solid var(--field-accent); outline-offset: 3px; }
+.wiki-frame .vp-doc .reading-card-table :is(th, td):first-child { width: 24%; }
+.wiki-frame .vp-doc .reading-card-table td:first-child { font-weight: 650; color: var(--field-wood); }
 .wiki-frame .vp-doc .archive-distribution td:first-child { width: 14%; }
 .wiki-frame .vp-doc .archive-distribution td:nth-child(2) { width: 15%; }
 
@@ -126,6 +128,38 @@
   .wiki-frame .vp-doc .archive-table td:first-child { min-width: 5em; }
 }
 @media (max-width: 760px) {
+  .wiki-frame .vp-doc .reading-card-table { overflow: visible; }
+  .wiki-frame .vp-doc .reading-card-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .wiki-frame .vp-doc .reading-card-table tbody { display: grid; gap: 8px; }
+  .wiki-frame .vp-doc .reading-card-table tbody tr {
+    display: grid;
+    min-width: 0;
+    border: 1px solid var(--field-line);
+    border-radius: 9px;
+    background: var(--field-paper);
+    padding: 9px 12px;
+    gap: 3px;
+  }
+  .wiki-frame .vp-doc .reading-card-table tbody tr td:nth-child(n) {
+    display: block;
+    width: auto;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+  .wiki-frame .vp-doc .reading-card-table tbody tr td:empty { display: none; }
+  .wiki-frame .vp-doc .reading-card-table tbody tr td:nth-child(3)::before {
+    content: attr(data-label) "　";
+    color: var(--field-muted);
+    font-size: 12px;
+  }
   .wiki-frame .vp-doc .archive-index { padding: 12px 14px; }
   .wiki-frame .vp-doc .archive-index ul { gap: 3px 16px; }
   .wiki-frame .vp-doc .archive-index a { padding-block: 6px; }

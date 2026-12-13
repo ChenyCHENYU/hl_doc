@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+CONTENT = Path(__file__).resolve().parent / "content"
 HELP = Path("/Users/cheny/play/幻灵游侠2.5（快速端）/幻灵游侠2.5（快速端）/help")
 OUT = ROOT / "docs" / "guide" / "topics"
 SIDEBAR_OUT = ROOT / "docs" / ".vitepress" / "data" / "help-sidebar.json"
@@ -258,6 +259,54 @@ def render_element_guide(body: list[str]) -> str:
     ])
 
 
+def render_huanhua_guide(body: list[str]) -> str:
+    # Keep terms with their original sections. The generic extractor moves
+    # every term above the first heading and joins the next short paragraph.
+    sections: list[tuple[str, list[str]]] = [("", [])]
+    for line in body[1:]:
+        heading = re.fullmatch(r"([一二三四五六七])、 *(.+?)。?", line)
+        if heading:
+            sections.append((f"{heading[1]}、{heading[2]}", []))
+        else:
+            sections[-1][1].append(line.replace("\r\n", "\n"))
+    if len(sections) != 8:
+        return render_body(body[1:])
+
+    result = ["[[toc]]"]
+    for index, (heading, paragraphs) in enumerate(sections):
+        if heading:
+            result.append(f"## {heading}")
+        if index == 2:
+            rules = []
+            for line in paragraphs:
+                level = re.fullmatch(r"主、副宠物为第([123])代幻灵兽：(\d+)级别以上的装备才有效", line)
+                if level:
+                    rules.append(f"| 第 {level[1]} 代 | {level[2]} 级及以上 |")
+                    continue
+                if re.match(r"^4、", line) and rules:
+                    result.append("\n".join(["| 主、副宠代数 | 装备等级要求（原稿） |", "| --- | --- |", *rules]))
+                    rules = []
+                if re.match(r"^[34]、", line):
+                    result.append("### " + line[2:].strip())
+                    continue
+                result.append(re.sub(r"^([12])、 *", r"- **\1.** ", line))
+            if rules:
+                result.append("\n".join(["| 主、副宠代数 | 装备等级要求（原稿） |", "| --- | --- |", *rules]))
+        else:
+            for line in paragraphs:
+                if index == 6 and line.startswith("1、"):
+                    result.append("### 地藏培养示例")
+                if index == 6:
+                    line = re.sub(r"^([1-4])、 *", r"\1. ", line)
+                if line.startswith("注意："):
+                    line = "::: tip 玩家提示\n" + line + "\n:::"
+                if line.rstrip("：") in {"地图的五行属性", '"快速"方法', "得到极品终极宠物的方法"}:
+                    line = "### " + ('神猿幻化示例' if line.startswith('"快速"') else line.rstrip("："))
+                if line not in {"幻化的高级攻略："}:
+                    result.append(line)
+    return "\n\n".join(result)
+
+
 OUT.mkdir(parents=True, exist_ok=True)
 CARDS_OUT = ROOT / "docs" / "guide" / "cards"
 CARDS_OUT.mkdir(parents=True, exist_ok=True)
@@ -306,24 +355,16 @@ for cat_name, topics in CATEGORIES:
             )
             continue
         long_topics.setdefault(cat_name, []).append((topic, n))
-        body_md_pre = render_body(body)
+        body_md = (CONTENT / "help23.md").read_text("utf-8").strip() if n == 23 else render_body(body)
         head = (
             f"---\ntitle: {topic} - 幻灵宝典指南"
-            + ("\naside: false" if sum(1 for ln in body_md_pre.split("\n") if ln.startswith(("## ", "### "))) < 2 else "")
+            + ("\naside: false" if sum(1 for ln in body_md.split("\n") if ln.startswith(("## ", "### "))) < 2 else "")
             + f"\n---\n\n"
             f"# {topic}\n\n"
             f'<TopicHeader cat="{cat_name}" src="help{n:02d}.htm" />\n\n'
         )
-        forge = ""
-        if n == 23:
-            # 锻造：概念部分（装备五行/生克环/流程/规则）由 ForgeGuide 组件可视化，正文从"三、"起
-            forge = "<ForgeGuide />\n\n"
-            try:
-                i3 = next(i for i, ln in enumerate(body) if ln.startswith("三、"))
-                body = body[:1] + body[i3:]
-            except StopIteration:
-                pass
-        md = head + forge + render_body(body) + f'\n<TopicRelated cat="{cat_name}" topic="{topic}" />\n' 
+        separator = "\n\n" if n == 23 else "\n"
+        md = head + body_md + separator + f'<TopicRelated cat="{cat_name}" topic="{topic}" />\n'
         (OUT / f"help{n:02d}.md").write_text(md, "utf-8")
         pages[n] = {"title": topic, "cat": cat_name, "link": slug_link(n)}
 
@@ -340,7 +381,12 @@ for src in sorted(HELP.glob("help*.htm")):
     body = parser.result()
     title = body[0][:12] if body else f"help{n:02d}"
     group = extra_group(title)
-    structured_md = render_element_guide(body) if n == 45 else render_body(body[1:])
+    if n == 45:
+        structured_md = render_element_guide(body)
+    elif n == 65:
+        structured_md = render_huanhua_guide(body)
+    else:
+        structured_md = render_body(body[1:])
     n_heads = sum(1 for ln in structured_md.split("\n") if ln.startswith(("## ", "### ")))
     lines = [f"---\ntitle: {title} - 幻灵宝典指南"
              + ("\naside: false" if n_heads < 2 else "")

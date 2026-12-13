@@ -143,10 +143,56 @@ def ascend_md(text: str) -> str:
         out.append("")
     flush_steps()
     flush_warn()
-    nav_html = '<p class="asc-nav">跳转：' + " ".join(nav) + "</p>"
+    nav_html = '<nav class="asc-nav" aria-label="飞升攻略目录">' + " ".join(nav) + "</nav>"
     body = "\n".join(out)
     body = re.sub(r"\n{3,}", "\n\n", body)
+    body = reshape_ascension_sections(body)
     return nav_html + "\n\n" + body
+
+
+def reshape_ascension_sections(body: str) -> str:
+    def compare_rows(body: str, entry: str, count: int, headings: str) -> str:
+        def render(match: re.Match) -> str:
+            pairs = re.findall(entry, match[0])
+            return headings + "\n| --- | --- |\n" + "\n".join(
+                f"| {label.strip()} | {value.strip()} |" for label, value in pairs
+            ) + "\n\n"
+        return re.sub(rf"^(?:{entry}\n\n){{{count}}}", render, body, flags=re.M)
+
+    body = compare_rows(body, r"([金土水火木]系)：([^\n]+)", 5, "| 飞升属性 | 奖励终极宠物 |")
+    body = compare_rows(body, r"([二三四五]转(?:以上)?)(?:级)?投胎后修行等级=([^\n]+)", 4, "| 转数 | 投胎后修行等级 |")
+    # These four routes were exported with a fixed line width. Join words
+    # and coordinates split by the export before formatting the branches.
+    def join_route(match: re.Match) -> str:
+        title, content = match.groups()
+        chunks = content.strip().split("\n\n")
+        if title == "碧云剧情":
+            ending = next((i for i, chunk in enumerate(chunks) if chunk.startswith("完成后")), len(chunks))
+        elif title == "奇云令任务":
+            ending = next((i for i, chunk in enumerate(chunks) if chunk.startswith("附:")), len(chunks))
+        else:
+            ending = len(chunks)
+        stitched = "".join(chunks[:ending]).replace(";", "；")
+        stitched = stitched.replace("终极天劫这)", "终极天劫处)")
+        stitched = stitched.replace("(在英雄冢里,和那女的NPC说话进去就是了<当然要有进英雄冢的令牌吖>)", "（从英雄冢与 NPC 对话进入，需要英雄冢令牌）")
+        if title in {"魅影剧情", "碧云剧情"}:
+            stitched = stitched.replace("夜晚的时间伤口找到璇紫(早上7:00-9:00)", "时间伤口找璇紫")
+        paragraphs = re.split(r"(?:[，,；]|\.{2,})\s*(?=再到|再回到|然后带上|带上白色|带着\"奇云令|到皇城甬道|回到悟食老人那|回到天堂空灵园|交给胡老头|通过暮归道)", stitched)
+        return f"### {title}\n\n" + "\n\n".join(
+            [*(f"{i}. {part}" for i, part in enumerate(paragraphs, 1)), *chunks[ending:]]
+        ) + "\n\n"
+
+    body = re.sub(r"^(魅影剧情|碧云剧情|霸王令任务|奇云令任务)：\s*\n([\s\S]+?)(?=^(?:## |(?:魅影剧情|碧云剧情|霸王令任务|奇云令任务)：)|\Z)",
+                  join_route, body, flags=re.M)
+    body = body.replace("敖雪兽霸\n\n气通过考验", "敖雪兽霸气通过考验")
+    if "时间伤口找璇紫" in body:
+        body = body.replace("### 魅影剧情", "::: info 璇紫出现时段待核对\n旧稿同时写了「夜晚」和「早上 7:00–9:00」。\n:::\n\n### 魅影剧情", 1)
+    body = re.sub(r"^(凝神丹任务|兵解的好处)(?:如下)?：", r"### \1\n\n", body, flags=re.M)
+    body = re.sub(r"^[12]\.?(由魔入道|由道入魔)：", r"### \1", body, flags=re.M)
+    body = re.sub(r"^(\d)、(?=[^\n])", r"\1. ", body, flags=re.M)
+    body = re.sub(r"(弱|地灭真|魏无|天机真|多得|元元真人)\n\n(?=化到最小|人回到水城|崖的信|人（38，64）|到这奖励|\[23，32\])", r"\1", body)
+    body = re.sub(r"^(注[:：]兵解的时候[^\n]+)$", r"::: warning 兵解前请核对随身物品\n\1\n:::", body, flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", body)
 
 
 def asc_line(ln: str) -> str:
